@@ -267,6 +267,15 @@ input[type="text"], input[type="number"], select {
   font: inherit;
 }
 
+.controls select.region-select {
+  width: auto;
+  min-width: 175px;
+  padding: 6px 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
 input[type="range"] { width: 100%; accent-color: var(--blue); }
 
 .legend {
@@ -477,6 +486,22 @@ tbody tr:hover { background: #eff6ff; }
       <div class="panel-head">
         <h2>Network Canvas</h2>
         <div class="controls">
+          <select id="regionFilter" class="region-select" aria-label="Filter map by province or district" onchange="onRegionFilterChange()">
+            <option value="ALL">All Provinces &amp; Districts</option>
+            <option value="LUANGWA">Luangwa District</option>
+            <option value="RUFUNSA">Rufunsa District</option>
+            <option value="CHONGWE">Chongwe District</option>
+            <option value="NYIMBA">Nyimba District</option>
+            <option value="LUSAKA_SPINE">Lusaka &amp; Spine Corridor</option>
+            <option value="EASTERN">Eastern Province</option>
+            <option value="CENTRAL">Central Province</option>
+            <option value="COPPERBELT">Copperbelt Province</option>
+            <option value="SOUTHERN">Southern Province</option>
+            <option value="NORTH_WESTERN">North-Western Province</option>
+            <option value="WESTERN">Western Province</option>
+            <option value="NORTHERN_MUCHINGA">Northern &amp; Muchinga</option>
+            <option value="LUAPULA">Luapula Province</option>
+          </select>
           <button type="button" onclick="analyze()">Analyze</button>
           <button class="secondary" id="btnFit" type="button" onclick="fitView()">Fit</button>
           <button class="secondary" id="btnReset" type="button" onclick="resetView()">Reset</button>
@@ -648,7 +673,7 @@ tbody tr:hover { background: #eff6ff; }
 
 <script>
 /* ==========================================================================
-   1. DATASETS & PRESETS (20 PLACES)
+   1. DATASETS & PRESETS
    ========================================================================== */
 const RAW_PLACES_DATA = [
   // Lusaka, Airport & Spine Hubs
@@ -1495,12 +1520,88 @@ const HUBS_DATA = [
   "NYIMBA", "PETAUKE", "CHIPATA", "KATETE"
 ];
 
+const REGION_LABELS = {
+  ALL: "All Provinces & Districts",
+  LUANGWA: "Luangwa District",
+  RUFUNSA: "Rufunsa District",
+  CHONGWE: "Chongwe District",
+  NYIMBA: "Nyimba District",
+  LUSAKA_SPINE: "Lusaka & Spine Corridor",
+  EASTERN: "Eastern Province",
+  CENTRAL: "Central Province",
+  COPPERBELT: "Copperbelt Province",
+  SOUTHERN: "Southern Province",
+  NORTH_WESTERN: "North-Western Province",
+  WESTERN: "Western Province",
+  NORTHERN_MUCHINGA: "Northern & Muchinga",
+  LUAPULA: "Luapula Province"
+};
+
+const LUSAKA_SPINE_IDS = new Set(["LUSAKA", "AIRPORT", "CHILANGA", "KAFUE", "CHIRUNDU"]);
+const EASTERN_IDS = new Set([
+  "CHIPATA", "PETAUKE", "KATETE", "LUNDAZI", "CHADIZA", "SINDA", "CHAMA",
+  "CHASEFU", "CHIPANGALI", "KASENENGWA", "LUMEZI", "LUSANGAZI", "MAMBWE", "VUBWI"
+]);
+const CENTRAL_IDS = new Set([
+  "KABWE", "KAPIRI_MPOSHI", "MKUSHI", "MUMBWA", "SERENJE", "CHISAMBA",
+  "CHIBOMBO", "CHITAMBO", "LUANO", "NGABWE", "SHIBUYUNJI"
+]);
+const COPPERBELT_IDS = new Set([
+  "NDOLA", "KITWE", "CHINGOLA", "LUANSHYA", "MUFULIRA", "KALULUSHI",
+  "CHILILABOMBWE", "LUFWANYAMA", "MASAITI", "MPONGWE"
+]);
+const SOUTHERN_IDS = new Set([
+  "LIVINGSTONE", "CHOMA", "MAZABUKA", "MONZE", "KALOMO", "KAZUNGULA",
+  "SIAVONGA", "PEMBA", "SINAZONGWE", "CHIKANKATA", "GWEMBE", "ITEZHI_TEZHI",
+  "NAMWALA", "ZIMBA"
+]);
+const NORTH_WESTERN_IDS = new Set([
+  "SOLWEZI", "MWINILUNGA", "KASEMPA", "ZAMBEZI", "KABOMPO", "CHAVUMA",
+  "IKELENGE", "KALUMBILA", "MANYINGA", "MUFUMBWE", "MUSHINDAMO"
+]);
+const WESTERN_IDS = new Set([
+  "MONGU", "KAOMA", "KALABO", "SENANGA", "SESHEKE", "LUKULU", "SHANGOMBO",
+  "LIMULUNGA", "LUAMPA", "MITETE", "MULOBEZI", "MWANDI", "NALOLO",
+  "NKEYEMA", "SIKONGO", "SIOMA"
+]);
+const NORTHERN_MUCHINGA_IDS = new Set([
+  "KASAMA", "MBALA", "MPULUNGU", "MPOROKOSO", "LUWINGU", "MUNGWI", "CHILUBI",
+  "KAPUTA", "LUNTE", "LUPOSOSHI", "NSAMA", "SENGA_HILL", "MPIKA", "CHINSALI",
+  "ISOKA", "NAKONDE", "MAFINGA", "KANCHIBIYA", "LAVUSHIMANDA", "SHIWANGANDU"
+]);
+const LUAPULA_IDS = new Set([
+  "MANSA", "SAMFYA", "KAWAMBWA", "NCHELENGE", "MWENSE", "CHEMBE", "CHIENGI",
+  "CHIFUNABULI", "CHIPILI", "LUNGA", "MILENGE", "MWANSABOMBWE"
+]);
+
+function getPlaceRegion(place) {
+  if (!place) return "ALL";
+  const id = norm(place.id);
+  const t = norm(place.type);
+
+  if (t.includes("LUANGWA") || id === "LUANGWA" || id === "LUANGWA_BUS" || id === "LUANGWA_BRIDGE") return "LUANGWA";
+  if (t.includes("RUFUNSA") || id === "RUFUNSA") return "RUFUNSA";
+  if (t.includes("CHONGWE") || id === "CHONGWE") return "CHONGWE";
+  if (t.includes("NYIMBA") || id === "NYIMBA") return "NYIMBA";
+  if (LUSAKA_SPINE_IDS.has(id)) return "LUSAKA_SPINE";
+  if (EASTERN_IDS.has(id) || t.includes("CHIPATA") || t.includes("PETAUKE") || t.includes("KATETE")) return "EASTERN";
+  if (CENTRAL_IDS.has(id)) return "CENTRAL";
+  if (COPPERBELT_IDS.has(id)) return "COPPERBELT";
+  if (SOUTHERN_IDS.has(id)) return "SOUTHERN";
+  if (NORTH_WESTERN_IDS.has(id)) return "NORTH_WESTERN";
+  if (WESTERN_IDS.has(id)) return "WESTERN";
+  if (NORTHERN_MUCHINGA_IDS.has(id)) return "NORTHERN_MUCHINGA";
+  if (LUAPULA_IDS.has(id)) return "LUAPULA";
+  return "ALL";
+}
+
 /* ==========================================================================
    2. STATE & DOM REFERENCES
    ========================================================================== */
 const canvas = document.getElementById("network");
 const ctx = canvas.getContext("2d");
 const wrap = document.getElementById("canvasWrap");
+const regionFilterEl = document.getElementById("regionFilter");
 const scopeInput = document.getElementById("scopeInput");
 const scopeMenu = document.getElementById("scopeMenu");
 const placeSearchInput = document.getElementById("search");
@@ -1521,6 +1622,7 @@ const pathBanner = document.getElementById("pathBanner");
 const pathBannerText = document.getElementById("pathBannerText");
 
 let activePreset = "luangwa";
+let activeRegion = "ALL";
 let places = [];
 let links = [];
 let suggestions = [];
@@ -1751,8 +1853,11 @@ function shortestRoadPath(startId, goalId) {
   const legs = [];
   for (let i = 0; i < path.length - 1; i++) {
     const uId = path[i], vId = path[i + 1];
-    const edge = (adj.get(uId) || []).find(e => e.to === vId);
-    legs.push({ from: uId, to: vId, distanceKm: edge ? edge.w : 0 });
+    const matchingEdges = (adj.get(uId) || []).filter(e => e.to === vId);
+    const minEdge = matchingEdges.length
+      ? matchingEdges.reduce((min, e) => (e.w < min.w ? e : min), matchingEdges[0])
+      : null;
+    legs.push({ from: uId, to: vId, distanceKm: minEdge ? minEdge.w : 0 });
   }
 
   return { distanceKm: dist.get(goalId), path, legs };
@@ -1791,9 +1896,15 @@ function isFocusedPlaceActive() {
   return isDirectLinksActive() || isSelAddedActive() || isIsolatePathActive();
 }
 
+function getRegionPlaceIds() {
+  if (!computed || activeRegion === "ALL") return null;
+  return new Set(computed.ps.filter(p => getPlaceRegion(p) === activeRegion).map(p => p.id));
+}
+
 function getVisibleCanvasLinks() {
   if (!computed) return [];
   const pathKeys = getActivePathPairKeys();
+  const regionIds = getRegionPlaceIds();
 
   if (isIsolatePathActive()) {
     return computed.usable.filter(l => {
@@ -1811,6 +1922,10 @@ function getVisibleCanvasLinks() {
     if (!a || !b) return false;
     const isPathEdge = pathKeys.has(pairKey(a.id, b.id));
     if (!showLinks) return isPathEdge;
+
+    if (regionIds && !isPathEdge && !regionIds.has(a.id) && !regionIds.has(b.id)) {
+      return false;
+    }
 
     const added = isAddedLink(l);
     if (isSelAddedActive()) {
@@ -1839,6 +1954,22 @@ function getVisibleCanvasPlaces(visibleLinks) {
       if (b) ids.add(b.id);
     }
     return computed.ps.filter(p => ids.has(p.id));
+  }
+  if (activeRegion !== "ALL") {
+    const pathIds = getActivePathNodeIds();
+    const linkIds = new Set();
+    for (const l of visibleLinks) {
+      const a = resolvePlace(l.from);
+      const b = resolvePlace(l.to);
+      if (a && getPlaceRegion(a) === activeRegion) linkIds.add(a.id);
+      if (b && getPlaceRegion(b) === activeRegion) linkIds.add(b.id);
+    }
+    return computed.ps.filter(p =>
+      getPlaceRegion(p) === activeRegion ||
+      linkIds.has(p.id) ||
+      pathIds.has(p.id) ||
+      p.id === selectedId
+    );
   }
   return computed.ps;
 }
@@ -2062,6 +2193,7 @@ function draw() {
 
   const pathPairKeys = getActivePathPairKeys();
   const pathNodeIds = getActivePathNodeIds();
+  const regionIds = getRegionPlaceIds();
 
   for (const l of visLinks) {
     const a = resolvePlace(l.from);
@@ -2073,12 +2205,15 @@ function draw() {
     const added = isAddedLink(l);
     const isPicked = selectedMapLink === l;
     const touchesSel = selectedId && (a.id === selectedId || b.id === selectedId);
+    const outsideRegion = Boolean(regionIds && (!regionIds.has(a.id) || !regionIds.has(b.id)));
 
     ctx.strokeStyle = isPicked
       ? "#dc2626"
       : showPathOnMap
         ? "rgba(148, 163, 184, 0.28)"
-        : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
+        : outsideRegion
+          ? "rgba(148, 163, 184, 0.35)"
+          : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
     ctx.lineWidth = isPicked ? 4.4 : (added ? 3.2 : (touchesSel ? 3.0 : 1.9));
     ctx.beginPath();
     ctx.moveTo(A.x, A.y);
@@ -2126,6 +2261,7 @@ function draw() {
       const a = places.find(p => p.id === s.from);
       const b = places.find(p => p.id === s.to);
       if (!a || !b) continue;
+      if (regionIds && !regionIds.has(a.id) && !regionIds.has(b.id)) continue;
       const A = toScreen(a), B = toScreen(b);
       ctx.strokeStyle = "#b45309";
       ctx.lineWidth = 1.7;
@@ -2151,7 +2287,8 @@ function draw() {
     const isOnPath = pathNodeIds.has(p.id);
     const isNearby = !isFocusedPlaceActive() && !showPathOnMap && nearbyIds.has(p.id);
     const isHub = hubSet.has(norm(p.id));
-    const dimmed = showPathOnMap && !isOnPath && !isSel && !isGoal;
+    const outRegion = Boolean(regionIds && !regionIds.has(p.id) && !isOnPath && !isSel && !isGoal);
+    const dimmed = (showPathOnMap && !isOnPath && !isSel && !isGoal) || outRegion;
 
     const radius = isSel || isGoal ? 10 : isOnPath ? 8 : isNearby ? 7.2 : isIso ? 6.8 : (isHub ? 6.2 : 5.2);
     ctx.beginPath();
@@ -2198,6 +2335,7 @@ function draw() {
       const a = resolvePlace(l.from);
       const b = resolvePlace(l.to);
       if (!a || !b) continue;
+      if (regionIds && (!regionIds.has(a.id) || !regionIds.has(b.id))) continue;
       const A = toScreen(a), B = toScreen(b);
       const added = isAddedLink(l);
       const isPicked = selectedMapLink === l;
@@ -2215,9 +2353,9 @@ function draw() {
       const v = places.find(p => p.id === activeShortestPath.path[i + 1]);
       if (!u || !v) continue;
       const A = toScreen(u), B = toScreen(v);
-      const segLink = visLinks.find(l => pairKey(l.from, l.to) === pairKey(u.id, v.id));
-      const segDist = segLink && Number.isFinite(+segLink.distanceKm)
-        ? `${(+segLink.distanceKm).toFixed(1)} km`
+      const legObj = activeShortestPath.legs?.[i];
+      const segDist = legObj && Number.isFinite(+legObj.distanceKm)
+        ? `${(+legObj.distanceKm).toFixed(1)} km`
         : `${haversineKm(u, v).toFixed(1)} km`;
       drawEdgeLabel(occupiedRects, A, B, `Leg ${i + 1}: ${segDist}`, "#5b21b6", i);
     }
@@ -2238,7 +2376,11 @@ function fitView() {
     return;
   }
   baseCoords = computeBaseCoords(ps);
-  const pts = ps.map(p => baseCoords[p.id]).filter(Boolean);
+  const regionIds = getRegionPlaceIds();
+  const focusPts = regionIds && !isFocusedPlaceActive() && !showPathOnMap
+    ? ps.filter(p => regionIds.has(p.id)).map(p => baseCoords[p.id]).filter(Boolean)
+    : [];
+  const pts = focusPts.length ? focusPts : ps.map(p => baseCoords[p.id]).filter(Boolean);
   frameBasePoints(pts, 2.2, 160, 120);
   draw();
 }
@@ -2251,8 +2393,8 @@ function resetView() {
 function sizeCanvas() {
   const rect = wrap.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, rect.width * dpr);
-  canvas.height = Math.max(1, rect.height * dpr);
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round(rect.height * dpr));
   canvas.style.width = `${rect.width}px`;
   canvas.style.height = `${rect.height}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2288,7 +2430,7 @@ function createAutocomplete({ inputEl, menuEl, getItems, onPick, onEmptySubmit }
     }
 
     menuEl.innerHTML = currentItems.slice(0, 45).map((it, idx) => `
-      <div class="ac-item ${idx === activeIndex ? "active" : ""}" data-idx="${idx}" role="option">
+      <div class="ac-item ${idx === activeIndex ? "active" : ""}" data-item-index="${idx}" role="option">
         <span class="ac-title">${esc(it.title)}</span>
         <span class="ac-meta">${esc(it.meta || "")}</span>
       </div>
@@ -2297,7 +2439,8 @@ function createAutocomplete({ inputEl, menuEl, getItems, onPick, onEmptySubmit }
     menuEl.querySelectorAll(".ac-item").forEach(el => {
       el.addEventListener("mousedown", e => {
         e.preventDefault();
-        const item = currentItems[+el.dataset.idx];
+        const idx = Number(el.getAttribute("data-item-index"));
+        const item = currentItems[idx];
         if (item) pickItem(item);
       });
     });
@@ -2368,12 +2511,17 @@ document.addEventListener("pointerdown", e => {
   }
 });
 
+function networkViewLabel() {
+  return `Zambia & Luangwa Corridor Network (${validPlaces().length} Places)`;
+}
+
 function getScopeAutocompleteItems() {
+  const label = networkViewLabel();
   const items = [
     {
-      title: "Zambia & Luangwa Corridor Network (20 Places)",
+      title: label,
       meta: "Network view",
-      valueText: "Zambia & Luangwa Corridor Network (20 Places)",
+      valueText: label,
       searchText: "PRESET LUANGWA ZAMBIA ALL",
       kind: "preset",
       preset: "luangwa"
@@ -2383,12 +2531,12 @@ function getScopeAutocompleteItems() {
   const hubSet = new Set(HUBS_DATA.map(norm));
   const ps = validPlaces().slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
   for (const p of ps) {
-    const label = p.name || p.id;
+    const pLabel = p.name || p.id;
     const isHub = hubSet.has(norm(p.id));
     items.push({
-      title: label,
+      title: pLabel,
       meta: isHub ? `Hub · ${p.type || p.id}` : (p.type || p.id),
-      valueText: label,
+      valueText: pLabel,
       searchText: `${p.id} ${p.type || ""} ${isHub ? "HUB" : ""}`,
       kind: "place",
       placeId: p.id
@@ -2449,6 +2597,7 @@ const pathTargetAc = createAutocomplete({
   getItems: getPlaceSearchItems,
   onPick: item => {
     pathTargetId = item.placeId;
+    if (!computed) computed = computeNetwork();
     updateShortestPath();
     renderStats();
     if (showPathOnMap && activeShortestPath) {
@@ -2491,7 +2640,7 @@ function syncScopeInputText() {
       return;
     }
   }
-  scopeInput.value = "Zambia & Luangwa Corridor Network (20 Places)";
+  scopeInput.value = networkViewLabel();
 }
 
 function syncPathTargetInputText() {
@@ -2572,6 +2721,8 @@ function syncEditors() {
 
 function loadPreset(name, selectFirst = false) {
   activePreset = "luangwa";
+  activeRegion = "ALL";
+  regionFilterEl.value = "ALL";
   places = PLACES_DATA.map(x => ({ ...x }));
   links = ROADS_DATA.map(x => ({ ...x }));
   selectedId = selectFirst ? (places[0]?.id || null) : null;
@@ -2589,8 +2740,9 @@ function loadPreset(name, selectFirst = false) {
   scopeAc.refresh();
   searchAc.refresh();
   pathTargetAc.refresh();
-  setTimeout(() => { sizeCanvas(); fitView(); }, 30);
-  setStatus(`Loaded 20-place Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
+  sizeCanvas();
+  fitView();
+  setStatus(`Loaded Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
 }
 
 function switchTab(tab) {
@@ -2611,6 +2763,7 @@ function loadDataset() {
     if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
     if (pathTargetId && !places.some(x => x.id === pathTargetId)) pathTargetId = null;
     if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
+    syncEditors();
     analyze();
     scopeAc.refresh();
     searchAc.refresh();
@@ -2707,6 +2860,29 @@ function renderStats() {
     setCard("Cluster", "Nearby candidates", nearbyCandidates.length, `Within ${thresholdInput.value} km (${groups.size} clusters)`, true);
     setCard("Avg", "Avg direct link", selAvg === null ? "—" : `${selAvg.toFixed(1)} km`, `${avg === null ? "—" : avg.toFixed(1) + " km"} network avg`, true);
     setCard("Density", "Reachability", `${reachPct.toFixed(1)}%`, `${reachableCount}/${n} places reachable`, true);
+    return;
+  }
+
+  if (activeRegion !== "ALL") {
+    const regPlaces = ps.filter(p => getPlaceRegion(p) === activeRegion);
+    const regIds = new Set(regPlaces.map(p => p.id));
+    const regLinks = usable.filter(l => {
+      const a = resolvePlace(l.from), b = resolvePlace(l.to);
+      return a && b && regIds.has(a.id) && regIds.has(b.id);
+    });
+    const regAdded = regLinks.filter(isAddedLink).length;
+    const regIso = regPlaces.filter(p => (degree.get(p.id) || 0) === 0).length;
+    const regKnown = regLinks.filter(l => l.distanceKm != null && Number.isFinite(+l.distanceKm));
+    const regAvg = regKnown.length ? regKnown.reduce((acc, l) => acc + (+l.distanceKm), 0) / regKnown.length : null;
+    const regMaxPairs = (regPlaces.length * (regPlaces.length - 1)) / 2;
+
+    setCard("Places", "Region places", regPlaces.length, `${REGION_LABELS[activeRegion]} (${n} total)`, true);
+    setCard("Links", "Internal links", regLinks.length, `Of ${edges} network links`, true);
+    setCard("Added", "Added links", regAdded, `${addedCount} total added links`, true);
+    setCard("Iso", "Isolated nodes", regIso, "0 degree in region", true);
+    setCard("Cluster", "Clusters", groups.size, "Network components", true);
+    setCard("Avg", "Avg road link", regAvg === null ? "—" : `${regAvg.toFixed(1)} km`, `${avg === null ? "—" : avg.toFixed(1) + " km"} network avg`, true);
+    setCard("Density", "Region density", regMaxPairs ? `${((regLinks.length / regMaxPairs) * 100).toFixed(1)}%` : "—", REGION_LABELS[activeRegion], true);
     return;
   }
 
@@ -2832,6 +3008,7 @@ function renderPlaceTable() {
   tbody.innerHTML = "";
 
   const rows = computed.ps.filter(p => {
+    if (activeRegion !== "ALL" && getPlaceRegion(p) !== activeRegion) return false;
     const d = computed.degree.get(p.id) || 0;
     if (filter === "isolated") return d === 0;
     if (filter === "one") return d === 1;
@@ -2935,6 +3112,7 @@ function toggleShortestPathMapMode() {
     setStatus("Select both an origin place and a destination place first to display the shortest road path on the map.", true);
     return;
   }
+  if (!computed) computed = computeNetwork();
   updateShortestPath();
   if (!activeShortestPath) {
     setStatus(`No connected road path found between ${start.name} and ${goal.name}.`, true);
@@ -2966,6 +3144,7 @@ function toggleIsolatePathMode() {
     setStatus("Select both an origin place and a destination place first.", true);
     return;
   }
+  if (!computed) computed = computeNetwork();
   updateShortestPath();
   if (!activeShortestPath) {
     setStatus(`No connected road path found between ${start.name} and ${goal.name}.`, true);
@@ -3002,6 +3181,22 @@ function clearShortestPathMode() {
   setStatus("Cleared shortest road path view.");
 }
 
+function onRegionFilterChange() {
+  activeRegion = regionFilterEl.value;
+  if (activeRegion !== "ALL") {
+    isolatePathOnly = false;
+  }
+  renderStats();
+  renderPlaceTable();
+  syncModeButtons();
+  fitView();
+  setStatus(
+    activeRegion === "ALL"
+      ? "Showing all provinces and districts on the map."
+      : `Filtered map to ${REGION_LABELS[activeRegion]}.`
+  );
+}
+
 function selectPlace(id, shouldCenter = false) {
   selectedId = id;
   if (selectedMapLink) {
@@ -3025,6 +3220,8 @@ function selectPlace(id, shouldCenter = false) {
 }
 
 function clearSelection() {
+  activeRegion = "ALL";
+  regionFilterEl.value = "ALL";
   selectedId = null;
   pathTargetId = null;
   activeShortestPath = null;
@@ -3063,6 +3260,7 @@ function syncModeButtons() {
     btnClearPath.disabled = !pathTargetId && !showPathOnMap;
   }
 
+  regionFilterEl.value = activeRegion;
   document.getElementById("btnExisting").classList.toggle("off", !showLinks);
   document.getElementById("btnDirectLinks").classList.toggle("active-mode", isDirectLinksActive());
   document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isFocusedPlaceActive());
@@ -3336,7 +3534,6 @@ window.addEventListener("resize", () => {
 });
 
 loadPreset("luangwa", false);
-setTimeout(() => { sizeCanvas(); fitView(); }, 50);
 </script>
 </body>
 </html>
