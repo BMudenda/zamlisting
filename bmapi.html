@@ -145,16 +145,31 @@ main {
   box-shadow: var(--shadow);
 }
 
+.stat.live-card {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
 .stat small {
   display: block;
   color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.74rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
-.stat strong { display: block; margin-top: 4px; font-size: 1.35rem; }
+.stat strong { display: block; margin-top: 4px; font-size: 1.3rem; }
+.stat em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 0.73rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .layout {
   display: grid;
@@ -285,6 +300,7 @@ canvas:active { cursor: grabbing; }
   position: absolute;
   top: 10px;
   left: 10px;
+  max-width: calc(100% - 20px);
   display: none;
   align-items: center;
   gap: 8px;
@@ -298,6 +314,7 @@ canvas:active { cursor: grabbing; }
 }
 
 .pathBanner.visible { display: flex; }
+.pathBanner span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .toolbarNote {
   position: absolute;
@@ -428,13 +445,13 @@ tbody tr:hover { background: #eff6ff; }
 
 <main>
   <section class="stats" aria-label="Network summary metrics">
-    <div class="stat"><small>Valid places</small><strong id="stPlaces">0</strong></div>
-    <div class="stat"><small>Existing links</small><strong id="stLinks">0</strong></div>
-    <div class="stat"><small>Added links</small><strong id="stAdded">0</strong></div>
-    <div class="stat"><small>Isolated nodes</small><strong id="stIso">0</strong></div>
-    <div class="stat"><small>Clusters</small><strong id="stCluster">0</strong></div>
-    <div class="stat"><small>Avg road link</small><strong id="stAvg">—</strong></div>
-    <div class="stat"><small>Density</small><strong id="stDensity">—</strong></div>
+    <div class="stat" id="cardPlaces"><small id="lblPlaces">Valid places</small><strong id="stPlaces">0</strong><em id="subPlaces">Full network</em></div>
+    <div class="stat" id="cardLinks"><small id="lblLinks">Existing links</small><strong id="stLinks">0</strong><em id="subLinks">Active roads</em></div>
+    <div class="stat" id="cardAdded"><small id="lblAdded">Added links</small><strong id="stAdded">0</strong><em id="subAdded">Spliced connections</em></div>
+    <div class="stat" id="cardIso"><small id="lblIso">Isolated nodes</small><strong id="stIso">0</strong><em id="subIso">0 degree</em></div>
+    <div class="stat" id="cardCluster"><small id="lblCluster">Clusters</small><strong id="stCluster">0</strong><em id="subCluster">Connected components</em></div>
+    <div class="stat" id="cardAvg"><small id="lblAvg">Avg road link</small><strong id="stAvg">—</strong><em id="subAvg">Mean distance</em></div>
+    <div class="stat" id="cardDensity"><small id="lblDensity">Density</small><strong id="stDensity">—</strong><em id="subDensity">Graph connectivity</em></div>
   </section>
 
   <section class="layout">
@@ -443,8 +460,8 @@ tbody tr:hover { background: #eff6ff; }
         <h2>Network Canvas</h2>
         <div class="controls">
           <button type="button" onclick="analyze()">Analyze</button>
-          <button class="secondary" type="button" onclick="fitView()">Fit</button>
-          <button class="secondary" type="button" onclick="resetView()">Reset</button>
+          <button class="secondary" id="btnFit" type="button" onclick="fitView()">Fit</button>
+          <button class="secondary" id="btnReset" type="button" onclick="resetView()">Reset</button>
           <button class="secondary" id="btnExisting" type="button" onclick="toggleExisting()">Existing</button>
           <button class="secondary" id="btnDirectLinks" type="button" onclick="toggleDirectLinksMode()">Direct Links</button>
           <button class="secondary" id="btnAddedOnly" type="button" onclick="toggleAddedOnly()">Added only</button>
@@ -452,7 +469,7 @@ tbody tr:hover { background: #eff6ff; }
           <button class="purple" id="btnPathMapTop" type="button" onclick="toggleShortestPathMapMode()">Path Map</button>
           <button class="orange" id="btnSug" type="button" onclick="toggleSuggested()">Suggestions</button>
           <button class="secondary" id="btnLabels" type="button" onclick="toggleLabels()">Labels</button>
-          <button class="secondary" type="button" onclick="clearSelection()">Show All</button>
+          <button class="secondary" id="btnShowAll" type="button" onclick="clearSelection()">Show All</button>
         </div>
       </div>
 
@@ -609,9 +626,10 @@ tbody tr:hover { background: #eff6ff; }
 
 <script>
 /* ==========================================================================
-   1. DATASETS & PRESETS (DEDUPLICATED BY ID)
+   1. DATASETS & PRESETS (DEDUPLICATED BY ID, COMMENTS PRESERVED)
    ========================================================================== */
 const RAW_PLACES_DATA = [
+  // Lusaka & Great East Corridor core hubs
   { id: "LUSAKA", name: "Lusaka", lat: -15.4167, lon: 28.2833, type: "City" },
   { id: "AIRPORT", name: "Kenneth Kaunda International Airport (KKIA)", lat: -15.3302, lon: 28.4526, type: "Airport" },
   { id: "CHONGWE", name: "Chongwe", lat: -15.3275, lon: 28.6813, type: "Town" },
@@ -621,6 +639,7 @@ const RAW_PLACES_DATA = [
   { id: "CHIRUNDU", name: "Chirundu", lat: -16.0320, lon: 28.8515, type: "Town" },
   { id: "LUANGWA", name: "Luangwa", lat: -15.6212, lon: 30.4065, type: "Town" },
 
+  // Eastern Province hubs & districts
   { id: "CHIPATA", name: "Chipata", lat: -13.6333, lon: 32.6500, type: "City - Chipata" },
   { id: "PETAUKE", name: "Petauke", lat: -14.2412, lon: 31.3196, type: "Town - Petauke" },
   { id: "NYIMBA", name: "Nyimba", lat: -14.5560, lon: 30.8140, type: "Town - Nyimba" },
@@ -637,6 +656,7 @@ const RAW_PLACES_DATA = [
   { id: "MAMBWE", name: "Mambwe", lat: -13.3570, lon: 32.0240, type: "District Centre - Mambwe" },
   { id: "VUBWI", name: "Vubwi", lat: -13.9940, lon: 32.9060, type: "District Centre - Vubwi" },
 
+  // Central Province hubs & districts
   { id: "KABWE", name: "Kabwe", lat: -14.4469, lon: 28.4464, type: "City" },
   { id: "KAPIRI_MPOSHI", name: "Kapiri Mposhi", lat: -13.9779, lon: 28.6848, type: "Town" },
   { id: "MKUSHI", name: "Mkushi", lat: -13.6333, lon: 29.3900, type: "Town" },
@@ -649,6 +669,7 @@ const RAW_PLACES_DATA = [
   { id: "NGABWE", name: "Ngabwe", lat: -14.0950, lon: 27.3780, type: "District Centre" },
   { id: "SHIBUYUNJI", name: "Shibuyunji", lat: -15.3320, lon: 27.6830, type: "District Centre" },
 
+  // Copperbelt Province hubs & districts
   { id: "NDOLA", name: "Ndola", lat: -12.9587, lon: 28.6366, type: "City" },
   { id: "KITWE", name: "Kitwe", lat: -12.8024, lon: 28.2132, type: "City" },
   { id: "CHINGOLA", name: "Chingola", lat: -12.5290, lon: 27.8838, type: "Town" },
@@ -660,6 +681,7 @@ const RAW_PLACES_DATA = [
   { id: "MASAITI", name: "Masaiti", lat: -13.3420, lon: 28.6860, type: "District Centre" },
   { id: "MPONGWE", name: "Mpongwe", lat: -13.5740, lon: 27.6350, type: "Town" },
 
+  // Southern Province hubs & districts
   { id: "LIVINGSTONE", name: "Livingstone", lat: -17.8419, lon: 25.8543, type: "City" },
   { id: "CHOMA", name: "Choma", lat: -16.8089, lon: 26.9875, type: "Town" },
   { id: "MAZABUKA", name: "Mazabuka", lat: -15.8560, lon: 27.7480, type: "Town" },
@@ -675,6 +697,7 @@ const RAW_PLACES_DATA = [
   { id: "NAMWALA", name: "Namwala", lat: -15.7500, lon: 26.4500, type: "Town" },
   { id: "ZIMBA", name: "Zimba", lat: -17.3500, lon: 26.2000, type: "District Centre" },
 
+  // North-Western Province hubs & districts
   { id: "SOLWEZI", name: "Solwezi", lat: -12.1688, lon: 26.3894, type: "City" },
   { id: "MWINILUNGA", name: "Mwinilunga", lat: -11.7500, lon: 24.4333, type: "Town" },
   { id: "KASEMPA", name: "Kasempa", lat: -13.5333, lon: 25.8500, type: "Town" },
@@ -687,6 +710,7 @@ const RAW_PLACES_DATA = [
   { id: "MUFUMBWE", name: "Mufumbwe", lat: -13.6800, lon: 24.8000, type: "Town" },
   { id: "MUSHINDAMO", name: "Mushindamo", lat: -12.0000, lon: 26.0000, type: "District Centre" },
 
+  // Western Province hubs & districts
   { id: "MONGU", name: "Mongu", lat: -15.2484, lon: 23.1274, type: "City" },
   { id: "KAOMA", name: "Kaoma", lat: -14.8000, lon: 24.8000, type: "Town" },
   { id: "KALABO", name: "Kalabo", lat: -14.9833, lon: 22.6833, type: "Town" },
@@ -704,6 +728,7 @@ const RAW_PLACES_DATA = [
   { id: "SIKONGO", name: "Sikongo", lat: -15.5000, lon: 22.7000, type: "District Centre" },
   { id: "SIOMA", name: "Sioma", lat: -16.5000, lon: 23.5000, type: "District Centre" },
 
+  // Northern Province hubs & districts
   { id: "KASAMA", name: "Kasama", lat: -10.2129, lon: 31.1808, type: "City" },
   { id: "MBALA", name: "Mbala", lat: -8.8400, lon: 31.3667, type: "Town" },
   { id: "MPULUNGU", name: "Mpulungu", lat: -8.7667, lon: 31.1167, type: "Town" },
@@ -717,6 +742,7 @@ const RAW_PLACES_DATA = [
   { id: "NSAMA", name: "Nsama", lat: -8.8000, lon: 30.0000, type: "District Centre" },
   { id: "SENGA_HILL", name: "Senga Hill", lat: -9.1500, lon: 31.3000, type: "Town" },
 
+  // Muchinga Province hubs & districts
   { id: "MPIKA", name: "Mpika", lat: -11.8343, lon: 31.4529, type: "Town" },
   { id: "CHINSALI", name: "Chinsali", lat: -10.5500, lon: 32.0661, type: "Town" },
   { id: "ISOKA", name: "Isoka", lat: -10.1535, lon: 32.6369, type: "Town" },
@@ -726,6 +752,7 @@ const RAW_PLACES_DATA = [
   { id: "LAVUSHIMANDA", name: "Lavushimanda", lat: -12.0000, lon: 31.0000, type: "District Centre" },
   { id: "SHIWANGANDU", name: "Shiwang'andu", lat: -11.1000, lon: 31.7500, type: "District Centre" },
 
+  // Luapula Province hubs & districts
   { id: "MANSA", name: "Mansa", lat: -11.1998, lon: 28.8943, type: "City" },
   { id: "SAMFYA", name: "Samfya", lat: -11.3500, lon: 29.5500, type: "Town" },
   { id: "KAWAMBWA", name: "Kawambwa", lat: -9.8000, lon: 29.0833, type: "Town" },
@@ -739,6 +766,7 @@ const RAW_PLACES_DATA = [
   { id: "MILENGE", name: "Milenge", lat: -11.5000, lon: 28.8500, type: "District Centre" },
   { id: "MWANSABOMBWE", name: "Mwansabombwe", lat: -9.3500, lon: 28.7500, type: "Town" },
 
+  // Luangwa District transport hubs, markets & bridges
   { id: "LUANGWA_BUS", name: "Luangwa Bus Station", lat: -15.6213, lon: 30.4064, type: "Transport Hub Luangwa" },
   { id: "LUANGWA_HARBOUR", name: "Luangwa Harbour", lat: -15.6212, lon: 30.4166, type: "Transport Hub Luangwa" },
   { id: "LUANGWA_BRIDGE", name: "Luangwa Bridge", lat: -14.9758, lon: 30.2123, type: "Bridge Luangwa" },
@@ -747,6 +775,7 @@ const RAW_PLACES_DATA = [
   { id: "SOWETO_JUNCTION", name: "Soweto Junction", lat: -15.6220, lon: 30.4080, type: "Transport Hub Luangwa" },
   { id: "AIRSTRIP", name: "Airstrip", lat: -15.6200, lon: 30.4000, type: "Transport Hub Luangwa" },
 
+  // Luangwa District government, police & civic offices
   { id: "DISTRICT_COMMISSIONER_OFFICE", name: "District Commissioner (DC) Office", lat: -15.6224, lon: 30.4134, type: "Government Office Luangwa" },
   { id: "LUANGWA_TOWN_COUNCIL", name: "Luangwa Town Council", lat: -15.6268, lon: 30.3957, type: "Government Office Luangwa" },
   { id: "LUANGWA_IMMIGRATION_BORDER_POST", name: "Luangwa Immigration Border Post", lat: -15.6239, lon: 30.4132, type: "Government Office Luangwa" },
@@ -758,11 +787,13 @@ const RAW_PLACES_DATA = [
   { id: "LUANGWA_POST_OFFICE", name: "Luangwa Post Office", lat: -15.6218, lon: 30.4136, type: "Post Office Luangwa" },
   { id: "FEIRA_NATIONAL_ASSEMBLY", name: "National Assembly Office Feira", lat: -15.6255, lon: 30.3945, type: "MPs Office Luangwa" },
 
+  // Luangwa District health facilities
   { id: "LUANGWA_DISTRICT_HOSPITAL", name: "Luangwa District Hospital", lat: -15.5948, lon: 30.3821, type: "Hospital Luangwa" },
   { id: "LUANGWA_BOMA_CLINIC", name: "Luangwa Boma Clinic", lat: -15.6240, lon: 30.4080, type: "Clinic Luangwa" },
   { id: "KATONDWE_MISSION_HOSPITAL", name: "Katondwe Mission Hospital", lat: -15.2464, lon: 30.2475, type: "Hospital Luangwa" },
   { id: "CHITOPE_RURAL_HEALTH_CENTRE", name: "Chitope Rural Health Centre", lat: -15.1814, lon: 30.2294, type: "Clinic Luangwa" },
 
+  // Luangwa District schools & training centres
   { id: "LUANGWA_PRIMARY_SCHOOL", name: "Luangwa Primary School", lat: -15.6228, lon: 30.4092, type: "School Luangwa" },
   { id: "LUANGWA_BASIC_SCHOOL", name: "Luangwa Basic School", lat: -15.6229, lon: 30.4091, type: "School Luangwa" },
   { id: "LUANGWA_SECONDARY_SCHOOL", name: "Luangwa Secondary School", lat: -15.2756, lon: 30.2732, type: "School Luangwa" },
@@ -777,6 +808,7 @@ const RAW_PLACES_DATA = [
   { id: "KAUNGA_SECONDARY_SCHOOL", name: "Kaunga Secondary School", lat: -15.0836, lon: 30.1901, type: "School Luangwa" },
   { id: "DZALO_SKILLS_TRAINING", name: "Dzalo Skills Training Centre Kambolozo", lat: -15.6230, lon: 30.3980, type: "School Luangwa" },
 
+  // Luangwa District lodges, hotels & resorts
   { id: "KANTULENI_EXECUTIVE_LODGE", name: "Kantuleni Executive Lodge", lat: -15.6210, lon: 30.4130, type: "Lodge Luangwa" },
   { id: "MAKICHILO_LODGE", name: "Makichilo Lodge", lat: -15.6267, lon: 30.4039, type: "Lodge Luangwa" },
   { id: "GERASMOS_SAFARI_LODGE", name: "Gerasmos Safari Lodge", lat: -15.6293, lon: 30.4034, type: "Lodge Luangwa" },
@@ -787,9 +819,11 @@ const RAW_PLACES_DATA = [
   { id: "KATONDWE_CHAZ_HOTEL", name: "Katondwe Chaz Hotel", lat: -15.2509, lon: 30.2469, type: "Hotel Luangwa" },
   { id: "BIG_2_ZAMBEZI_WATERFRONT", name: "Big 2 Zambezi Water Front Resort & Safari", lat: -15.6100, lon: 30.3800, type: "Resort Luangwa" },
 
+  // Luangwa District banking & utilities
   { id: "ZICB_LUANGWA", name: "ZICB Luangwa Branch", lat: -15.6217, lon: 30.4141, type: "Bank Luangwa" },
   { id: "ZESCO_LUANGWA", name: "Zambia Electricity Supply Corporation (ZESCO)", lat: -15.6152, lon: 30.3940, type: "Utility Luangwa" },
 
+  // Luangwa District retail, fuel, leisure & landmarks
   { id: "YELLOW_SHOP", name: "Yellow Shop", lat: -15.6211, lon: 30.4043, type: "Shop Luangwa" },
   { id: "BOMA_FILLING_STATION", name: "Boma Filling Station", lat: -15.6207, lon: 30.4111, type: "Fuel Station Luangwa" },
   { id: "JB_THREE_BOARDERS_MALL", name: "JB Three Boarders Mall", lat: -15.6160, lon: 30.4170, type: "Mall Luangwa" },
@@ -799,6 +833,7 @@ const RAW_PLACES_DATA = [
   { id: "HILL_VIEW_PUB", name: "Hill View Pub", lat: -15.6214, lon: 30.3923, type: "Entertainment Luangwa" },
   { id: "FEIRA_GARDENS", name: "Feira Gardens", lat: -15.6207, lon: 30.4120, type: "Landmark Luangwa" },
 
+  // Luangwa District churches & parishes
   { id: "UCZ_FEIRA", name: "UCZ Feira", lat: -15.6251, lon: 30.4019, type: "Church Luangwa" },
   { id: "PENTECOSTAL_ASSEMBLY", name: "Pentecostal Assembly of God Joshua Assembly", lat: -15.6258, lon: 30.4020, type: "Church Luangwa" },
   { id: "LUANGWA_MAIN_SDA", name: "Luangwa Main SDA Church", lat: -15.6194, lon: 30.3979, type: "Church Luangwa" },
@@ -808,10 +843,12 @@ const RAW_PLACES_DATA = [
   { id: "PASSOVER_LIVING_LAMB", name: "Passover Living Lamb Ministry", lat: -15.2795, lon: 30.2773, type: "Church Luangwa" },
   { id: "KATONDWE_CHAPEL", name: "Katondwe Chapel", lat: -15.2517, lon: 30.2496, type: "Church Luangwa" },
 
+  // Luangwa Catholic missions & parishes
   { id: "LUANGWA_KATONDWE_MISSION", name: "Katondwe Catholic Mission", lat: -15.2582, lon: 30.25016, type: "Church - Luangwa" },
   { id: "LUANGWA_TOWN_CATHOLIC", name: "Luangwa Catholic Parish (Feira)", lat: -15.6167, lon: 30.4167, type: "Church - Luangwa" },
   { id: "LUANGWA_CHISOBE_CATHOLIC", name: "Chisobe Catholic Outstation", lat: -15.6150, lon: 30.4150, type: "Church - Luangwa" },
 
+  // Luangwa District communities, settlements & heritage points
   { id: "CHITOPE", name: "Chitope", lat: -15.1902, lon: 30.2055, type: "Community Luangwa" },
   { id: "MWANAMWALI", name: "Mwanamwali", lat: -15.3500, lon: 29.4500, type: "Community" },
   { id: "KAPOCHE", name: "Kapoche", lat: -15.4161, lon: 30.3717, type: "Community Luangwa" },
@@ -833,6 +870,7 @@ const RAW_PLACES_DATA = [
   { id: "KAVALAMANJA", name: "Kavalamanja", lat: -15.6167, lon: 30.2667, type: "Community Luangwa" },
   { id: "ZAM_LISTING_RIDES", name: "ZamListing Rides", lat: -15.6245, lon: 30.3886, type: "Transport Service Luangwa" },
 
+  // Rufunsa District settlements, health & civic points
   { id: "RUFUNSA_COUNCIL", name: "Rufunsa Town Council", lat: -15.07000, lon: 29.63222, type: "Government - Rufunsa" },
   { id: "RUFUNSA_RADIO", name: "Rufunsa Radio Station", lat: -15.07000, lon: 29.63222, type: "Radio Station - Rufunsa" },
   { id: "KALUBANGWE", name: "Kalubangwe", lat: -15.10000, lon: 29.63000, type: "Settlement - Rufunsa" },
@@ -863,6 +901,7 @@ const RAW_PLACES_DATA = [
   { id: "LUBALASHI", name: "Lubalashi", lat: -14.82000, lon: 29.80000, type: "Settlement - Rufunsa" },
   { id: "SHIMUNGUWO", name: "Shimunguwo", lat: -15.04000, lon: 30.06000, type: "Settlement - Rufunsa" },
 
+  // Rufunsa District police, schools, markets & churches
   { id: "RUFUNSA_POLICE", name: "Rufunsa Police Station", lat: -15.0705, lon: 29.6318, type: "Police - Rufunsa" },
   { id: "CHINYUNYU_POLICE", name: "Chinyunyu Police Post", lat: -15.1585, lon: 28.5992, type: "Police - Rufunsa" },
   { id: "LUANGWA_BRIDGE_POLICE", name: "Luangwa Bridge Police Post", lat: -15.5820, lon: 30.1325, type: "Police - Rufunsa" },
@@ -884,6 +923,7 @@ const RAW_PLACES_DATA = [
   { id: "RUFUNSA_UCZ", name: "UCZ Rufunsa Congregation", lat: -15.0712, lon: 29.6320, type: "Church - Rufunsa" },
   { id: "RUFUNSA_SDA", name: "Rufunsa Central SDA Church", lat: -15.0690, lon: 29.6330, type: "Church - Rufunsa" },
 
+  // Rufunsa administrative, power & tourism sites
   { id: "RUFUNSA_COMBINED_SCHOOL", name: "Rufunsa Combined School", lat: -15.0821200, lon: 29.6405183, type: "School - Rufunsa" },
   { id: "FELMA_TRUST_SCHOOL", name: "Felma Trust Boarding School", lat: -15.0734111, lon: 29.7684316, type: "School - Rufunsa" },
   { id: "RUFUNSA_ADMIN_OFFICE", name: "Rufunsa District Administrative Office", lat: -15.0820481, lon: 29.6519774, type: "Government - Rufunsa" },
@@ -894,6 +934,7 @@ const RAW_PLACES_DATA = [
   { id: "GOLDEN_SPRINGS", name: "Golden Springs", lat: -15.0522830, lon: 29.8492732, type: "Destination - Rufunsa" },
   { id: "MPWASHA_KASISI_FALLS", name: "Mpwasha/Kasisi Falls", lat: -15.0504410, lon: 29.8479310, type: "Tourist Attraction - Rufunsa" },
 
+  // Rufunsa rural corridor facilities & chiefdoms
   { id: "ST_LUKES_MISSION_HOSPITAL", name: "St Luke's Mission Hospital", lat: -15.1080181, lon: 29.7249314, type: "Hospital - Rufunsa" },
   { id: "CHIMUSANYA_INVESTMENTS", name: "Chimusanya Investments Limited - Chimusanya Branch", lat: -15.0833994, lon: 29.5755695, type: "Business - Rufunsa" },
   { id: "MULAMBA_PRIMARY_SCHOOL", name: "Mulamba Primary School", lat: -15.1334296, lon: 29.4422657, type: "School - Rufunsa" },
@@ -911,6 +952,7 @@ const RAW_PLACES_DATA = [
   { id: "CHINYUNYU_HOT_SPRING", name: "Chinyunyu Hot Spring (NHCC)", lat: -15.2614602, lon: 29.0235119, type: "Tourist Attraction - Rufunsa" },
   { id: "NDUBULULA_PRIMARY", name: "Ndubulula Primary School", lat: -15.3462604, lon: 29.0685636, type: "School - Rufunsa" },
 
+  // Chongwe District settlements & civic facilities
   { id: "CHAINDA", name: "Chainda", lat: -15.339, lon: 28.577, type: "Settlement - Chongwe" },
   { id: "CHONGWE_HOSPITAL", name: "Chongwe District Hospital", lat: -15.325105, lon: 28.679815, type: "Hospital - Chongwe" },
   { id: "CHONGWE_CLINIC", name: "Chongwe Clinic", lat: -15.3263, lon: 28.68373, type: "Clinic - Chongwe" },
@@ -936,6 +978,7 @@ const RAW_PLACES_DATA = [
   { id: "SILVEREST", name: "Silverest", lat: -15.280, lon: 28.650, type: "Residential Area - Chongwe" },
   { id: "WATERFALLS", name: "Waterfalls", lat: -15.350, lon: 28.450, type: "Residential Area - Chongwe" },
 
+  // Chongwe District schools, markets & churches
   { id: "CHONGWE_SEC_SCHOOL", name: "Chongwe Secondary School", lat: -15.32736, lon: 28.67646, type: "School - Chongwe" },
   { id: "CHONGWE_PRIMARY", name: "Chongwe Primary School", lat: -15.3260, lon: 28.6805, type: "School - Chongwe" },
   { id: "CHALIMBANA_UNIV", name: "Chalimbana University", lat: -15.3980, lon: 28.6920, type: "University - Chongwe" },
@@ -951,6 +994,7 @@ const RAW_PLACES_DATA = [
   { id: "CHONGWE_SDA", name: "Chongwe Central SDA Church", lat: -15.3255, lon: 28.6830, type: "Church - Chongwe" },
   { id: "KASISI_MISSION_CHURCH", name: "Kasisi Catholic Mission", lat: -15.2775, lon: 28.4705, type: "Church - Chongwe" },
 
+  // Chongwe District police & filling stations
   { id: "CHONGWE_POLICE", name: "Chongwe Police Station", lat: -15.32633, lon: 28.68026, type: "Police - Chongwe" },
   { id: "CHALIMBANA_POLICE", name: "Chalimbana Police Station", lat: -15.4040, lon: 28.6960, type: "Police - Chongwe" },
   { id: "PALABANA_POLICE", name: "Palabana Police Station", lat: -15.4380, lon: 28.5180, type: "Police - Chongwe" },
@@ -959,6 +1003,7 @@ const RAW_PLACES_DATA = [
   { id: "CHONGWE_UNO_GER", name: "UNO Filling Station (Great East Road)", lat: -15.35769, lon: 28.44636, type: "Filling Station - Chongwe" },
   { id: "CHONGWE_KARAN_FUEL", name: "Karan Fuel Station (Chongwe)", lat: -15.3350, lon: 28.6200, type: "Filling Station - Chongwe" },
 
+  // Nyimba District schools, markets & churches
   { id: "NYIMBA_BOARDING_SEC", name: "Nyimba Boarding Secondary School", lat: -14.5535, lon: 30.8210, type: "School - Nyimba" },
   { id: "NYIMBA_DAY_SEC", name: "Nyimba Day Secondary School", lat: -14.5582, lon: 30.8265, type: "School - Nyimba" },
   { id: "KACHOLOLA_SEC", name: "Kacholola Secondary School", lat: -14.7490, lon: 30.6095, type: "School - Nyimba" },
@@ -973,22 +1018,27 @@ const RAW_PLACES_DATA = [
   { id: "NYIMBA_SDA", name: "Nyimba Central SDA Church", lat: -14.5585, lon: 30.8240, type: "Church - Nyimba" },
   { id: "NYIMBA_RCZ", name: "RCZ Nyimba Congregation", lat: -14.5558, lon: 30.8305, type: "Church - Nyimba" },
 
+  // Nyimba District health & community facilities
   { id: "NYIMBA_HOSPITAL", name: "Nyimba District Hospital", lat: -14.55644, lon: 30.81467, type: "Hospital - Nyimba" },
   { id: "NYIMBA_URBAN_HC", name: "Nyimba Urban Health Centre", lat: -14.55581, lon: 30.81448, type: "Health Centre - Nyimba" },
   { id: "NYIMBA_ONE_STOP", name: "Nyimba One Stop Centre", lat: -14.55672, lon: 30.81503, type: "Community Centre - Nyimba" },
 
+  // Nyimba District administration, police & water utility
   { id: "NYIMBA_DAO", name: "Nyimba District Administration Office", lat: -14.55944, lon: 30.82816, type: "Government Office - Nyimba" },
   { id: "NYIMBA_POLICE", name: "Nyimba Police Station", lat: -14.55652, lon: 30.82886, type: "Police Station - Nyimba" },
   { id: "NYIMBA_WATER", name: "Nyimba Eastern Water and Sanitation Company", lat: -14.55778, lon: 30.83142, type: "Water Utility - Nyimba" },
 
+  // Nyimba western Great East Road settlements
   { id: "HOFMEYR", name: "Hofmeyr", lat: -14.6150, lon: 30.6500, type: "Settlement - Nyimba" },
   { id: "MUKONDO", name: "Mukondo", lat: -14.6500, lon: 30.5200, type: "Settlement - Nyimba" },
   { id: "KACHOLOLA", name: "Kacholola", lat: -14.7483, lon: 30.6083, type: "Settlement - Nyimba" },
   { id: "CHIMTENGU", name: "Chimtengu", lat: -14.8200, lon: 30.4800, type: "Settlement - Nyimba" },
 
+  // Nyimba eastern Great East Road points
   { id: "CHINAMBI", name: "Chinambi", lat: -14.5100, lon: 30.9400, type: "Settlement - Nyimba" },
   { id: "MINGA_TURN_OFF", name: "Minga Turn-off", lat: -14.4600, lon: 31.0600, type: "Junction - Nyimba" },
 
+  // Nyimba feeder settlements & rural communities
   { id: "NDAKE", name: "Ndake", lat: -14.7300, lon: 30.8400, type: "Settlement - Nyimba" },
   { id: "VIZIMUMBA", name: "Vizimumba", lat: -14.8600, lon: 30.8800, type: "Settlement - Nyimba" },
   { id: "NYALUGWE", name: "Nyalugwe", lat: -14.9900, lon: 30.7300, type: "Settlement - Nyimba" },
@@ -997,6 +1047,7 @@ const RAW_PLACES_DATA = [
   { id: "CHINSIMBWE", name: "Chinsimbwe", lat: -14.6400, lon: 30.9200, type: "Settlement - Nyimba" },
   { id: "MOMBE", name: "Mombe", lat: -14.4800, lon: 30.7400, type: "Settlement - Nyimba" },
 
+  // Nyimba filling stations
   { id: "NYIMBA_UNO_FUEL", name: "UNO Filling Station (Nyimba T4)", lat: -14.55658, lon: 30.84514, type: "Filling Station - Nyimba" },
   { id: "NYIMBA_PUMA_FUEL", name: "Puma Filling Station (Nyimba)", lat: -14.5570, lon: 30.8260, type: "Filling Station - Nyimba" },
   { id: "NYIMBA_MERU_FUEL", name: "Mount Meru Filling Station (Nyimba)", lat: -14.5568, lon: 30.8325, type: "Filling Station - Nyimba" }
@@ -1018,6 +1069,7 @@ function deduplicatePlaces(list) {
 const PLACES_DATA = deduplicatePlaces(RAW_PLACES_DATA);
 
 const ROADS_DATA = [
+  // Great East Road & Lusaka trunk corridors
   { from: "LUSAKA", to: "CHONGWE", distanceKm: 55 },
   { from: "CHONGWE", to: "RUFUNSA", distanceKm: 70 },
   { from: "RUFUNSA", to: "LUANGWA", distanceKm: 95 },
@@ -1032,6 +1084,7 @@ const ROADS_DATA = [
   { from: "LUSAKA", to: "SHIBUYUNJI", distanceKm: 90 },
   { from: "SHIBUYUNJI", to: "MUMBWA", distanceKm: 65 },
 
+  // Eastern Province inter-district road links
   { from: "NYIMBA", to: "PETAUKE", distanceKm: 80 },
   { from: "PETAUKE", to: "SINDA", distanceKm: 45 },
   { from: "SINDA", to: "KATETE", distanceKm: 45 },
@@ -1051,6 +1104,7 @@ const ROADS_DATA = [
   { from: "KATETE", to: "CHADIZA", distanceKm: 55 },
   { from: "CHIPATA", to: "KATETE", distanceKm: 80 },
 
+  // Central Province road links
   { from: "CHISAMBA", to: "CHIBOMBO", distanceKm: 45 },
   { from: "CHIBOMBO", to: "KABWE", distanceKm: 55 },
   { from: "KABWE", to: "KAPIRI_MPOSHI", distanceKm: 63 },
@@ -1064,6 +1118,7 @@ const ROADS_DATA = [
   { from: "KAPIRI_MPOSHI", to: "NDOLA", distanceKm: 121 },
   { from: "KAPIRI_MPOSHI", to: "MPONGWE", distanceKm: 94 },
 
+  // Copperbelt Province road links
   { from: "NDOLA", to: "KITWE", distanceKm: 60 },
   { from: "KITWE", to: "CHINGOLA", distanceKm: 55 },
   { from: "CHINGOLA", to: "CHILILABOMBWE", distanceKm: 86 },
@@ -1081,6 +1136,7 @@ const ROADS_DATA = [
   { from: "CHINGOLA", to: "SOLWEZI", distanceKm: 170 },
   { from: "LUFWANYAMA", to: "KASEMPA", distanceKm: 194 },
 
+  // Southern Province road links
   { from: "KAFUE", to: "MAZABUKA", distanceKm: 75 },
   { from: "MAZABUKA", to: "MONZE", distanceKm: 95 },
   { from: "MONZE", to: "PEMBA", distanceKm: 50 },
@@ -1097,6 +1153,7 @@ const ROADS_DATA = [
   { from: "CHIRUNDU", to: "SIAVONGA", distanceKm: 65 },
   { from: "SIAVONGA", to: "GWEMBE", distanceKm: 100 },
 
+  // North-Western Province road links
   { from: "SOLWEZI", to: "KASEMPA", distanceKm: 182 },
   { from: "KASEMPA", to: "MUFUMBWE", distanceKm: 147 },
   { from: "SOLWEZI", to: "KALUMBILA", distanceKm: 100 },
@@ -1109,6 +1166,7 @@ const ROADS_DATA = [
   { from: "KABOMPO", to: "MANYINGA", distanceKm: 100 },
   { from: "KALUMBILA", to: "MWINILUNGA", distanceKm: 180 },
 
+  // Western Province road links
   { from: "MONGU", to: "KAOMA", distanceKm: 185 },
   { from: "KAOMA", to: "NKEYEMA", distanceKm: 50 },
   { from: "KAOMA", to: "LUAMPA", distanceKm: 70 },
@@ -1124,6 +1182,7 @@ const ROADS_DATA = [
   { from: "SESHEKE", to: "MULOBEZI", distanceKm: 135 },
   { from: "SESHEKE", to: "SHANGOMBO", distanceKm: 130 },
 
+  // Northern Province road links
   { from: "KAPIRI_MPOSHI", to: "SERENJE", distanceKm: 190 },
   { from: "SERENJE", to: "MPIKA", distanceKm: 210 },
   { from: "MPIKA", to: "KASAMA", distanceKm: 200 },
@@ -1140,6 +1199,7 @@ const ROADS_DATA = [
   { from: "MPULUNGU", to: "NSAMA", distanceKm: 120 },
   { from: "SAMFYA", to: "CHILUBI", distanceKm: 100 },
 
+  // Muchinga Province road links
   { from: "MPIKA", to: "CHINSALI", distanceKm: 165 },
   { from: "CHINSALI", to: "ISOKA", distanceKm: 100 },
   { from: "ISOKA", to: "NAKONDE", distanceKm: 110 },
@@ -1149,6 +1209,7 @@ const ROADS_DATA = [
   { from: "MPIKA", to: "LAVUSHIMANDA", distanceKm: 90 },
   { from: "CHINSALI", to: "SHIWANGANDU", distanceKm: 95 },
 
+  // Luapula Province road links
   { from: "NDOLA", to: "MANSA", distanceKm: 247 },
   { from: "MANSA", to: "SAMFYA", distanceKm: 80 },
   { from: "MANSA", to: "CHEMBE", distanceKm: 89 },
@@ -1162,8 +1223,10 @@ const ROADS_DATA = [
   { from: "SAMFYA", to: "LUNGA", distanceKm: 95 },
   { from: "MANSA", to: "MILENGE", distanceKm: 215 },
 
+  // Mwanamwali to Rufunsa connector
   { from: "MWANAMWALI", to: "RUFUNSA", distanceKm: 65 },
 
+  // Luangwa town, harbour, market & commercial links
   { from: "LUANGWA", to: "LUANGWA_BUS", distanceKm: 0.002 },
   { from: "LUANGWA", to: "LUANGWA_TOWN_CATHOLIC", distanceKm: 0.5 },
   { from: "LUANGWA", to: "LUANGWA_CHISOBE_CATHOLIC", distanceKm: 1.5 },
@@ -1188,6 +1251,7 @@ const ROADS_DATA = [
   { from: "MAKICHILO_LODGE", to: "GERASMOS_SAFARI_LODGE", distanceKm: 0.3 },
   { from: "MAKICHILO_LODGE", to: "LUANGWA_MARKET", distanceKm: 0.4 },
 
+  // Luangwa civic, border & Boma clinic links
   { from: "BOMA_FILLING_STATION", to: "KANTULENI_EXECUTIVE_LODGE", distanceKm: 0.19 },
   { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_HARBOUR", distanceKm: 0.09 },
   { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_COUNCIL_LODGE", distanceKm: 0.09 },
@@ -1201,6 +1265,7 @@ const ROADS_DATA = [
   { from: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", to: "YANGOMA_LODGE", distanceKm: 0.4 },
   { from: "YANGOMA_LODGE", to: "LUANGWA_BOMA_CLINIC", distanceKm: 0.5 },
 
+  // Luangwa Council, Chidada, Feira Day & Chilombwe corridor links
   { from: "ANGLICAN_CHURCH", to: "FEIRA_KINGDOM_HALL", distanceKm: 0.08 },
   { from: "ANGLICAN_CHURCH", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.80 },
   { from: "ANGLICAN_CHURCH", to: "LUANGWA_BUS", distanceKm: 1.2 },
@@ -1222,6 +1287,7 @@ const ROADS_DATA = [
   { from: "LUANGWA_TOWN_COUNCIL", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 5.8 },
   { from: "BIG_2_ZAMBEZI_WATERFRONT", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 9.8 },
 
+  // Soweto, Hospital, Kakaro & Kapoche corridor links
   { from: "ZESCO_LUANGWA", to: "SOWETO_JUNCTION", distanceKm: 0.3 },
   { from: "ZESCO_LUANGWA", to: "LUANGWA_MAIN_SDA", distanceKm: 0.65 },
   { from: "ZESCO_LUANGWA", to: "LUANGWA_BUS", distanceKm: 1.60 },
@@ -1239,6 +1305,7 @@ const ROADS_DATA = [
   { from: "KAKARO_LIBERATION_HERITAGE_SITE", to: "KAPOCHE", distanceKm: 16.4 },
   { from: "KAPOCHE", to: "LUANGWA_BUS", distanceKm: 27.00 },
 
+  // Katondwe & upper Luangwa corridor links
   { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_GIRLS_SECONDARY_SCHOOL", distanceKm: 0.0 },
   { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_CHAPEL", distanceKm: 0.05 },
   { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 0.55 },
@@ -1259,6 +1326,7 @@ const ROADS_DATA = [
   { from: "KATONDWE_CHAZ_HOTEL", to: "KAKARO_PRIMARY_SCHOOL", distanceKm: 42.5 },
   { from: "LUANGWA", to: "LUANGWA_KATONDWE_MISSION", distanceKm: 65 },
 
+  // Chitope, Kasinsa & Luangwa Bridge links
   { from: "CHITOPE", to: "MWAVI_SECONDARY_SCHOOL", distanceKm: 1.1 },
   { from: "MWAVI_SECONDARY_SCHOOL", to: "CHITOPE_RURAL_HEALTH_CENTRE", distanceKm: 2.0 },
   { from: "CHITOPE_RURAL_HEALTH_CENTRE", to: "MWALILA_PRIMARY_SCHOOL", distanceKm: 8.1 },
@@ -1273,6 +1341,7 @@ const ROADS_DATA = [
   { from: "KASINSA", to: "LUANGWA_BRIDGE_MARKET", distanceKm: 17.0 },
   { from: "LUANGWA_BRIDGE_MARKET", to: "LUANGWA_BRIDGE", distanceKm: 3.0 },
 
+  // Rufunsa District main feeder & settlement links
   { from: "RUFUNSA", to: "RUFUNSA_COUNCIL", distanceKm: 0.5 },
   { from: "RUFUNSA", to: "RUFUNSA_RADIO", distanceKm: 0.5 },
   { from: "RUFUNSA_COUNCIL", to: "RUFUNSA_RADIO", distanceKm: 0.1 },
@@ -1306,6 +1375,7 @@ const ROADS_DATA = [
   { from: "CHINYUNYU", to: "CHAMULIMBA", distanceKm: 18 },
   { from: "CHAMULIMBA", to: "NYAMANONGO", distanceKm: 42 },
 
+  // Rufunsa District police, schools, markets & churches links
   { from: "RUFUNSA", to: "RUFUNSA_POLICE", distanceKm: 0.30 },
   { from: "CHINYUNYU", to: "CHINYUNYU_POLICE", distanceKm: 0.20 },
   { from: "LUANGWA_BRIDGE_HP", to: "LUANGWA_BRIDGE_POLICE", distanceKm: 0.30 },
@@ -1328,6 +1398,7 @@ const ROADS_DATA = [
   { from: "RUFUNSA", to: "RUFUNSA_UCZ", distanceKm: 0.30 },
   { from: "RUFUNSA", to: "RUFUNSA_SDA", distanceKm: 0.40 },
 
+  // Rufunsa admin, power & tourism loop links
   { from: "RUFUNSA_SEC_SCHOOL", to: "RUFUNSA_COMBINED_SCHOOL", distanceKm: 1.0 },
   { from: "RUFUNSA_COMBINED_SCHOOL", to: "MPASHYA_ZESCO_COMPOUND", distanceKm: 0.3 },
   { from: "MPASHYA_ZESCO_COMPOUND", to: "RUFUNSA_ADMIN_OFFICE", distanceKm: 1.5 },
@@ -1338,6 +1409,7 @@ const ROADS_DATA = [
   { from: "GOLDEN_SPRINGS", to: "MPWASHA_KASISI_FALLS", distanceKm: 0.5 },
   { from: "MPWASHA_KASISI_FALLS", to: "RUFUNSA_RHC", distanceKm: 6 },
 
+  // Rufunsa rural corridor & hot spring links
   { from: "ST_LUKES_MISSION_HOSPITAL", to: "CHIMUSANYA_INVESTMENTS", distanceKm: 20 },
   { from: "CHIMUSANYA_INVESTMENTS", to: "MULAMBA_PRIMARY_SCHOOL", distanceKm: 19 },
   { from: "MULAMBA_PRIMARY_SCHOOL", to: "PASTORS_HOPE_MINISTRIES", distanceKm: 13 },
@@ -1357,6 +1429,7 @@ const ROADS_DATA = [
   { from: "CHINYUNYU_HOT_SPRING", to: "NDUBULULA_PRIMARY", distanceKm: 13 },
   { from: "NDUBULULA_PRIMARY", to: "RUFUNSA_AQUACULTURE_PARK", distanceKm: 43 },
 
+  // Chongwe District settlement, school, market, church, police & fuel links
   { from: "CHONGWE", to: "CHONGWE_HOSPITAL", distanceKm: 1.0 },
   { from: "CHONGWE", to: "CHONGWE_CLINIC", distanceKm: 1.0 },
   { from: "CHONGWE", to: "CHONGWE_COUNCIL", distanceKm: 1.0 },
@@ -1411,6 +1484,7 @@ const ROADS_DATA = [
   { from: "SILVEREST", to: "CHONGWE_UNO_GER", distanceKm: 6.0 },
   { from: "CHONGWE", to: "CHONGWE_KARAN_FUEL", distanceKm: 7.5 },
 
+  // Nyimba District health, civic, settlement & facility links
   { from: "NYIMBA", to: "NYIMBA_HOSPITAL", distanceKm: 1.59 },
   { from: "NYIMBA", to: "NYIMBA_URBAN_HC", distanceKm: 1.61 },
   { from: "NYIMBA", to: "NYIMBA_ONE_STOP", distanceKm: 1.55 },
@@ -1457,6 +1531,7 @@ const ROADS_DATA = [
   { from: "NYIMBA", to: "NYIMBA_MERU_FUEL", distanceKm: 0.43 }
 ];
 
+// National, provincial & district transport hubs
 const HUBS_DATA = [
   "LUSAKA", "AIRPORT", "CHONGWE", "RUFUNSA", "KAFUE", "CHILANGA", "CHIRUNDU",
   "SHIBUYUNJI", "LUANGWA", "LUANGWA_BRIDGE_MARKET", "LUANGWA_BUS", "CHITOPE",
@@ -1693,7 +1768,7 @@ function computeNetwork() {
 
 function shortestRoadPath(startId, goalId) {
   if (!computed || !startId || !goalId) return null;
-  if (startId === goalId) return { distanceKm: 0, path: [startId] };
+  if (startId === goalId) return { distanceKm: 0, path: [startId], legs: [] };
 
   const adj = new Map();
   for (const l of computed.usable) {
@@ -1733,11 +1808,19 @@ function shortestRoadPath(startId, goalId) {
   const path = [];
   for (let at = goalId; at !== undefined; at = prev.get(at)) path.push(at);
   path.reverse();
-  return { distanceKm: dist.get(goalId), path };
+
+  const legs = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const uId = path[i], vId = path[i + 1];
+    const edge = (adj.get(uId) || []).find(e => e.to === vId);
+    legs.push({ from: uId, to: vId, distanceKm: edge ? edge.w : 0 });
+  }
+
+  return { distanceKm: dist.get(goalId), path, legs };
 }
 
 /* ==========================================================================
-   4. CANVAS RENDERER, LINK HIT-TESTING & PAN / ZOOM
+   4. CANVAS RENDERER, RESOLUTION-SAFE FRAMING & ANTI-OVERLAP LABELS
    ========================================================================== */
 function getActivePathPairKeys() {
   const keys = new Set();
@@ -1827,9 +1910,9 @@ function computeBaseCoords(ps) {
   const maxLon = Math.max(...ps.map(p => +p.lon));
   const minLat = Math.min(...ps.map(p => +p.lat));
   const maxLat = Math.max(...ps.map(p => +p.lat));
-  const spanLon = Math.max(maxLon - minLon, 0.005);
-  const spanLat = Math.max(maxLat - minLat, 0.005);
-  const pad = 64;
+  const spanLon = Math.max(maxLon - minLon, 0.008);
+  const spanLat = Math.max(maxLat - minLat, 0.008);
+  const pad = 76;
   baseScalePxPerDeg = Math.min(
     Math.max(1, (wrap.clientWidth - pad * 2) / spanLon),
     Math.max(1, (wrap.clientHeight - pad * 2) / spanLat)
@@ -1868,43 +1951,97 @@ function centerOnPlace(id) {
   draw();
 }
 
-function zoomToPlaceIds(ids) {
-  const idSet = new Set(ids);
-  const visLinks = getVisibleCanvasLinks();
-  const ps = getVisibleCanvasPlaces(visLinks);
-  const targetPs = ps.filter(p => idSet.has(p.id));
-  if (!targetPs.length) return;
-
-  baseCoords = computeBaseCoords(ps);
-  const pts = targetPs.map(p => baseCoords[p.id]).filter(Boolean);
-  if (!pts.length) return;
-
+function frameBasePoints(pts, maxScale = 4.0, padX = 190, padY = 140) {
+  if (!pts.length || !wrap.clientWidth || !wrap.clientHeight) return;
   const minX = Math.min(...pts.map(pt => pt.x));
   const maxX = Math.max(...pts.map(pt => pt.x));
   const minY = Math.min(...pts.map(pt => pt.y));
   const maxY = Math.max(...pts.map(pt => pt.y));
-  const spanX = Math.max(maxX - minX, 40);
-  const spanY = Math.max(maxY - minY, 40);
+  const spanX = Math.max(maxX - minX, 60);
+  const spanY = Math.max(maxY - minY, 60);
   const midX = (minX + maxX) / 2;
   const midY = (minY + maxY) / 2;
 
-  view.scale = Math.max(0.25, Math.min((wrap.clientWidth - 160) / spanX, (wrap.clientHeight - 160) / spanY, 4.5));
+  const availW = Math.max(120, wrap.clientWidth - padX);
+  const availH = Math.max(120, wrap.clientHeight - padY);
+  view.scale = Math.max(0.2, Math.min(availW / spanX, availH / spanY, maxScale));
   view.ox = -midX * view.scale;
   view.oy = -midY * view.scale;
+}
+
+function zoomToPlaceIds(ids) {
+  const idSet = new Set(ids);
+  const visLinks = getVisibleCanvasLinks();
+  const ps = getVisibleCanvasPlaces(visLinks);
+  baseCoords = computeBaseCoords(ps);
+  const pts = ps.filter(p => idSet.has(p.id)).map(p => baseCoords[p.id]).filter(Boolean);
+  if (!pts.length) return;
+  frameBasePoints(pts, 3.6, 220, 160);
   draw();
 }
 
-function drawEdgeLabel(A, B, text, color) {
+function boxesOverlap(a, b, margin = 4) {
+  return !(
+    a.x + a.w + margin < b.x ||
+    b.x + b.w + margin < a.x ||
+    a.y + a.h + margin < b.y ||
+    b.y + b.h + margin < a.y
+  );
+}
+
+function placeLabelNonOverlapping(occupiedRects, text, idealX, idealY, align = "center", font = "600 11px system-ui, sans-serif") {
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 8;
+  const h = 16;
+  const minX = 12;
+  const maxX = Math.max(minX + w, wrap.clientWidth - 12 - w);
+  const minY = 46;
+  const maxY = Math.max(minY + h, wrap.clientHeight - 36 - h);
+
+  const offsets = [
+    [0, 0],
+    [0, -18],
+    [0, 18],
+    [0, -34],
+    [0, 34],
+    [16, -12],
+    [-16, -12],
+    [16, 12],
+    [-16, 12]
+  ];
+
+  for (const [dx, dy] of offsets) {
+    let left = align === "left" ? idealX + dx : idealX - w / 2 + dx;
+    let top = idealY - h / 2 + dy;
+    left = Math.max(minX, Math.min(maxX, left));
+    top = Math.max(minY, Math.min(maxY, top));
+    const rect = { x: left, y: top, w, h };
+    if (!occupiedRects.some(r => boxesOverlap(r, rect))) {
+      occupiedRects.push(rect);
+      return { left, top, w, h };
+    }
+  }
+
+  return null;
+}
+
+function drawEdgeLabel(occupiedRects, A, B, text, color, legIndex = 0) {
   const mx = (A.x + B.x) / 2;
   const my = (A.y + B.y) / 2;
-  ctx.font = "600 11px system-ui, sans-serif";
-  const w = ctx.measureText(text).width + 8;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-  ctx.fillRect(mx - w / 2, my - 8, w, 16);
+  const font = "600 11px system-ui, sans-serif";
+  const box = placeLabelNonOverlapping(occupiedRects, text, mx, my + (legIndex % 2 === 0 ? -4 : 4), "center", font);
+  if (!box) return;
+
+  ctx.font = font;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, mx, my);
+  ctx.fillText(text, box.x + box.w / 2, box.y + box.h / 2 + 0.5);
 }
 
 function syncMapLinkBar() {
@@ -1952,6 +2089,7 @@ function draw() {
   }
 
   ctx.save();
+  const occupiedRects = [];
 
   const selPlace = ps.find(p => p.id === selectedId);
   if (selPlace && !isFocusedPlaceActive() && !showPathOnMap) {
@@ -1986,7 +2124,7 @@ function draw() {
     ctx.strokeStyle = isPicked
       ? "#dc2626"
       : showPathOnMap
-        ? "rgba(148, 163, 184, 0.35)"
+        ? "rgba(148, 163, 184, 0.28)"
         : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
     ctx.lineWidth = isPicked ? 4.4 : (added ? 3.2 : (touchesSel ? 3.0 : 1.9));
     ctx.beginPath();
@@ -1994,12 +2132,12 @@ function draw() {
     ctx.lineTo(B.x, B.y);
     ctx.stroke();
 
-    if (showLabels && !showPathOnMap && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 0.8)) {
+    if (showLabels && !showPathOnMap && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 1.15)) {
       const baseLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
         ? `${(+l.distanceKm).toFixed(1)} km`
         : `${haversineKm(a, b).toFixed(1)} km`;
-      const label = isPicked ? `${baseLabel} · click Remove` : baseLabel;
-      drawEdgeLabel(A, B, label, isPicked ? "#b91c1c" : (added ? "#1d4ed8" : "#14532d"));
+      const label = isPicked ? `${baseLabel} · Remove` : baseLabel;
+      drawEdgeLabel(occupiedRects, A, B, label, isPicked ? "#b91c1c" : (added ? "#1d4ed8" : "#14532d"));
     }
   }
 
@@ -2010,7 +2148,7 @@ function draw() {
       if (!u || !v) continue;
       const A = toScreen(u), B = toScreen(v);
 
-      ctx.strokeStyle = "rgba(124, 58, 237, 0.24)";
+      ctx.strokeStyle = "rgba(124, 58, 237, 0.22)";
       ctx.lineWidth = 10;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -2040,7 +2178,7 @@ function draw() {
       const segDist = segLink && Number.isFinite(+segLink.distanceKm)
         ? `${(+segLink.distanceKm).toFixed(1)} km`
         : `${haversineKm(u, v).toFixed(1)} km`;
-      drawEdgeLabel(A, B, `Leg ${i + 1}: ${segDist}`, "#5b21b6");
+      drawEdgeLabel(occupiedRects, A, B, `Leg ${i + 1}: ${segDist}`, "#5b21b6", i);
     }
   }
 
@@ -2083,24 +2221,31 @@ function draw() {
       : (isGoal || isOnPath)
         ? "#7c3aed"
         : dimmed
-          ? "rgba(148, 163, 184, 0.45)"
+          ? "rgba(148, 163, 184, 0.35)"
           : isNearby ? "#d97706" : isIso ? "#dc2626" : "#2563eb";
     ctx.fill();
-    ctx.strokeStyle = dimmed ? "rgba(255,255,255,0.6)" : (isHub && !isSel && !isIso && !isOnPath ? "#0f172a" : "#ffffff");
+    ctx.strokeStyle = dimmed ? "rgba(255,255,255,0.5)" : (isHub && !isSel && !isIso && !isOnPath ? "#0f172a" : "#ffffff");
     ctx.lineWidth = isSel || isGoal || isOnPath ? 2.8 : (isHub ? 2 : 1.5);
     ctx.stroke();
 
     const shouldDrawLabel = showPathOnMap
       ? (isOnPath || isSel || isGoal)
-      : (showLabels && (isSel || isNearby || isIso || view.scale >= 0.95));
+      : (showLabels && (isSel || isNearby || isIso || view.scale >= 1.25));
 
     if (shouldDrawLabel) {
-      ctx.font = (isSel || isGoal || isOnPath || isNearby) ? "700 12px system-ui, sans-serif" : "11px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = isSel ? "#0f172a" : (isGoal || isOnPath) ? "#5b21b6" : isNearby ? "#92400e" : "#1e293b";
+      const font = (isSel || isGoal || isOnPath || isNearby) ? "700 12px system-ui, sans-serif" : "11px system-ui, sans-serif";
       const prefix = isSel && showPathOnMap ? "START: " : isGoal ? "END: " : "";
-      ctx.fillText(prefix + (p.name || p.id), q.x + 9, q.y - 7);
+      const text = prefix + (p.name || p.id);
+      const box = placeLabelNonOverlapping(occupiedRects, text, q.x + 10, q.y - 6, "left", font);
+      if (box) {
+        ctx.font = font;
+        ctx.fillStyle = "rgba(248, 250, 252, 0.88)";
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = isSel ? "#0f172a" : (isGoal || isOnPath) ? "#5b21b6" : isNearby ? "#92400e" : "#1e293b";
+        ctx.fillText(text, box.x + 4, box.y + box.h / 2 + 0.5);
+      }
     }
   }
 
@@ -2110,20 +2255,24 @@ function draw() {
 }
 
 function fitView() {
-  view = { scale: 1, ox: 0, oy: 0 };
+  if (!computed) return;
   const visLinks = getVisibleCanvasLinks();
   const ps = getVisibleCanvasPlaces(visLinks);
-  if (ps.length) {
-    baseCoords = computeBaseCoords(ps);
-    const pts = ps.map(p => baseCoords[p.id]);
-    const spanX = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) || 1;
-    const spanY = Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) || 1;
-    view.scale = Math.min((wrap.clientWidth - 110) / spanX, (wrap.clientHeight - 110) / spanY, 1.4);
+  if (!ps.length) {
+    view = { scale: 1, ox: 0, oy: 0 };
+    draw();
+    return;
   }
+  baseCoords = computeBaseCoords(ps);
+  const pts = ps.map(p => baseCoords[p.id]).filter(Boolean);
+  frameBasePoints(pts, 2.2, 160, 120);
   draw();
 }
 
-function resetView() { fitView(); }
+function resetView() {
+  view = { scale: 1, ox: 0, oy: 0 };
+  fitView();
+}
 
 function sizeCanvas() {
   const rect = wrap.getBoundingClientRect();
@@ -2137,7 +2286,7 @@ function sizeCanvas() {
 }
 
 /* ==========================================================================
-   5. CUSTOM AUTOCOMPLETE CONTROLLER, SPLICE / REMOVE & UI RENDERING
+   5. CUSTOM AUTOCOMPLETE CONTROLLER, SPLICE / REMOVE & REAL-TIME CARDS
    ========================================================================== */
 const allAutocompleteControllers = [];
 
@@ -2327,6 +2476,7 @@ const pathTargetAc = createAutocomplete({
   onPick: item => {
     pathTargetId = item.placeId;
     updateShortestPath();
+    renderStats();
     if (showPathOnMap && activeShortestPath) {
       if (isolatePathOnly) fitView();
       else zoomToPlaceIds(activeShortestPath.path);
@@ -2352,6 +2502,7 @@ pathTargetInput.addEventListener("input", () => {
     showPathOnMap = false;
     isolatePathOnly = false;
     updateShortestPath();
+    renderStats();
     syncModeButtons();
     draw();
   }
@@ -2464,7 +2615,7 @@ function loadPreset(name, selectFirst = false) {
   scopeAc.refresh();
   searchAc.refresh();
   pathTargetAc.refresh();
-  setTimeout(fitView, 30);
+  setTimeout(() => { sizeCanvas(); fitView(); }, 30);
   setStatus(`Loaded Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
 }
 
@@ -2508,6 +2659,7 @@ function analyze() {
 
   syncScopeInputText();
   syncPathTargetInputText();
+  updateShortestPath();
   renderStats();
   renderSuggestions();
   renderPlaceTable();
@@ -2515,12 +2667,19 @@ function analyze() {
   renderAddedLinks();
   renderNearbySplice();
   renderCorridorSplice();
-  updateShortestPath();
   syncModeButtons();
   draw();
 }
 
+function setCard(idPrefix, label, value, sub, live = false) {
+  document.getElementById(`lbl${idPrefix}`).textContent = label;
+  document.getElementById(`st${idPrefix}`).textContent = value;
+  document.getElementById(`sub${idPrefix}`).textContent = sub;
+  document.getElementById(`card${idPrefix}`).classList.toggle("live-card", live);
+}
+
 function renderStats() {
+  if (!computed) return;
   const { ps, usable, degree, groups } = computed;
   const n = ps.length;
   const edges = usable.length;
@@ -2530,13 +2689,60 @@ function renderStats() {
   const avg = known.length ? known.reduce((acc, l) => acc + (+l.distanceKm), 0) / known.length : null;
   const maxPairs = (n * (n - 1)) / 2;
 
-  document.getElementById("stPlaces").textContent = n;
-  document.getElementById("stLinks").textContent = edges;
-  document.getElementById("stAdded").textContent = addedCount;
-  document.getElementById("stIso").textContent = iso;
-  document.getElementById("stCluster").textContent = groups.size;
-  document.getElementById("stAvg").textContent = avg === null ? "—" : `${avg.toFixed(1)} km`;
-  document.getElementById("stDensity").textContent = maxPairs ? `${((edges / maxPairs) * 100).toFixed(1)}%` : "—";
+  const selPlace = ps.find(p => p.id === selectedId);
+  const goalPlace = ps.find(p => p.id === pathTargetId);
+
+  if (activeShortestPath && selPlace && goalPlace) {
+    const pathNodes = activeShortestPath.path.length;
+    const pathLegs = activeShortestPath.legs || [];
+    const pathAdded = pathLegs.filter(leg =>
+      usable.some(l => isAddedLink(l) && pairKey(l.from, l.to) === pairKey(leg.from, leg.to))
+    ).length;
+    const avgLeg = pathLegs.length
+      ? activeShortestPath.distanceKm / pathLegs.length
+      : null;
+    const maxPathPairs = (pathNodes * (pathNodes - 1)) / 2;
+
+    setCard("Places", "Path places", pathNodes, `${selPlace.name} → ${goalPlace.name}`, true);
+    setCard("Links", "Path road legs", pathLegs.length, `${activeShortestPath.distanceKm.toFixed(1)} km total`, true);
+    setCard("Added", "Added in path", pathAdded, `${addedCount} total added in network`, true);
+    setCard("Iso", "Origin degree", degree.get(selPlace.id) || 0, `${iso} isolated in network`, true);
+    setCard("Cluster", "Route hops", Math.max(0, pathNodes - 1), `${groups.size} network clusters`, true);
+    setCard("Avg", "Avg path leg", avgLeg === null ? "—" : `${avgLeg.toFixed(1)} km`, `${avg === null ? "—" : avg.toFixed(1) + " km"} network avg`, true);
+    setCard("Density", "Route span", `${activeShortestPath.distanceKm.toFixed(1)} km`, maxPathPairs ? `${((pathLegs.length / maxPathPairs) * 100).toFixed(0)}% path density` : "0 km", true);
+    return;
+  }
+
+  if (selPlace) {
+    const directEdges = usable.filter(l => {
+      const a = resolvePlace(l.from), b = resolvePlace(l.to);
+      return a && b && (a.id === selPlace.id || b.id === selPlace.id);
+    });
+    const selAdded = directEdges.filter(isAddedLink).length;
+    const selDeg = degree.get(selPlace.id) || 0;
+    const selAvg = directEdges.length
+      ? directEdges.reduce((acc, l) => acc + (Number.isFinite(+l.distanceKm) ? +l.distanceKm : haversineKm(resolvePlace(l.from), resolvePlace(l.to))), 0) / directEdges.length
+      : null;
+    const reachableCount = [...groups.values()].find(g => g.includes(selPlace.id))?.length || 1;
+    const reachPct = n > 1 ? ((reachableCount - 1) / (n - 1)) * 100 : 0;
+
+    setCard("Places", "Selected hub scope", reachableCount, `${selPlace.name} (${n} total)`, true);
+    setCard("Links", "Direct links", directEdges.length, `Of ${edges} network links`, true);
+    setCard("Added", "Added direct", selAdded, `${addedCount} total added links`, true);
+    setCard("Iso", "Place degree", selDeg, selDeg === 0 ? "Isolated place" : `${iso} isolated in network`, true);
+    setCard("Cluster", "Nearby candidates", nearbyCandidates.length, `Within ${thresholdInput.value} km (${groups.size} clusters)`, true);
+    setCard("Avg", "Avg direct link", selAvg === null ? "—" : `${selAvg.toFixed(1)} km`, `${avg === null ? "—" : avg.toFixed(1) + " km"} network avg`, true);
+    setCard("Density", "Reachability", `${reachPct.toFixed(1)}%`, `${reachableCount}/${n} places reachable`, true);
+    return;
+  }
+
+  setCard("Places", "Valid places", n, "Full network", false);
+  setCard("Links", "Existing links", edges, "Active roads", false);
+  setCard("Added", "Added links", addedCount, "Spliced connections", false);
+  setCard("Iso", "Isolated nodes", iso, "0 degree", false);
+  setCard("Cluster", "Clusters", groups.size, "Connected components", false);
+  setCard("Avg", "Avg road link", avg === null ? "—" : `${avg.toFixed(1)} km`, "Mean distance", false);
+  setCard("Density", "Density", maxPairs ? `${((edges / maxPairs) * 100).toFixed(1)}%` : "—", "Graph connectivity", false);
 }
 
 function renderSuggestions() {
@@ -2766,12 +2972,14 @@ function toggleShortestPathMapMode() {
     directLinksOnly = false;
     selAddedOnly = false;
     syncModeButtons();
+    renderStats();
     if (isolatePathOnly) fitView();
     else zoomToPlaceIds(activeShortestPath.path);
     setStatus(`Displaying shortest road path (${activeShortestPath.distanceKm.toFixed(2)} km) on the map.`);
   } else {
     isolatePathOnly = false;
     syncModeButtons();
+    renderStats();
     draw();
     setStatus("Hid shortest road path overlay on the map.");
   }
@@ -2797,6 +3005,7 @@ function toggleIsolatePathMode() {
     selAddedOnly = false;
   }
   syncModeButtons();
+  renderStats();
   if (isolatePathOnly) {
     fitView();
     setStatus(`Isolated shortest road path (${activeShortestPath.distanceKm.toFixed(2)} km) on the map.`);
@@ -2813,6 +3022,7 @@ function clearShortestPathMode() {
   isolatePathOnly = false;
   syncPathTargetInputText();
   updateShortestPath();
+  renderStats();
   syncModeButtons();
   fitView();
   setStatus("Cleared shortest road path view.");
@@ -2853,6 +3063,7 @@ function clearSelection() {
   syncModeButtons();
   analyze();
   fitView();
+  setStatus("Showing full network view.");
 }
 
 function syncModeButtons() {
@@ -3087,7 +3298,10 @@ canvas.addEventListener("wheel", e => {
   draw();
 }, { passive: false });
 
-window.addEventListener("resize", sizeCanvas);
+window.addEventListener("resize", () => {
+  sizeCanvas();
+  fitView();
+});
 
 loadPreset("luangwa", false);
 setTimeout(() => { sizeCanvas(); fitView(); }, 50);
