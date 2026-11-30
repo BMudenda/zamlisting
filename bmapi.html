@@ -216,7 +216,7 @@ button.purple:hover:not(:disabled) { background: var(--purple-dark); }
 button.danger { background: var(--red); }
 button.danger:hover:not(:disabled) { background: #b91c1c; }
 button.mini { padding: 6px 9px; font-size: 0.78rem; border-radius: 6px; }
-button.off { opacity: 0.55; }
+button.off { opacity: 0.52; background: #64748b; }
 button.active-mode { outline: 2px solid #0f172a; outline-offset: 1px; background: #0f172a; }
 button.purple.active-mode { background: #4c1d95; outline-color: #4c1d95; }
 
@@ -522,11 +522,11 @@ tbody tr:hover { background: #eff6ff; }
           On map: display only selected place &amp; its added direct links
         </label>
         <label class="check">
-          <input id="focusSelectedOnly" type="checkbox" checked onchange="analyze()">
+          <input id="focusSelectedOnly" type="checkbox" checked onchange="onInspectorFilterChange()">
           Filter suggested linkages to selected place when active
         </label>
         <label class="check">
-          <input id="clusterOnly" type="checkbox" onchange="analyze()">
+          <input id="clusterOnly" type="checkbox" onchange="onInspectorFilterChange()">
           Only suggest bridges between separate clusters
         </label>
 
@@ -2230,7 +2230,7 @@ function draw() {
 
     const shouldDrawLabel = showPathOnMap
       ? (isOnPath || isSel || isGoal)
-      : (showLabels && (isSel || isNearby || isIso || view.scale >= 1.25));
+      : (showLabels && !dimmed);
 
     if (shouldDrawLabel) {
       const font = (isSel || isGoal || isOnPath || isNearby) ? "700 12px system-ui, sans-serif" : "11px system-ui, sans-serif";
@@ -2239,7 +2239,7 @@ function draw() {
       const box = placeLabelNonOverlapping(occupiedRects, text, q.x + 10, q.y - 6, "left", font);
       if (box) {
         ctx.font = font;
-        ctx.fillStyle = "rgba(248, 250, 252, 0.88)";
+        ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
         ctx.fillRect(box.x, box.y, box.w, box.h);
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
@@ -3093,6 +3093,9 @@ function syncModeButtons() {
   document.getElementById("btnDirectLinks").classList.toggle("active-mode", isDirectLinksActive());
   document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isFocusedPlaceActive());
   document.getElementById("btnSelAdded").classList.toggle("active-mode", isSelAddedActive());
+  document.getElementById("btnSug").classList.toggle("off", !showSug);
+  document.getElementById("btnLabels").classList.toggle("off", !showLabels);
+  document.getElementById("btnLabels").classList.toggle("active-mode", showLabels);
   directLinksCheck.checked = directLinksOnly;
   selAddedCheck.checked = selAddedOnly;
   syncPathBanner();
@@ -3101,6 +3104,7 @@ function syncModeButtons() {
 function toggleExisting() {
   showLinks = !showLinks;
   syncModeButtons();
+  renderStats();
   draw();
 }
 
@@ -3115,8 +3119,12 @@ function toggleDirectLinksMode() {
     addedOnly = false;
     selAddedOnly = false;
     isolatePathOnly = false;
+    setStatus(`Showing ${places.find(p => p.id === selectedId)?.name || selectedId} and its direct links.`);
+  } else {
+    setStatus("Showing full network links.");
   }
   syncModeButtons();
+  renderStats();
   fitView();
 }
 
@@ -3134,6 +3142,7 @@ function onDirectLinksCheckboxChange() {
     isolatePathOnly = false;
   }
   syncModeButtons();
+  renderStats();
   fitView();
 }
 
@@ -3144,8 +3153,12 @@ function toggleAddedOnly() {
     directLinksOnly = false;
     selAddedOnly = false;
     isolatePathOnly = false;
+    setStatus("Showing added links on the map.");
+  } else {
+    setStatus("Showing existing and added links on the map.");
   }
   syncModeButtons();
+  renderStats();
   draw();
 }
 
@@ -3160,8 +3173,18 @@ function toggleSelAddedMode() {
     directLinksOnly = false;
     addedOnly = false;
     isolatePathOnly = false;
+    const selName = places.find(p => p.id === selectedId)?.name || selectedId;
+    const count = links.filter(l => {
+      if (!isAddedLink(l)) return false;
+      const a = resolvePlace(l.from), b = resolvePlace(l.to);
+      return a && b && (a.id === selectedId || b.id === selectedId);
+    }).length;
+    setStatus(`Sel + Added active for ${selName} (${count} added direct ${count === 1 ? "link" : "links"}).`);
+  } else {
+    setStatus("Exited Sel + Added filter.");
   }
   syncModeButtons();
+  renderStats();
   fitView();
 }
 
@@ -3179,19 +3202,28 @@ function onSelAddedCheckboxChange() {
     isolatePathOnly = false;
   }
   syncModeButtons();
+  renderStats();
   fitView();
+}
+
+function onInspectorFilterChange() {
+  analyze();
+  setStatus(
+    `Updated splice filters: focus selected=${focusSelectedInput.checked ? "on" : "off"}, bridges only=${clusterOnlyInput.checked ? "on" : "off"}.`
+  );
 }
 
 function toggleSuggested() {
   showSug = !showSug;
-  document.getElementById("btnSug").classList.toggle("off", !showSug);
+  syncModeButtons();
   draw();
 }
 
 function toggleLabels() {
   showLabels = !showLabels;
-  document.getElementById("btnLabels").classList.toggle("off", !showLabels);
+  syncModeButtons();
   draw();
+  setStatus(showLabels ? "Place and active link labels enabled." : "Place and active link labels hidden.");
 }
 
 function onThresholdChange() {
