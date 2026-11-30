@@ -384,7 +384,7 @@ tbody tr:hover { background: #eff6ff; }
   <div class="header-inner">
     <div>
       <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
-      <p>Type to filter views or places, click or press Enter to select, and inspect or remove links on the map.</p>
+      <p>Type to filter views or places, click or press Enter to select, and inspect or isolate direct links on the map.</p>
     </div>
     <div class="scope-bar">
       <label for="scopeInput">View / Place:</label>
@@ -422,6 +422,7 @@ tbody tr:hover { background: #eff6ff; }
           <button class="secondary" type="button" onclick="fitView()">Fit</button>
           <button class="secondary" type="button" onclick="resetView()">Reset</button>
           <button class="secondary" id="btnExisting" type="button" onclick="toggleExisting()">Existing</button>
+          <button class="secondary" id="btnDirectLinks" type="button" onclick="toggleDirectLinksMode()">Direct Links</button>
           <button class="secondary" id="btnAddedOnly" type="button" onclick="toggleAddedOnly()">Added only</button>
           <button class="secondary" id="btnSelAdded" type="button" onclick="toggleSelAddedMode()">Sel + Added</button>
           <button class="orange" id="btnSug" type="button" onclick="toggleSuggested()">Suggestions</button>
@@ -452,7 +453,7 @@ tbody tr:hover { background: #eff6ff; }
       </div>
 
       <p class="notice">
-        With a place selected, click <strong>Sel + Added</strong> to display only that place and its added direct links on the map, or click any link line directly on the map to remove it.
+        Select any place and click <strong>Direct Links</strong> to isolate the map to that place and all its directly connected neighbors, or click <strong>Sel + Added</strong> for added direct links only.
       </p>
     </div>
 
@@ -462,6 +463,10 @@ tbody tr:hover { background: #eff6ff; }
         <label class="field">
           <span>Nearby / suggestion radius: <strong><span id="thVal">15</span> km</strong></span>
           <input id="threshold" type="range" min="1" max="150" value="15" oninput="onThresholdChange()">
+        </label>
+        <label class="check">
+          <input id="directLinksCheck" type="checkbox" onchange="onDirectLinksCheckboxChange()">
+          On map: show only selected place &amp; its direct connected links
         </label>
         <label class="check">
           <input id="selAddedCheck" type="checkbox" onchange="onSelAddedCheckboxChange()">
@@ -1262,7 +1267,6 @@ const ROADS_DATA = [
   { from: "LUANGWA_POLICE_STATION", to: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", distanceKm: 0.1 },
   { from: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", to: "YANGOMA_LODGE", distanceKm: 0.4 },
   { from: "YANGOMA_LODGE", to: "LUANGWA_BOMA_CLINIC", distanceKm: 0.5 },
-  { from: "LUANGWA_BUS", to: "LUANGWA_BOMA_CLINIC", distanceKm: 0.6 },
   { from: "NYABOTA_LODGE", to: "LUANGWA_BASIC_SCHOOL", distanceKm: 0.18 },
   { from: "JUSTIFELI_LODGE", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.5 },
   { from: "LUANGWA_TOWN_COUNCIL", to: "NATIONAL_REGISTRATION_OFFICE", distanceKm: 0.49 },
@@ -1569,6 +1573,7 @@ const scopeMenu = document.getElementById("scopeMenu");
 const placeSearchInput = document.getElementById("search");
 const searchMenu = document.getElementById("searchMenu");
 const thresholdInput = document.getElementById("threshold");
+const directLinksCheck = document.getElementById("directLinksCheck");
 const selAddedCheck = document.getElementById("selAddedCheck");
 const focusSelectedInput = document.getElementById("focusSelectedOnly");
 const clusterOnlyInput = document.getElementById("clusterOnly");
@@ -1590,6 +1595,7 @@ let baseScalePxPerDeg = 1;
 let selectedId = null;
 let selectedMapLink = null;
 let showLinks = true;
+let directLinksOnly = false;
 let addedOnly = false;
 let selAddedOnly = false;
 let showSug = true;
@@ -1806,8 +1812,16 @@ function shortestRoadPath(startId, goalId) {
 /* ==========================================================================
    4. CANVAS RENDERER, LINK HIT-TESTING & PAN / ZOOM
    ========================================================================== */
+function isDirectLinksActive() {
+  return Boolean(directLinksOnly && selectedId);
+}
+
 function isSelAddedActive() {
   return Boolean(selAddedOnly && selectedId);
+}
+
+function isFocusedPlaceActive() {
+  return isDirectLinksActive() || isSelAddedActive();
 }
 
 function getVisibleCanvasLinks() {
@@ -1820,6 +1834,9 @@ function getVisibleCanvasLinks() {
     if (isSelAddedActive()) {
       return added && (a.id === selectedId || b.id === selectedId);
     }
+    if (isDirectLinksActive()) {
+      return a.id === selectedId || b.id === selectedId;
+    }
     if (addedOnly && !added) return false;
     return true;
   });
@@ -1827,7 +1844,7 @@ function getVisibleCanvasLinks() {
 
 function getVisibleCanvasPlaces(visibleLinks) {
   if (!computed) return [];
-  if (isSelAddedActive()) {
+  if (isFocusedPlaceActive()) {
     const ids = new Set([selectedId]);
     for (const l of visibleLinks) {
       const a = resolvePlace(l.from);
@@ -1930,7 +1947,7 @@ function draw() {
   ctx.save();
 
   const selPlace = ps.find(p => p.id === selectedId);
-  if (selPlace && !isSelAddedActive()) {
+  if (selPlace && !isFocusedPlaceActive()) {
     const center = toScreen(selPlace);
     const radiusDeg = +thresholdInput.value / 111.32;
     const radiusPx = radiusDeg * baseScalePxPerDeg * view.scale;
@@ -1961,7 +1978,7 @@ function draw() {
     ctx.lineTo(B.x, B.y);
     ctx.stroke();
 
-    if (showLabels && (isPicked || isSelAddedActive() || added || touchesSel || view.scale >= 0.6)) {
+    if (showLabels && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 0.6)) {
       const baseLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
         ? `${(+l.distanceKm).toFixed(1)} km`
         : `${haversineKm(a, b).toFixed(1)} km`;
@@ -1970,7 +1987,7 @@ function draw() {
     }
   }
 
-  if (showSug && !isSelAddedActive()) {
+  if (showSug && !isFocusedPlaceActive()) {
     for (const s of suggestions) {
       const a = places.find(p => p.id === s.from);
       const b = places.find(p => p.id === s.to);
@@ -1995,7 +2012,7 @@ function draw() {
     const deg = computed.degree.get(p.id) || 0;
     const isIso = deg === 0;
     const isSel = selectedId === p.id;
-    const isNearby = !isSelAddedActive() && nearbyIds.has(p.id);
+    const isNearby = !isFocusedPlaceActive() && nearbyIds.has(p.id);
     const isHub = hubSet.has(norm(p.id));
 
     ctx.beginPath();
@@ -2299,6 +2316,7 @@ function loadPreset(name, selectFirst = false) {
   links = ROADS_DATA.map(x => ({ ...x }));
   selectedId = selectFirst ? (places[0]?.id || null) : null;
   selectedMapLink = null;
+  directLinksOnly = false;
   addedOnly = false;
   selAddedOnly = false;
   syncModeButtons();
@@ -2589,17 +2607,25 @@ function selectPlace(id, shouldCenter = false) {
   if (selectedMapLink) {
     const a = resolvePlace(selectedMapLink.from);
     const b = resolvePlace(selectedMapLink.to);
-    if (isSelAddedActive() && (!isAddedLink(selectedMapLink) || (a?.id !== id && b?.id !== id))) {
+    const touchesNew = a?.id === id || b?.id === id;
+    if (isSelAddedActive() && (!isAddedLink(selectedMapLink) || !touchesNew)) {
+      selectedMapLink = null;
+    } else if (isDirectLinksActive() && !touchesNew) {
       selectedMapLink = null;
     }
   }
   analyze();
-  if (shouldCenter) centerOnPlace(id);
+  if (isFocusedPlaceActive()) {
+    fitView();
+  } else if (shouldCenter) {
+    centerOnPlace(id);
+  }
 }
 
 function clearSelection() {
   selectedId = null;
   selectedMapLink = null;
+  directLinksOnly = false;
   addedOnly = false;
   selAddedOnly = false;
   syncModeButtons();
@@ -2609,8 +2635,10 @@ function clearSelection() {
 
 function syncModeButtons() {
   document.getElementById("btnExisting").classList.toggle("off", !showLinks);
-  document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isSelAddedActive());
+  document.getElementById("btnDirectLinks").classList.toggle("active-mode", isDirectLinksActive());
+  document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isFocusedPlaceActive());
   document.getElementById("btnSelAdded").classList.toggle("active-mode", isSelAddedActive());
+  directLinksCheck.checked = directLinksOnly;
   selAddedCheck.checked = selAddedOnly;
 }
 
@@ -2620,10 +2648,42 @@ function toggleExisting() {
   draw();
 }
 
+function toggleDirectLinksMode() {
+  if (!selectedId) {
+    setStatus("Select a place first via autocomplete or map to isolate its direct connected links.", true);
+    return;
+  }
+  directLinksOnly = !directLinksOnly;
+  if (directLinksOnly) {
+    showLinks = true;
+    addedOnly = false;
+    selAddedOnly = false;
+  }
+  syncModeButtons();
+  fitView();
+}
+
+function onDirectLinksCheckboxChange() {
+  if (directLinksCheck.checked && !selectedId) {
+    directLinksCheck.checked = false;
+    setStatus("Select a place first to show only its direct connected links on the map.", true);
+    return;
+  }
+  directLinksOnly = directLinksCheck.checked;
+  if (directLinksOnly) {
+    showLinks = true;
+    addedOnly = false;
+    selAddedOnly = false;
+  }
+  syncModeButtons();
+  fitView();
+}
+
 function toggleAddedOnly() {
   addedOnly = !addedOnly;
   if (addedOnly) {
     showLinks = true;
+    directLinksOnly = false;
     selAddedOnly = false;
   }
   syncModeButtons();
@@ -2638,6 +2698,7 @@ function toggleSelAddedMode() {
   selAddedOnly = !selAddedOnly;
   if (selAddedOnly) {
     showLinks = true;
+    directLinksOnly = false;
     addedOnly = false;
   }
   syncModeButtons();
@@ -2653,6 +2714,7 @@ function onSelAddedCheckboxChange() {
   selAddedOnly = selAddedCheck.checked;
   if (selAddedOnly) {
     showLinks = true;
+    directLinksOnly = false;
     addedOnly = false;
   }
   syncModeButtons();
