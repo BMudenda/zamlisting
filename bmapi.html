@@ -16,9 +16,7 @@
   --blue: #2563eb;
   --blue-dark: #1d4ed8;
   --green: #15803d;
-  --green-soft: #dcfce7;
   --amber: #b45309;
-  --amber-soft: #fef3c7;
   --red: #dc2626;
   --radius: 12px;
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -50,23 +48,40 @@ header {
   gap: 12px;
 }
 
-header h1 {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
+header h1 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
 
-header p {
-  margin: 4px 0 0;
-  color: #cbd5e1;
-  font-size: 0.88rem;
-}
-
-.preset-bar {
+.scope-bar {
   display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 280px;
+}
+
+.scope-bar label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.scope-select {
+  min-width: 260px;
+  max-width: 360px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font: 600 0.86rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.scope-select option, .scope-select optgroup {
+  background: #0f2942;
+  color: #fff;
 }
 
 main {
@@ -94,22 +109,17 @@ main {
 .stat small {
   display: block;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
-.stat strong {
-  display: block;
-  margin-top: 4px;
-  font-size: 1.35rem;
-  color: var(--ink);
-}
+.stat strong { display: block; margin-top: 4px; font-size: 1.35rem; }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2.15fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 2.1fr) minmax(340px, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -123,25 +133,10 @@ main {
   margin-bottom: 10px;
 }
 
-h2 {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 700;
-}
+h2 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+h3 { margin: 14px 0 6px; font-size: 0.9rem; font-weight: 700; color: var(--navy-2); }
 
-h3 {
-  margin: 14px 0 6px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--navy-2);
-}
-
-.controls {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  align-items: center;
-}
+.controls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 
 button {
   border: 1px solid transparent;
@@ -149,7 +144,7 @@ button {
   padding: 8px 12px;
   background: var(--blue);
   color: #fff;
-  font: 600 0.85rem/1 inherit;
+  font: 600 0.84rem/1 inherit;
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
@@ -159,12 +154,13 @@ button.secondary { background: #475569; }
 button.secondary:hover { background: #334155; }
 button.orange { background: var(--amber); }
 button.orange:hover { background: #92400e; }
-button.ghost {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-button.ghost:hover { background: rgba(255, 255, 255, 0.22); }
+button.green { background: var(--green); }
+button.green:hover { background: #166534; }
+button.danger { background: var(--red); }
+button.danger:hover { background: #b91c1c; }
+button.mini { padding: 5px 8px; font-size: 0.76rem; border-radius: 6px; }
 button.off { opacity: 0.55; }
+button.active-mode { outline: 2px solid #0f172a; outline-offset: 1px; background: #0f172a; }
 
 label.field {
   display: grid;
@@ -179,15 +175,15 @@ label.check {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: #334155;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   cursor: pointer;
 }
 
-input[type="text"], select {
+input[type="text"], input[type="number"], select:not(.scope-select) {
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #fff;
@@ -212,8 +208,8 @@ input[type="range"] { width: 100%; accent-color: var(--blue); }
 .dash { border-top-style: dashed; }
 
 #canvasWrap {
-  height: 66vh;
-  min-height: 430px;
+  height: 68vh;
+  min-height: 440px;
   position: relative;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -224,11 +220,29 @@ input[type="range"] { width: 100%; accent-color: var(--blue); }
 canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 canvas:active { cursor: grabbing; }
 
+.mapLinkBar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #fff;
+  padding: 7px 11px;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  font-size: 0.8rem;
+  z-index: 2;
+}
+
+.mapLinkBar.visible { display: flex; }
+
 .toolbarNote {
   position: absolute;
   left: 10px;
   bottom: 10px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--border);
   padding: 5px 9px;
   border-radius: 7px;
@@ -259,16 +273,16 @@ textarea {
 .tab.active { background: var(--blue); color: #fff; }
 
 .tablewrap {
-  max-height: 280px;
+  max-height: 250px;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
 th, td {
   text-align: left;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -278,31 +292,44 @@ th {
   background: #f8fafc;
   color: #334155;
   font-weight: 700;
+  z-index: 1;
 }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #eff6ff; }
 
-#details {
-  min-height: 92px;
+.box {
   line-height: 1.5;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
 }
 
-.route-box {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid var(--border);
-  font-size: 0.83rem;
-  line-height: 1.45;
+.splice-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #cbd5e1;
+}
+.splice-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.splice-meta { min-width: 0; }
+.splice-name { font-weight: 600; color: var(--ink); display: block; }
+.splice-sub { font-size: 0.77rem; color: var(--muted); }
+.badge-added {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1040px) {
   .layout { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #canvasWrap { height: 56vh; }
@@ -311,6 +338,7 @@ tbody tr:hover { background: #eff6ff; }
 @media (max-width: 580px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main { padding: 10px; }
+  .scope-select { min-width: 210px; }
 }
 </style>
 </head>
@@ -319,11 +347,11 @@ tbody tr:hover { background: #eff6ff; }
   <div class="header-inner">
     <div>
       <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
-      <p>Offline network topology &amp; distance inspector — no external map tiles or routing APIs required.</p>
+      <p>Focus a place with its added direct links on the map, or click any link directly on the map to remove it.</p>
     </div>
-    <div class="preset-bar">
-      <button class="ghost" type="button" onclick="loadPreset('luangwa')">Luangwa Hub &amp; Corridors</button>
-      <button class="ghost" type="button" onclick="loadPreset('corridor')">Lusaka–Luangwa Trunk</button>
+    <div class="scope-bar">
+      <label for="scopeSelect">View / Place:</label>
+      <select id="scopeSelect" class="scope-select" onchange="onScopeChange(this.value)"></select>
     </div>
   </div>
 </header>
@@ -332,7 +360,7 @@ tbody tr:hover { background: #eff6ff; }
   <section class="stats" aria-label="Network summary metrics">
     <div class="stat"><small>Valid places</small><strong id="stPlaces">0</strong></div>
     <div class="stat"><small>Existing links</small><strong id="stLinks">0</strong></div>
-    <div class="stat"><small>Suggestions</small><strong id="stSug">0</strong></div>
+    <div class="stat"><small>Added links</small><strong id="stAdded">0</strong></div>
     <div class="stat"><small>Isolated nodes</small><strong id="stIso">0</strong></div>
     <div class="stat"><small>Clusters</small><strong id="stCluster">0</strong></div>
     <div class="stat"><small>Avg road link</small><strong id="stAvg">—</strong></div>
@@ -348,71 +376,90 @@ tbody tr:hover { background: #eff6ff; }
           <button class="secondary" type="button" onclick="fitView()">Fit</button>
           <button class="secondary" type="button" onclick="resetView()">Reset</button>
           <button class="secondary" id="btnExisting" type="button" onclick="toggleExisting()">Existing</button>
+          <button class="secondary" id="btnAddedOnly" type="button" onclick="toggleAddedOnly()">Added only</button>
+          <button class="secondary" id="btnSelAdded" type="button" onclick="toggleSelAddedMode()">Sel + Added</button>
           <button class="orange" id="btnSug" type="button" onclick="toggleSuggested()">Suggestions</button>
           <button class="secondary" id="btnLabels" type="button" onclick="toggleLabels()">Labels</button>
-          <button class="secondary" type="button" onclick="clearSelection()">Clear</button>
+          <button class="secondary" type="button" onclick="clearSelection()">Show All</button>
         </div>
       </div>
 
       <div class="legend">
         <span><i class="dot" style="background:#2563eb"></i>Place</span>
+        <span><i class="dot" style="background:#0f172a"></i>Selected</span>
+        <span><i class="dot" style="background:#d97706"></i>Nearby splice candidate</span>
         <span><i class="dot" style="background:#dc2626"></i>Isolated</span>
-        <span><i class="line" style="border-color:#15803d"></i>Road link (km)</span>
+        <span><i class="line" style="border-color:#15803d"></i>Base road link</span>
+        <span><i class="line" style="border-color:#2563eb"></i>Added link</span>
+        <span><i class="line" style="border-color:#dc2626"></i>Selected link on map</span>
         <span><i class="line dash" style="border-color:#b45309"></i>Suggested link</span>
       </div>
 
       <div id="canvasWrap">
         <canvas id="network"></canvas>
-        <div class="toolbarNote">Scroll to zoom · drag to pan · click a node to inspect</div>
+        <div id="mapLinkBar" class="mapLinkBar" role="region" aria-label="Selected link action">
+          <span id="mapLinkLabel">Link selected</span>
+          <button type="button" class="mini danger" onclick="removeSelectedMapLink()">Remove link</button>
+          <button type="button" class="mini secondary" onclick="clearSelectedLink()">Cancel</button>
+        </div>
+        <div class="toolbarNote">Scroll to zoom · drag to pan · click a place node or click a link line on the map to remove it</div>
       </div>
 
       <p class="notice">
-        Approximate coordinates project places onto a local flat plane. Existing link labels show <code>distanceKm</code> when provided; suggestion thresholds use straight-line Haversine distance.
+        With a place selected, click <strong>Sel + Added</strong> to display only that place and its added direct links on the map, or click any link line directly on the map to remove it.
       </p>
     </div>
 
     <aside class="side">
       <div class="panel">
-        <h2>Inspector &amp; Suggestions</h2>
+        <h2>Place Inspector &amp; Splice Tool</h2>
         <label class="field">
-          <span>Suggest links within <strong><span id="thVal">15</span> km</strong></span>
+          <span>Nearby / suggestion radius: <strong><span id="thVal">15</span> km</strong></span>
           <input id="threshold" type="range" min="1" max="150" value="15" oninput="onThresholdChange()">
         </label>
         <label class="check">
-          <input id="clusterOnly" type="checkbox" checked onchange="analyze()">
-          Prioritize bridges between separate clusters
+          <input id="selAddedCheck" type="checkbox" onchange="onSelAddedCheckboxChange()">
+          On map: display only selected place &amp; its added direct links
         </label>
-        <label class="field">
-          <span>Suggestion cap</span>
-          <select id="limit" onchange="analyze()">
-            <option value="100">100</option>
-            <option value="250" selected>250</option>
-            <option value="500">500</option>
-            <option value="0">Unlimited</option>
-          </select>
+        <label class="check">
+          <input id="focusSelectedOnly" type="checkbox" checked onchange="analyze()">
+          Filter suggested linkages to selected place when active
+        </label>
+        <label class="check">
+          <input id="clusterOnly" type="checkbox" onchange="analyze()">
+          Only suggest bridges between separate clusters
         </label>
 
-        <h3>Selected place</h3>
-        <div id="details">Click a node or row to inspect connections.</div>
+        <h3>Selected place &amp; direct links</h3>
+        <div id="details" class="box">Choose a place from the top dropdown or click any node to inspect.</div>
+
+        <h3>Added connections (<span id="addedCountLabel">0</span>)</h3>
+        <div id="addedLinksBox" class="box">No added connections yet. Splice a nearby place or split a corridor below.</div>
+
+        <h3>Nearby unlinked places (one-click splice)</h3>
+        <div id="nearbySpliceBox" class="box">Select a place to see nearby unlinked places within radius.</div>
+
+        <h3>Splice onto an existing road corridor</h3>
+        <div id="corridorSpliceBox" class="box">Select a place to see nearby road links it can split/insert into.</div>
 
         <h3>Shortest road path check</h3>
         <div class="controls">
           <select id="pathTarget" onchange="updateShortestPath()" style="flex:1"></select>
         </div>
-        <div id="pathResult" class="route-box">Select a place to compute shortest road distance.</div>
+        <div id="pathResult" class="box" style="margin-top:8px">Select a place and destination to compute shortest road distance.</div>
       </div>
 
       <div class="panel">
-        <h2>Search &amp; Candidate Links</h2>
+        <h2>Search &amp; Candidate Linkages</h2>
         <div class="controls">
           <input id="search" type="text" placeholder="Search place name or ID" style="flex:1" onkeydown="if(event.key==='Enter')searchPlace()">
           <button class="secondary" type="button" onclick="searchPlace()">Find</button>
         </div>
 
-        <h3>Suggested links</h3>
+        <h3>Suggested linkages (<span id="sugListCount">0</span>)</h3>
         <div class="tablewrap">
           <table id="suggestTable">
-            <thead><tr><th>Pair</th><th>Straight-line</th><th>Reason</th></tr></thead>
+            <thead><tr><th>Pair</th><th>Dist</th><th>Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -431,7 +478,7 @@ tbody tr:hover { background: #eff6ff; }
       </div>
     </div>
     <p class="notice">
-      Edit JSON arrays directly. Places require <code>id, name, lat, lon</code>; links require <code>from, to, distanceKm</code>.
+      Splicing or removing updates the live <code>links</code> array automatically. Export JSON anytime to save your updated road network.
     </p>
     <div class="tabs">
       <button class="tab active" id="tabPlaces" type="button" onclick="switchTab('p')">Places</button>
@@ -675,20 +722,31 @@ const CORRIDOR_LINKS = [
 const canvas = document.getElementById("network");
 const ctx = canvas.getContext("2d");
 const wrap = document.getElementById("canvasWrap");
+const scopeSelect = document.getElementById("scopeSelect");
 const thresholdInput = document.getElementById("threshold");
+const selAddedCheck = document.getElementById("selAddedCheck");
+const focusSelectedInput = document.getElementById("focusSelectedOnly");
 const clusterOnlyInput = document.getElementById("clusterOnly");
-const limitInput = document.getElementById("limit");
 const placesBox = document.getElementById("placesBox");
 const linksBox = document.getElementById("linksBox");
 const pathTargetSelect = document.getElementById("pathTarget");
+const mapLinkBar = document.getElementById("mapLinkBar");
+const mapLinkLabel = document.getElementById("mapLinkLabel");
 
+let activePreset = "luangwa";
 let places = [];
 let links = [];
 let suggestions = [];
+let nearbyCandidates = [];
+let corridorSpliceOptions = [];
 let computed = null;
 let baseCoords = {};
+let baseScalePxPerDeg = 1;
 let selectedId = null;
+let selectedMapLink = null;
 let showLinks = true;
+let addedOnly = false;
+let selAddedOnly = false;
 let showSug = true;
 let showLabels = true;
 let view = { scale: 1, ox: 0, oy: 0 };
@@ -699,6 +757,7 @@ let drag = null;
    ========================================================================== */
 function norm(val) { return String(val ?? "").trim().toUpperCase(); }
 function pairKey(a, b) { return [norm(a), norm(b)].sort().join("|"); }
+function isAddedLink(l) { return Boolean(l && l.added === true); }
 
 function validPlaces() {
   return places.filter(p =>
@@ -725,6 +784,28 @@ function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+function pointToSegmentKm(p, a, b) {
+  const latScale = 111.32;
+  const lonScale = 111.32 * Math.cos((+p.lat * Math.PI) / 180);
+  const px = +p.lon * lonScale, py = +p.lat * latScale;
+  const ax = +a.lon * lonScale, ay = +a.lat * latScale;
+  const bx = +b.lon * lonScale, by = +b.lat * latScale;
+  const vx = bx - ax, vy = by - ay;
+  const lenSq = vx * vx + vy * vy;
+  let t = lenSq ? ((px - ax) * vx + (py - ay) * vy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  const cx = ax + t * vx, cy = ay + t * vy;
+  return { perpKm: Math.hypot(px - cx, py - cy), t };
+}
+
+function distToScreenSegment(px, py, A, B) {
+  const vx = B.x - A.x, vy = B.y - A.y;
+  const lenSq = vx * vx + vy * vy;
+  let t = lenSq ? ((px - A.x) * vx + (py - A.y) * vy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (A.x + t * vx), py - (A.y + t * vy));
+}
+
 function computeNetwork() {
   const ps = validPlaces();
   const validIds = new Set(ps.map(p => p.id));
@@ -747,8 +828,7 @@ function computeNetwork() {
   };
 
   const union = (a, b) => {
-    const ra = findRoot(a);
-    const rb = findRoot(b);
+    const ra = findRoot(a), rb = findRoot(b);
     if (ra !== rb) parent.set(rb, ra);
   };
 
@@ -763,19 +843,20 @@ function computeNetwork() {
 
   const groups = new Map();
   for (const p of ps) {
-    const root = findRoot(p.id);
-    if (!groups.has(root)) groups.set(root, []);
-    groups.get(root).push(p.id);
+    const r = findRoot(p.id);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(p.id);
   }
 
   const threshold = +thresholdInput.value;
   const interOnly = clusterOnlyInput.checked;
+  const focusSel = focusSelectedInput.checked && selectedId && validIds.has(selectedId);
   const candidates = [];
 
   for (let i = 0; i < ps.length; i++) {
     for (let j = i + 1; j < ps.length; j++) {
-      const a = ps[i];
-      const b = ps[j];
+      const a = ps[i], b = ps[j];
+      if (focusSel && a.id !== selectedId && b.id !== selectedId) continue;
       if (existingKeys.has(pairKey(a.id, b.id))) continue;
       const separate = findRoot(a.id) !== findRoot(b.id);
       if (interOnly && !separate) continue;
@@ -785,17 +866,51 @@ function computeNetwork() {
           from: a.id,
           to: b.id,
           distanceKm: d,
-          reason: separate ? "Bridge between clusters" : "Nearby missing link"
+          reason: separate ? "Cluster bridge" : "Nearby link"
         });
       }
     }
   }
 
   candidates.sort((x, y) => x.distanceKm - y.distanceKm);
-  const cap = +limitInput.value;
-  const limited = cap > 0 ? candidates.slice(0, cap) : candidates;
 
-  return { ps, usable, degree, groups, suggestions: limited };
+  const nearby = [];
+  const corridorOpts = [];
+  const selPlace = ps.find(p => p.id === selectedId);
+
+  if (selPlace) {
+    for (const other of ps) {
+      if (other.id === selPlace.id) continue;
+      if (existingKeys.has(pairKey(selPlace.id, other.id))) continue;
+      const d = haversineKm(selPlace, other);
+      if (d <= threshold) {
+        nearby.push({
+          other,
+          distanceKm: d,
+          separateCluster: findRoot(selPlace.id) !== findRoot(other.id)
+        });
+      }
+    }
+    nearby.sort((x, y) => x.distanceKm - y.distanceKm);
+
+    usable.forEach(l => {
+      const a = resolvePlace(l.from);
+      const b = resolvePlace(l.to);
+      if (!a || !b || a.id === selPlace.id || b.id === selPlace.id) return;
+      const { perpKm, t } = pointToSegmentKm(selPlace, a, b);
+      if (perpKm <= Math.min(threshold, 8) && t > 0.05 && t < 0.95) {
+        const totalRoad = Number.isFinite(+l.distanceKm) && +l.distanceKm > 0
+          ? +l.distanceKm
+          : haversineKm(a, b);
+        const leg1 = +(totalRoad * t).toFixed(2);
+        const leg2 = +Math.max(0.01, totalRoad - leg1).toFixed(2);
+        corridorOpts.push({ linkRef: l, a, b, perpKm, leg1, leg2 });
+      }
+    });
+    corridorOpts.sort((x, y) => x.perpKm - y.perpKm);
+  }
+
+  return { ps, usable, degree, groups, suggestions: candidates.slice(0, 250), nearby, corridorOpts };
 }
 
 function shortestRoadPath(startId, goalId) {
@@ -819,13 +934,9 @@ function shortestRoadPath(startId, goalId) {
   const done = new Set();
 
   while (true) {
-    let curr = null;
-    let best = Infinity;
+    let curr = null, best = Infinity;
     for (const [node, d] of dist) {
-      if (!done.has(node) && d < best) {
-        best = d;
-        curr = node;
-      }
+      if (!done.has(node) && d < best) { best = d; curr = node; }
     }
     if (curr === null || curr === goalId) break;
     done.add(curr);
@@ -848,8 +959,42 @@ function shortestRoadPath(startId, goalId) {
 }
 
 /* ==========================================================================
-   4. CANVAS RENDERER & PAN / ZOOM
+   4. CANVAS RENDERER, LINK HIT-TESTING & PAN / ZOOM
    ========================================================================== */
+function isSelAddedActive() {
+  return Boolean(selAddedOnly && selectedId);
+}
+
+function getVisibleCanvasLinks() {
+  if (!computed || !showLinks) return [];
+  return computed.usable.filter(l => {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    if (!a || !b) return false;
+    const added = isAddedLink(l);
+    if (isSelAddedActive()) {
+      return added && (a.id === selectedId || b.id === selectedId);
+    }
+    if (addedOnly && !added) return false;
+    return true;
+  });
+}
+
+function getVisibleCanvasPlaces(visibleLinks) {
+  if (!computed) return [];
+  if (isSelAddedActive()) {
+    const ids = new Set([selectedId]);
+    for (const l of visibleLinks) {
+      const a = resolvePlace(l.from);
+      const b = resolvePlace(l.to);
+      if (a) ids.add(a.id);
+      if (b) ids.add(b.id);
+    }
+    return computed.ps.filter(p => ids.has(p.id));
+  }
+  return computed.ps;
+}
+
 function computeBaseCoords(ps) {
   if (!ps.length) return {};
   const minLon = Math.min(...ps.map(p => +p.lon));
@@ -859,15 +1004,15 @@ function computeBaseCoords(ps) {
   const spanLon = maxLon - minLon || 0.01;
   const spanLat = maxLat - minLat || 0.01;
   const pad = 64;
-  const scale = Math.min((wrap.clientWidth - pad * 2) / spanLon, (wrap.clientHeight - pad * 2) / spanLat);
+  baseScalePxPerDeg = Math.min((wrap.clientWidth - pad * 2) / spanLon, (wrap.clientHeight - pad * 2) / spanLat);
   const midLon = (minLon + maxLon) / 2;
   const midLat = (minLat + maxLat) / 2;
 
   const out = {};
   for (const p of ps) {
     out[p.id] = {
-      x: (+p.lon - midLon) * scale,
-      y: -(+p.lat - midLat) * scale
+      x: (+p.lon - midLon) * baseScalePxPerDeg,
+      y: -(+p.lat - midLat) * baseScalePxPerDeg
     };
   }
   return out;
@@ -881,12 +1026,25 @@ function toScreen(place) {
   };
 }
 
+function centerOnPlace(id) {
+  const p = places.find(x => x.id === id);
+  if (!p) return;
+  const visLinks = getVisibleCanvasLinks();
+  baseCoords = computeBaseCoords(getVisibleCanvasPlaces(visLinks));
+  const b = baseCoords[p.id];
+  if (!b) return;
+  view.scale = Math.max(view.scale, 1.8);
+  view.ox = -b.x * view.scale;
+  view.oy = -b.y * view.scale;
+  draw();
+}
+
 function drawEdgeLabel(A, B, text, color) {
   const mx = (A.x + B.x) / 2;
   const my = (A.y + B.y) / 2;
   ctx.font = "11px system-ui, sans-serif";
   const w = ctx.measureText(text).width + 8;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
   ctx.fillRect(mx - w / 2, my - 8, w, 16);
   ctx.fillStyle = color;
   ctx.textAlign = "center";
@@ -894,51 +1052,87 @@ function drawEdgeLabel(A, B, text, color) {
   ctx.fillText(text, mx, my);
 }
 
+function syncMapLinkBar() {
+  if (!selectedMapLink || !links.includes(selectedMapLink)) {
+    selectedMapLink = null;
+    mapLinkBar.classList.remove("visible");
+    return;
+  }
+  const a = resolvePlace(selectedMapLink.from);
+  const b = resolvePlace(selectedMapLink.to);
+  const tag = isAddedLink(selectedMapLink) ? " [ADDED]" : "";
+  const dText = selectedMapLink.distanceKm != null && Number.isFinite(+selectedMapLink.distanceKm)
+    ? ` (${(+selectedMapLink.distanceKm).toFixed(2)} km)`
+    : "";
+  mapLinkLabel.textContent = `${a?.name || selectedMapLink.from} ↔ ${b?.name || selectedMapLink.to}${dText}${tag}`;
+  mapLinkBar.classList.add("visible");
+}
+
 function draw() {
   if (!ctx || !wrap.clientWidth || !computed) return;
-  const ps = computed.ps;
+  const visLinks = getVisibleCanvasLinks();
+  const ps = getVisibleCanvasPlaces(visLinks);
   baseCoords = computeBaseCoords(ps);
 
   ctx.clearRect(0, 0, wrap.clientWidth, wrap.clientHeight);
   ctx.fillStyle = "#f8fafc";
   ctx.fillRect(0, 0, wrap.clientWidth, wrap.clientHeight);
-  if (!ps.length) return;
+  if (!ps.length) {
+    syncMapLinkBar();
+    return;
+  }
 
   ctx.save();
-  ctx.setLineDash([]);
 
-  if (showLinks) {
-    for (const l of computed.usable) {
-      const a = resolvePlace(l.from);
-      const b = resolvePlace(l.to);
-      if (!a || !b) continue;
-      const A = toScreen(a);
-      const B = toScreen(b);
-      ctx.strokeStyle = "#15803d";
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(A.x, A.y);
-      ctx.lineTo(B.x, B.y);
-      ctx.stroke();
+  const selPlace = ps.find(p => p.id === selectedId);
+  if (selPlace && !isSelAddedActive()) {
+    const center = toScreen(selPlace);
+    const radiusDeg = +thresholdInput.value / 111.32;
+    const radiusPx = radiusDeg * baseScalePxPerDeg * view.scale;
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radiusPx, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(37, 99, 235, 0.05)";
+    ctx.fill();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.45)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
-      if (showLabels && view.scale >= 0.55) {
-        const label = l.distanceKm != null && Number.isFinite(+l.distanceKm)
-          ? `${(+l.distanceKm).toFixed(1)} km`
-          : `${haversineKm(a, b).toFixed(1)} km`;
-        drawEdgeLabel(A, B, label, "#14532d");
-      }
+  for (const l of visLinks) {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    if (!a || !b) continue;
+    const A = toScreen(a), B = toScreen(b);
+    const added = isAddedLink(l);
+    const isPicked = selectedMapLink === l;
+    const touchesSel = selectedId && (a.id === selectedId || b.id === selectedId);
+
+    ctx.strokeStyle = isPicked ? "#dc2626" : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
+    ctx.lineWidth = isPicked ? 4.4 : (added ? 3.4 : (touchesSel ? 3.2 : 2.1));
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.lineTo(B.x, B.y);
+    ctx.stroke();
+
+    if (showLabels && (isPicked || isSelAddedActive() || added || touchesSel || view.scale >= 0.6)) {
+      const baseLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
+        ? `${(+l.distanceKm).toFixed(1)} km`
+        : `${haversineKm(a, b).toFixed(1)} km`;
+      const label = isPicked ? `${baseLabel} · click Remove` : baseLabel;
+      drawEdgeLabel(A, B, label, isPicked ? "#b91c1c" : (added ? "#1d4ed8" : "#14532d"));
     }
   }
 
-  if (showSug) {
+  if (showSug && !isSelAddedActive()) {
     for (const s of suggestions) {
       const a = places.find(p => p.id === s.from);
       const b = places.find(p => p.id === s.to);
       if (!a || !b) continue;
-      const A = toScreen(a);
-      const B = toScreen(b);
+      const A = toScreen(a), B = toScreen(b);
       ctx.strokeStyle = "#b45309";
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.7;
       ctx.setLineDash([6, 5]);
       ctx.beginPath();
       ctx.moveTo(A.x, A.y);
@@ -948,35 +1142,40 @@ function draw() {
     }
   }
 
+  const nearbyIds = new Set(nearbyCandidates.map(n => n.other.id));
+
   for (const p of ps) {
     const q = toScreen(p);
     const deg = computed.degree.get(p.id) || 0;
     const isIso = deg === 0;
     const isSel = selectedId === p.id;
+    const isNearby = !isSelAddedActive() && nearbyIds.has(p.id);
 
     ctx.beginPath();
-    ctx.arc(q.x, q.y, isSel ? 9 : isIso ? 6.8 : 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = isIso ? "#dc2626" : "#2563eb";
+    ctx.arc(q.x, q.y, isSel ? 9.5 : isNearby ? 7.2 : isIso ? 6.8 : 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = isSel ? "#0f172a" : isNearby ? "#d97706" : isIso ? "#dc2626" : "#2563eb";
     ctx.fill();
-    ctx.strokeStyle = isSel ? "#0f172a" : "#ffffff";
-    ctx.lineWidth = isSel ? 3 : 1.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = isSel ? 2.8 : 1.5;
     ctx.stroke();
 
     if (showLabels) {
-      ctx.font = isSel ? "600 12px system-ui, sans-serif" : "11.5px system-ui, sans-serif";
+      ctx.font = isSel || isNearby ? "600 12px system-ui, sans-serif" : "11.5px system-ui, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = isSel ? "#0f172a" : isNearby ? "#92400e" : "#1e293b";
       ctx.fillText(p.name || p.id, q.x + 8, q.y - 7);
     }
   }
 
   ctx.restore();
+  syncMapLinkBar();
 }
 
 function fitView() {
   view = { scale: 1, ox: 0, oy: 0 };
-  const ps = validPlaces();
+  const visLinks = getVisibleCanvasLinks();
+  const ps = getVisibleCanvasPlaces(visLinks);
   if (ps.length) {
     baseCoords = computeBaseCoords(ps);
     const pts = ps.map(p => baseCoords[p.id]);
@@ -1001,8 +1200,98 @@ function sizeCanvas() {
 }
 
 /* ==========================================================================
-   5. UI RENDERING & ACTIONS
+   5. SCOPE DROPDOWN, SPLICE / REMOVE MUTATIONS & UI RENDERING
    ========================================================================== */
+function populateScopeDropdown() {
+  const ps = validPlaces().slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+  const networkGroup = `
+    <optgroup label="Network Views (All Places)">
+      <option value="preset:luangwa">Luangwa Hub &amp; Corridors (All)</option>
+      <option value="preset:corridor">Lusaka–Luangwa Trunk (All)</option>
+    </optgroup>
+  `;
+  const placeOptions = ps
+    .map(p => `<option value="place:${esc(p.id)}">${esc(p.name || p.id)} (${esc(p.type || p.id)})</option>`)
+    .join("");
+  const placesGroup = `<optgroup label="Focus Individual Place (${ps.length})">${placeOptions}</optgroup>`;
+
+  scopeSelect.innerHTML = networkGroup + placesGroup;
+  syncScopeDropdown();
+}
+
+function syncScopeDropdown() {
+  if (selectedId && places.some(p => p.id === selectedId)) {
+    scopeSelect.value = `place:${selectedId}`;
+  } else {
+    scopeSelect.value = `preset:${activePreset}`;
+  }
+}
+
+function onScopeChange(val) {
+  if (!val) return;
+  if (val.startsWith("preset:")) {
+    loadPreset(val.slice("preset:".length), false);
+  } else if (val.startsWith("place:")) {
+    const id = val.slice("place:".length);
+    selectPlace(id, true);
+    const p = places.find(x => x.id === id);
+    if (p) setStatus(`Focused on ${p.name || p.id}.`);
+  }
+}
+
+function spliceLink(fromId, toId, distanceKm) {
+  if (!fromId || !toId || fromId === toId) return;
+  const exists = links.some(l => {
+    const a = resolvePlace(l.from), b = resolvePlace(l.to);
+    return a && b && pairKey(a.id, b.id) === pairKey(fromId, toId);
+  });
+  if (exists) {
+    setStatus("Link already exists between those two places.", true);
+    return;
+  }
+  const newLink = { from: fromId, to: toId, distanceKm: +Number(distanceKm).toFixed(2), added: true };
+  links.push(newLink);
+  syncEditors();
+  analyze();
+  setStatus(`Added link ${fromId} ↔ ${toId} (${Number(distanceKm).toFixed(2)} km).`);
+}
+
+function spliceIntoCorridor(idx) {
+  const opt = corridorSpliceOptions[idx];
+  const sel = places.find(p => p.id === selectedId);
+  if (!opt || !sel) return;
+
+  const pos = links.indexOf(opt.linkRef);
+  if (pos !== -1) links.splice(pos, 1);
+  if (selectedMapLink === opt.linkRef) selectedMapLink = null;
+  links.push({ from: opt.a.id, to: sel.id, distanceKm: opt.leg1, added: true });
+  links.push({ from: sel.id, to: opt.b.id, distanceKm: opt.leg2, added: true });
+
+  syncEditors();
+  analyze();
+  setStatus(`Spliced ${sel.name} onto ${opt.a.name} ↔ ${opt.b.name} (${opt.leg1} km + ${opt.leg2} km).`);
+}
+
+function removeLinkObj(targetObj) {
+  if (!targetObj) return;
+  if (selectedMapLink === targetObj) selectedMapLink = null;
+  links = links.filter(l => l !== targetObj);
+  syncEditors();
+  analyze();
+  setStatus(`Removed connection ${targetObj.from} ↔ ${targetObj.to}.`);
+}
+
+function removeSelectedMapLink() {
+  if (!selectedMapLink) return;
+  removeLinkObj(selectedMapLink);
+}
+
+function clearSelectedLink() {
+  selectedMapLink = null;
+  syncMapLinkBar();
+  draw();
+}
+
 function setStatus(msg, isErr = false) {
   const el = document.getElementById("status");
   el.textContent = msg;
@@ -1014,20 +1303,26 @@ function syncEditors() {
   linksBox.value = JSON.stringify(links, null, 2);
 }
 
-function loadPreset(name) {
-  if (name === "corridor") {
+function loadPreset(name, selectFirst = false) {
+  activePreset = name === "corridor" ? "corridor" : "luangwa";
+  if (activePreset === "corridor") {
     places = CORRIDOR_PLACES.map(x => ({ ...x }));
     links = CORRIDOR_LINKS.map(x => ({ ...x }));
   } else {
     places = LUANGWA_PLACES.map(x => ({ ...x }));
     links = LUANGWA_LINKS.map(x => ({ ...x }));
   }
-  selectedId = places[0]?.id || null;
+  selectedId = selectFirst ? (places[0]?.id || null) : null;
+  selectedMapLink = null;
+  addedOnly = false;
+  selAddedOnly = false;
+  syncModeButtons();
   syncEditors();
   populateTargetSelect();
+  populateScopeDropdown();
   analyze();
   setTimeout(fitView, 30);
-  setStatus(`Loaded "${name}" dataset (${places.length} places, ${links.length} links).`);
+  setStatus(`Loaded "${activePreset}" dataset (${places.length} places, ${links.length} links).`);
 }
 
 function switchTab(tab) {
@@ -1045,7 +1340,10 @@ function loadDataset() {
     if (!Array.isArray(p) || !Array.isArray(l)) throw new Error("Both places and links must be JSON arrays.");
     places = p;
     links = l;
+    if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
+    if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
     populateTargetSelect();
+    populateScopeDropdown();
     analyze();
     setStatus(`Loaded ${places.length} places and ${links.length} links.`);
   } catch (err) {
@@ -1069,19 +1367,27 @@ function analyze() {
   }
   computed = computeNetwork();
   suggestions = computed.suggestions;
+  nearbyCandidates = computed.nearby;
+  corridorSpliceOptions = computed.corridorOpts;
+
+  syncScopeDropdown();
+  syncModeButtons();
   renderStats();
   renderSuggestions();
   renderPlaceTable();
   renderDetails();
+  renderAddedLinks();
+  renderNearbySplice();
+  renderCorridorSplice();
   updateShortestPath();
   draw();
-  setStatus(`Analyzed ${computed.ps.length} places, ${computed.usable.length} links, and ${suggestions.length} suggestions.`);
 }
 
 function renderStats() {
   const { ps, usable, degree, groups } = computed;
   const n = ps.length;
   const edges = usable.length;
+  const addedCount = usable.filter(isAddedLink).length;
   const iso = [...degree.values()].filter(d => d === 0).length;
   const known = usable.filter(l => l.distanceKm != null && Number.isFinite(+l.distanceKm));
   const avg = known.length ? known.reduce((acc, l) => acc + (+l.distanceKm), 0) / known.length : null;
@@ -1089,7 +1395,7 @@ function renderStats() {
 
   document.getElementById("stPlaces").textContent = n;
   document.getElementById("stLinks").textContent = edges;
-  document.getElementById("stSug").textContent = suggestions.length;
+  document.getElementById("stAdded").textContent = addedCount;
   document.getElementById("stIso").textContent = iso;
   document.getElementById("stCluster").textContent = groups.size;
   document.getElementById("stAvg").textContent = avg === null ? "—" : `${avg.toFixed(1)} km`;
@@ -1097,16 +1403,109 @@ function renderStats() {
 }
 
 function renderSuggestions() {
+  document.getElementById("sugListCount").textContent = suggestions.length;
   const tbody = document.querySelector("#suggestTable tbody");
   tbody.innerHTML = "";
   for (const s of suggestions) {
     const a = places.find(p => p.id === s.from);
     const b = places.find(p => p.id === s.to);
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${esc(a?.name || s.from)} ↔ ${esc(b?.name || s.to)}</td><td>${s.distanceKm.toFixed(1)} km</td><td>${esc(s.reason)}</td>`;
-    tr.onclick = () => selectPlace(s.from);
+    tr.innerHTML = `<td>${esc(a?.name || s.from)} ↔ ${esc(b?.name || s.to)}</td><td>${s.distanceKm.toFixed(2)} km</td><td><button type="button" class="mini green">Splice</button></td>`;
+    tr.querySelector("button").onclick = e => {
+      e.stopPropagation();
+      spliceLink(s.from, s.to, s.distanceKm);
+    };
+    tr.onclick = () => selectPlace(s.from === selectedId ? s.to : s.from, true);
     tbody.appendChild(tr);
   }
+}
+
+function renderAddedLinks() {
+  const box = document.getElementById("addedLinksBox");
+  const addedList = computed.usable.filter(isAddedLink);
+  document.getElementById("addedCountLabel").textContent = addedList.length;
+
+  if (!addedList.length) {
+    box.textContent = "No added connections yet. Splice a nearby place or split a corridor below.";
+    return;
+  }
+
+  box.innerHTML = "";
+  for (const l of addedList) {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    const row = document.createElement("div");
+    row.className = "splice-item";
+    const dText = l.distanceKm != null && Number.isFinite(+l.distanceKm)
+      ? `${(+l.distanceKm).toFixed(2)} km`
+      : "auto km";
+    row.innerHTML = `
+      <div class="splice-meta">
+        <span class="splice-name">${esc(a?.name || l.from)} ↔ ${esc(b?.name || l.to)}</span>
+        <span class="splice-sub">${esc(dText)}</span>
+      </div>
+      <button type="button" class="mini danger">Remove</button>
+    `;
+    row.querySelector("button").onclick = () => removeLinkObj(l);
+    box.appendChild(row);
+  }
+}
+
+function renderNearbySplice() {
+  const box = document.getElementById("nearbySpliceBox");
+  const p = places.find(x => x.id === selectedId);
+  if (!p) {
+    box.textContent = "Select a place from the top dropdown to see nearby unlinked places within radius.";
+    return;
+  }
+  if (!nearbyCandidates.length) {
+    box.textContent = `No unlinked places within ${thresholdInput.value} km of ${p.name || p.id}.`;
+    return;
+  }
+
+  box.innerHTML = "";
+  for (const item of nearbyCandidates.slice(0, 12)) {
+    const row = document.createElement("div");
+    row.className = "splice-item";
+    const badge = item.separateCluster ? " · bridges cluster" : "";
+    row.innerHTML = `
+      <div class="splice-meta">
+        <span class="splice-name">${esc(item.other.name || item.other.id)}</span>
+        <span class="splice-sub">${item.distanceKm.toFixed(2)} km est.${badge}</span>
+      </div>
+      <button type="button" class="mini green">Splice</button>
+    `;
+    row.querySelector("button").onclick = () => spliceLink(p.id, item.other.id, item.distanceKm);
+    box.appendChild(row);
+  }
+}
+
+function renderCorridorSplice() {
+  const box = document.getElementById("corridorSpliceBox");
+  const p = places.find(x => x.id === selectedId);
+  if (!p) {
+    box.textContent = "Select a place to see nearby road links it can split/insert into.";
+    return;
+  }
+  if (!corridorSpliceOptions.length) {
+    box.textContent = `No passing road segments close enough to split for ${p.name || p.id}.`;
+    return;
+  }
+
+  box.innerHTML = "";
+  corridorSpliceOptions.slice(0, 5).forEach((opt, idx) => {
+    const row = document.createElement("div");
+    row.className = "splice-item";
+    row.innerHTML = `
+      <div class="splice-meta">
+        <span class="splice-name">${esc(opt.a.name)} ↔ ${esc(opt.b.name)}</span>
+        <span class="splice-sub">Split into ${opt.leg1} km + ${opt.leg2} km (offset ~${opt.perpKm.toFixed(2)} km)</span>
+      </div>
+      <button type="button" class="mini orange">Insert</button>
+    `;
+    row.querySelector("button").onclick = () => spliceIntoCorridor(idx);
+    box.appendChild(row);
+  });
 }
 
 function renderPlaceTable() {
@@ -1127,7 +1526,7 @@ function renderPlaceTable() {
     const d = computed.degree.get(p.id) || 0;
     const tr = document.createElement("tr");
     tr.innerHTML = `<td>${esc(p.name || p.id)}</td><td>${esc(p.id)}</td><td>${esc(p.type || "—")}</td><td>${d}</td><td>${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}</td>`;
-    tr.onclick = () => selectPlace(p.id);
+    tr.onclick = () => selectPlace(p.id, true);
     tbody.appendChild(tr);
   }
 }
@@ -1136,7 +1535,7 @@ function renderDetails() {
   const box = document.getElementById("details");
   const p = places.find(x => x.id === selectedId);
   if (!p) {
-    box.textContent = "Click a node or row to inspect connections.";
+    box.textContent = "Choose a place from the top dropdown or click any node to inspect.";
     return;
   }
 
@@ -1148,22 +1547,37 @@ function renderDetails() {
       const other = a.id === p.id ? b : a;
       const distLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
         ? `${(+l.distanceKm).toFixed(2)} km`
-        : `${haversineKm(p, other).toFixed(2)} km (straight)`;
-      con.push(`${other.name || other.id} — ${distLabel}`);
+        : `${haversineKm(p, other).toFixed(2)} km`;
+      con.push({ linkObj: l, other, distLabel, added: isAddedLink(l) });
     }
   }
 
-  box.innerHTML = `<strong>${esc(p.name || p.id)}</strong><br>` +
-    `ID: <code>${esc(p.id)}</code> · Type: ${esc(p.type || "—")}<br>` +
-    `Coords: ${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}<br>` +
-    `Direct links (${con.length}): ${con.length ? "<br>" + con.map(esc).join("<br>") : "Isolated (no links)"}`;
+  box.innerHTML = `<strong>${esc(p.name || p.id)}</strong> <span style="color:#64748b">(${esc(p.id)})</span><br>` +
+    `Type: ${esc(p.type || "—")} · Coords: ${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}<br>` +
+    `Direct links (${con.length}):`;
+
+  if (!con.length) {
+    box.innerHTML += " <em>Isolated (no links)</em>";
+    return;
+  }
+
+  for (const item of con) {
+    const row = document.createElement("div");
+    row.className = "splice-item";
+    const badge = item.added ? `<span class="badge-added">ADDED</span>` : "";
+    row.innerHTML = `
+      <span class="splice-sub"><strong>${esc(item.other.name || item.other.id)}</strong> — ${esc(item.distLabel)}${badge}</span>
+      <button type="button" class="mini ${item.added ? "danger" : "secondary"}">Remove</button>
+    `;
+    row.querySelector("button").onclick = () => removeLinkObj(item.linkObj);
+    box.appendChild(row);
+  }
 }
 
 function updateShortestPath() {
   const out = document.getElementById("pathResult");
   const start = places.find(x => x.id === selectedId);
-  const goalId = pathTargetSelect.value;
-  const goal = places.find(x => x.id === goalId);
+  const goal = places.find(x => x.id === pathTargetSelect.value);
 
   if (!start || !goal) {
     out.textContent = "Select a place and destination to compute shortest road distance.";
@@ -1180,18 +1594,27 @@ function updateShortestPath() {
   out.innerHTML = `<strong>${res.distanceKm.toFixed(2)} km</strong> via road links<br><span style="color:#475569">${esc(labels)}</span>`;
 }
 
-function selectPlace(id) {
+function selectPlace(id, shouldCenter = false) {
   selectedId = id;
-  renderDetails();
-  updateShortestPath();
-  draw();
+  if (selectedMapLink) {
+    const a = resolvePlace(selectedMapLink.from);
+    const b = resolvePlace(selectedMapLink.to);
+    if (isSelAddedActive() && (!isAddedLink(selectedMapLink) || (a?.id !== id && b?.id !== id))) {
+      selectedMapLink = null;
+    }
+  }
+  analyze();
+  if (shouldCenter) centerOnPlace(id);
 }
 
 function clearSelection() {
   selectedId = null;
-  renderDetails();
-  updateShortestPath();
-  draw();
+  selectedMapLink = null;
+  addedOnly = false;
+  selAddedOnly = false;
+  syncModeButtons();
+  analyze();
+  fitView();
 }
 
 function searchPlace() {
@@ -1199,17 +1622,63 @@ function searchPlace() {
   if (!q) return;
   const found = places.find(p => norm(p.id).includes(q) || norm(p.name).includes(q));
   if (found) {
-    selectPlace(found.id);
+    selectPlace(found.id, true);
     setStatus(`Selected ${found.name || found.id}.`);
   } else {
     setStatus("No matching place found.", true);
   }
 }
 
+function syncModeButtons() {
+  document.getElementById("btnExisting").classList.toggle("off", !showLinks);
+  document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isSelAddedActive());
+  document.getElementById("btnSelAdded").classList.toggle("active-mode", isSelAddedActive());
+  selAddedCheck.checked = selAddedOnly;
+}
+
 function toggleExisting() {
   showLinks = !showLinks;
-  document.getElementById("btnExisting").classList.toggle("off", !showLinks);
+  syncModeButtons();
   draw();
+}
+
+function toggleAddedOnly() {
+  addedOnly = !addedOnly;
+  if (addedOnly) {
+    showLinks = true;
+    selAddedOnly = false;
+  }
+  syncModeButtons();
+  draw();
+}
+
+function toggleSelAddedMode() {
+  if (!selectedId) {
+    setStatus("Select a place first from the top dropdown or map to show only that place and its added direct links.", true);
+    return;
+  }
+  selAddedOnly = !selAddedOnly;
+  if (selAddedOnly) {
+    showLinks = true;
+    addedOnly = false;
+  }
+  syncModeButtons();
+  fitView();
+}
+
+function onSelAddedCheckboxChange() {
+  if (selAddedCheck.checked && !selectedId) {
+    selAddedCheck.checked = false;
+    setStatus("Select a place first to enable selected place + added direct links on the map.", true);
+    return;
+  }
+  selAddedOnly = selAddedCheck.checked;
+  if (selAddedOnly) {
+    showLinks = true;
+    addedOnly = false;
+  }
+  syncModeButtons();
+  fitView();
 }
 
 function toggleSuggested() {
@@ -1279,14 +1748,38 @@ window.addEventListener("mouseup", e => {
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    let nearest = null;
-    let best = 16;
-    for (const p of computed.ps) {
+    const visLinks = getVisibleCanvasLinks();
+    const ps = getVisibleCanvasPlaces(visLinks);
+    baseCoords = computeBaseCoords(ps);
+
+    let nearestNode = null, bestNodeDist = 15;
+    for (const p of ps) {
       const q = toScreen(p);
       const d = Math.hypot(q.x - x, q.y - y);
-      if (d < best) { best = d; nearest = p; }
+      if (d < bestNodeDist) { bestNodeDist = d; nearestNode = p; }
     }
-    if (nearest) selectPlace(nearest.id);
+
+    if (nearestNode) {
+      selectPlace(nearestNode.id, false);
+    } else {
+      let nearestLink = null, bestLinkDist = 9;
+      for (const l of visLinks) {
+        const a = resolvePlace(l.from);
+        const b = resolvePlace(l.to);
+        if (!a || !b) continue;
+        const d = distToScreenSegment(x, y, toScreen(a), toScreen(b));
+        if (d < bestLinkDist) { bestLinkDist = d; nearestLink = l; }
+      }
+      if (nearestLink) {
+        selectedMapLink = selectedMapLink === nearestLink ? null : nearestLink;
+        syncMapLinkBar();
+        draw();
+      } else if (selectedMapLink) {
+        selectedMapLink = null;
+        syncMapLinkBar();
+        draw();
+      }
+    }
   }
   drag = null;
 });
@@ -1306,7 +1799,7 @@ canvas.addEventListener("wheel", e => {
 
 window.addEventListener("resize", sizeCanvas);
 
-loadPreset("luangwa");
+loadPreset("luangwa", false);
 setTimeout(() => { sizeCanvas(); fitView(); }, 50);
 </script>
 </body>
