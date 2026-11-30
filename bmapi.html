@@ -267,6 +267,7 @@ input[type="text"], input[type="number"], select {
   font: inherit;
 }
 
+.controls input.table-search,
 .controls select.region-select {
   width: auto;
   min-width: 175px;
@@ -372,7 +373,7 @@ textarea {
   resize: vertical;
 }
 
-.tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
 .tab { background: #e2e8f0; color: #334155; }
 .tab:hover { background: #cbd5e1; }
 .tab.active { background: var(--blue); color: #fff; }
@@ -461,7 +462,7 @@ tbody tr:hover { background: #eff6ff; }
           id="scopeInput"
           class="scope-input"
           type="text"
-          placeholder="Type a view or place name..."
+          placeholder="Type a view or place name (e.g. luangwa)..."
           autocomplete="off"
         >
         <div id="scopeMenu" class="ac-menu" role="listbox"></div>
@@ -613,7 +614,7 @@ tbody tr:hover { background: #eff6ff; }
           <input
             id="search"
             type="text"
-            placeholder="Type place name or ID..."
+            placeholder="Type place name or ID (e.g. luangwa)..."
             autocomplete="off"
           >
           <div id="searchMenu" class="ac-menu" role="listbox"></div>
@@ -635,13 +636,20 @@ tbody tr:hover { background: #eff6ff; }
     <div class="panel-head">
       <h2>Dataset Editor</h2>
       <div class="controls">
+        <input
+          id="datasetFilter"
+          class="table-search"
+          type="text"
+          placeholder="Filter dataset (e.g. luangwa)..."
+          oninput="renderDatasetFilter()"
+        >
         <button type="button" onclick="loadDataset()">Load &amp; analyze</button>
         <button class="secondary" type="button" onclick="loadPreset('luangwa')">Reload Zambia Network</button>
         <button class="secondary" type="button" onclick="exportDataset()">Export JSON</button>
       </div>
     </div>
     <p class="notice">
-      Splicing or removing updates the live <code>links</code> array automatically. Export JSON anytime to save your updated road network.
+      Splicing or removing updates the live <code>links</code> array automatically. Filtering below previews matching items in the active tab; click <strong>Load &amp; analyze</strong> to apply edited JSON.
     </p>
     <div class="tabs">
       <button class="tab active" id="tabPlaces" type="button" onclick="switchTab('p')">Places</button>
@@ -654,13 +662,22 @@ tbody tr:hover { background: #eff6ff; }
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Place Connectivity</h2>
-      <select id="filter" onchange="renderPlaceTable()" style="max-width:220px">
-        <option value="all">All places</option>
-        <option value="isolated">Isolated (0 links)</option>
-        <option value="one">1 link</option>
-        <option value="connected">2 or more links</option>
-      </select>
+      <h2>Place Connectivity (<span id="placeTableCount">0</span>)</h2>
+      <div class="controls">
+        <input
+          id="placeTableSearch"
+          class="table-search"
+          type="text"
+          placeholder="Search places (e.g. luangwa)..."
+          oninput="renderPlaceTable()"
+        >
+        <select id="filter" onchange="renderPlaceTable()" style="max-width:220px">
+          <option value="all">All places</option>
+          <option value="isolated">Isolated (0 links)</option>
+          <option value="one">1 link</option>
+          <option value="connected">2 or more links</option>
+        </select>
+      </div>
     </div>
     <div class="tablewrap">
       <table id="placeTable">
@@ -1570,6 +1587,18 @@ function getPlaceRegion(place) {
   return "ALL";
 }
 
+function matchesSearchQuery(place, rawQuery) {
+  const q = norm(rawQuery);
+  if (!q) return true;
+  if (!place) return false;
+  return (
+    norm(place.name).includes(q) ||
+    norm(place.id).includes(q) ||
+    norm(place.type).includes(q) ||
+    norm(getPlaceRegion(place)).includes(q)
+  );
+}
+
 /* ==========================================================================
    2. STATE & DOM REFERENCES
    ========================================================================== */
@@ -1583,6 +1612,8 @@ const placeSearchInput = document.getElementById("search");
 const searchMenu = document.getElementById("searchMenu");
 const pathTargetInput = document.getElementById("pathTargetInput");
 const pathTargetMenu = document.getElementById("pathTargetMenu");
+const datasetFilterInput = document.getElementById("datasetFilter");
+const placeTableSearchInput = document.getElementById("placeTableSearch");
 const thresholdInput = document.getElementById("threshold");
 const selectPlaceCheck = document.getElementById("selectPlaceCheck");
 const directLinksCheck = document.getElementById("directLinksCheck");
@@ -1598,6 +1629,7 @@ const pathBannerText = document.getElementById("pathBannerText");
 
 let activePreset = "luangwa";
 let activeRegion = "ALL";
+let activeEditorTab = "p";
 let places = [];
 let links = [];
 let suggestions = [];
@@ -1898,7 +1930,7 @@ function getVisibleCanvasLinks() {
     const isPathEdge = pathKeys.has(pairKey(a.id, b.id));
     if (!showLinks) return isPathEdge;
 
-    if (regionIds && !isPathEdge && !regionIds.has(a.id) && !regionIds.has(b.id)) {
+    if (regionIds && !isPathEdge && (!regionIds.has(a.id) || !regionIds.has(b.id))) {
       return false;
     }
 
@@ -1932,16 +1964,8 @@ function getVisibleCanvasPlaces(visibleLinks) {
   }
   if (activeRegion !== "ALL") {
     const pathIds = getActivePathNodeIds();
-    const linkIds = new Set();
-    for (const l of visibleLinks) {
-      const a = resolvePlace(l.from);
-      const b = resolvePlace(l.to);
-      if (a && getPlaceRegion(a) === activeRegion) linkIds.add(a.id);
-      if (b && getPlaceRegion(b) === activeRegion) linkIds.add(b.id);
-    }
     return computed.ps.filter(p =>
       getPlaceRegion(p) === activeRegion ||
-      linkIds.has(p.id) ||
       pathIds.has(p.id) ||
       p.id === selectedId
     );
@@ -2518,7 +2542,7 @@ function getScopeAutocompleteItems() {
       searchText: "PRESET LUANGWA ZAMBIA ALL NETWORK",
       kind: "preset",
       preset: "luangwa",
-      priority: 1
+      priority: 10
     },
     {
       title: "Luangwa",
@@ -2527,7 +2551,7 @@ function getScopeAutocompleteItems() {
       searchText: "LUANGWA TOWN FEIRA",
       kind: "place",
       placeId: "LUANGWA",
-      priority: 2
+      priority: 1
     },
     {
       title: "Luangwa District",
@@ -2536,7 +2560,7 @@ function getScopeAutocompleteItems() {
       searchText: "LUANGWA DISTRICT REGION",
       kind: "region",
       region: "LUANGWA",
-      priority: 3
+      priority: 2
     }
   ];
 
@@ -2550,7 +2574,7 @@ function getScopeAutocompleteItems() {
       title: pLabel,
       meta: isHub ? `Hub · ${p.type || p.id}` : (p.type || p.id),
       valueText: pLabel,
-      searchText: `${p.id} ${p.type || ""} ${isHub ? "HUB" : ""}`,
+      searchText: `${p.id} ${p.type || ""} ${getPlaceRegion(p)} ${isHub ? "HUB" : ""}`,
       kind: "place",
       placeId: p.id,
       priority: 20
@@ -2572,7 +2596,7 @@ function getPlaceSearchItems() {
       title: p.name || p.id,
       meta: hubSet.has(norm(p.id)) ? `${p.id} · Hub` : p.id,
       valueText: p.name || p.id,
-      searchText: `${p.id} ${p.type || ""}`,
+      searchText: `${p.id} ${p.type || ""} ${getPlaceRegion(p)}`,
       placeId: p.id,
       priority: p.id === "LUANGWA" ? 1 : 20
     }));
@@ -2749,6 +2773,32 @@ function setStatus(msg, isErr = false) {
 function syncEditors() {
   placesBox.value = JSON.stringify(places, null, 2);
   linksBox.value = JSON.stringify(links, null, 2);
+  renderDatasetFilter();
+}
+
+function renderDatasetFilter() {
+  const q = norm(datasetFilterInput.value);
+  if (!q) {
+    placesBox.value = JSON.stringify(places, null, 2);
+    linksBox.value = JSON.stringify(links, null, 2);
+    return;
+  }
+
+  const matchedPlaces = places.filter(p => matchesSearchQuery(p, q));
+  const matchedPlaceIds = new Set(matchedPlaces.map(p => norm(p.id)));
+  const matchedLinks = links.filter(l => {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    return (
+      norm(l.from).includes(q) ||
+      norm(l.to).includes(q) ||
+      (a && (matchesSearchQuery(a, q) || matchedPlaceIds.has(norm(a.id)))) ||
+      (b && (matchesSearchQuery(b, q) || matchedPlaceIds.has(norm(b.id))))
+    );
+  });
+
+  placesBox.value = JSON.stringify(matchedPlaces, null, 2);
+  linksBox.value = JSON.stringify(matchedLinks, null, 2);
 }
 
 function loadPreset(name, selectFirst = false) {
@@ -2778,6 +2828,7 @@ function loadPreset(name, selectFirst = false) {
 }
 
 function switchTab(tab) {
+  activeEditorTab = tab;
   const isP = tab === "p";
   placesBox.style.display = isP ? "block" : "none";
   linksBox.style.display = isP ? "none" : "block";
@@ -2790,8 +2841,18 @@ function loadDataset() {
     const p = JSON.parse(placesBox.value);
     const l = JSON.parse(linksBox.value);
     if (!Array.isArray(p) || !Array.isArray(l)) throw new Error("Both places and links must be JSON arrays.");
-    places = deduplicatePlaces(p);
-    links = l;
+    if (datasetFilterInput.value.trim()) {
+      const mergedMap = new Map(places.map(item => [norm(item.id), item]));
+      for (const item of deduplicatePlaces(p)) {
+        mergedMap.set(norm(item.id), item);
+      }
+      places = [...mergedMap.values()];
+      links = l.length ? l : links;
+      datasetFilterInput.value = "";
+    } else {
+      places = deduplicatePlaces(p);
+      links = l;
+    }
     if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
     if (pathTargetId && !places.some(x => x.id === pathTargetId)) pathTargetId = null;
     if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
@@ -3036,17 +3097,21 @@ function renderCorridorSplice() {
 function renderPlaceTable() {
   if (!computed) return;
   const filter = document.getElementById("filter").value;
+  const searchQuery = placeTableSearchInput.value;
   const tbody = document.querySelector("#placeTable tbody");
   tbody.innerHTML = "";
 
   const rows = computed.ps.filter(p => {
     if (activeRegion !== "ALL" && getPlaceRegion(p) !== activeRegion) return false;
+    if (!matchesSearchQuery(p, searchQuery)) return false;
     const d = computed.degree.get(p.id) || 0;
     if (filter === "isolated") return d === 0;
     if (filter === "one") return d === 1;
     if (filter === "connected") return d >= 2;
     return true;
   });
+
+  document.getElementById("placeTableCount").textContent = rows.length;
 
   for (const p of rows) {
     const d = computed.degree.get(p.id) || 0;
@@ -3255,6 +3320,9 @@ function selectPlace(id, shouldCenter = false) {
 function clearSelection() {
   activeRegion = "ALL";
   regionFilterEl.value = "ALL";
+  placeTableSearchInput.value = "";
+  datasetFilterInput.value = "";
+  syncEditors();
   selectedId = null;
   pathTargetId = null;
   activeShortestPath = null;
