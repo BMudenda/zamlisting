@@ -17,6 +17,8 @@
   --blue-dark: #1d4ed8;
   --green: #15803d;
   --amber: #b45309;
+  --purple: #7c3aed;
+  --purple-dark: #6d28d9;
   --red: #dc2626;
   --radius: 12px;
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -70,7 +72,7 @@ header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
 .ac-wrap {
   position: relative;
   flex: 1;
-  min-width: 260px;
+  min-width: 210px;
 }
 
 .scope-input {
@@ -187,17 +189,21 @@ button {
 }
 
 button:hover { background: var(--blue-dark); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 button.secondary { background: #475569; }
-button.secondary:hover { background: #334155; }
+button.secondary:hover:not(:disabled) { background: #334155; }
 button.orange { background: var(--amber); }
-button.orange:hover { background: #92400e; }
+button.orange:hover:not(:disabled) { background: #92400e; }
 button.green { background: var(--green); }
-button.green:hover { background: #166534; }
+button.green:hover:not(:disabled) { background: #166534; }
+button.purple { background: var(--purple); }
+button.purple:hover:not(:disabled) { background: var(--purple-dark); }
 button.danger { background: var(--red); }
-button.danger:hover { background: #b91c1c; }
+button.danger:hover:not(:disabled) { background: #b91c1c; }
 button.mini { padding: 5px 8px; font-size: 0.76rem; border-radius: 6px; }
 button.off { opacity: 0.55; }
 button.active-mode { outline: 2px solid #0f172a; outline-offset: 1px; background: #0f172a; }
+button.purple.active-mode { background: #4c1d95; outline-color: #4c1d95; }
 
 label.field {
   display: grid;
@@ -384,7 +390,7 @@ tbody tr:hover { background: #eff6ff; }
   <div class="header-inner">
     <div>
       <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
-      <p>Type to filter views or places, click or press Enter to select, and inspect or isolate direct links on the map.</p>
+      <p>Type to filter views or places, click or press Enter to select, and inspect or isolate direct links or shortest road paths on the map.</p>
     </div>
     <div class="scope-bar">
       <label for="scopeInput">View / Place:</label>
@@ -425,6 +431,7 @@ tbody tr:hover { background: #eff6ff; }
           <button class="secondary" id="btnDirectLinks" type="button" onclick="toggleDirectLinksMode()">Direct Links</button>
           <button class="secondary" id="btnAddedOnly" type="button" onclick="toggleAddedOnly()">Added only</button>
           <button class="secondary" id="btnSelAdded" type="button" onclick="toggleSelAddedMode()">Sel + Added</button>
+          <button class="purple" id="btnPathMapTop" type="button" onclick="toggleShortestPathMapMode()">Path Map</button>
           <button class="orange" id="btnSug" type="button" onclick="toggleSuggested()">Suggestions</button>
           <button class="secondary" id="btnLabels" type="button" onclick="toggleLabels()">Labels</button>
           <button class="secondary" type="button" onclick="clearSelection()">Show All</button>
@@ -433,11 +440,13 @@ tbody tr:hover { background: #eff6ff; }
 
       <div class="legend">
         <span><i class="dot" style="background:#2563eb"></i>Place</span>
-        <span><i class="dot" style="background:#0f172a"></i>Selected</span>
+        <span><i class="dot" style="background:#0f172a"></i>Origin / Selected</span>
+        <span><i class="dot" style="background:#7c3aed"></i>Destination / Path Node</span>
         <span><i class="dot" style="background:#d97706"></i>Nearby splice candidate</span>
         <span><i class="dot" style="background:#dc2626"></i>Isolated</span>
         <span><i class="line" style="border-color:#15803d"></i>Base road link</span>
         <span><i class="line" style="border-color:#2563eb"></i>Added link</span>
+        <span><i class="line" style="border-color:#7c3aed"></i>Shortest road path</span>
         <span><i class="line" style="border-color:#dc2626"></i>Selected link on map</span>
         <span><i class="line dash" style="border-color:#b45309"></i>Suggested link</span>
       </div>
@@ -453,7 +462,7 @@ tbody tr:hover { background: #eff6ff; }
       </div>
 
       <p class="notice">
-        Select any place and click <strong>Direct Links</strong> to isolate the map to that place and all its directly connected neighbors, or click <strong>Sel + Added</strong> for added direct links only.
+        Select an origin and destination in <strong>Shortest road path check</strong> and click <strong>Show Path on Map</strong> (or <strong>Path Map</strong> above) to highlight and zoom into the route on the canvas.
       </p>
     </div>
 
@@ -484,6 +493,22 @@ tbody tr:hover { background: #eff6ff; }
         <h3>Selected place &amp; direct links</h3>
         <div id="details" class="box">Type or pick a place in the autocomplete box or click any node to inspect.</div>
 
+        <h3>Shortest road path check</h3>
+        <div class="controls" style="align-items:stretch;">
+          <div class="ac-wrap" id="pathTargetAcWrap" style="flex:1; min-width:170px;">
+            <input
+              id="pathTargetInput"
+              type="text"
+              placeholder="Type destination place..."
+              autocomplete="off"
+            >
+            <div id="pathTargetMenu" class="ac-menu" role="listbox"></div>
+          </div>
+          <button type="button" class="purple" id="btnShowPathMap" onclick="toggleShortestPathMapMode()">Show Path on Map</button>
+          <button type="button" class="secondary mini" id="btnIsolatePath" onclick="toggleIsolatePathMode()" title="Hide unrelated nodes and show only this path on map">Isolate</button>
+        </div>
+        <div id="pathResult" class="box" style="margin-top:8px">Select a place and destination to compute shortest road distance.</div>
+
         <h3>Added connections (<span id="addedCountLabel">0</span>)</h3>
         <div id="addedLinksBox" class="box">No added connections yet. Splice a nearby place or split a corridor below.</div>
 
@@ -492,12 +517,6 @@ tbody tr:hover { background: #eff6ff; }
 
         <h3>Splice onto an existing road corridor</h3>
         <div id="corridorSpliceBox" class="box">Select a place to see nearby road links it can split/insert into.</div>
-
-        <h3>Shortest road path check</h3>
-        <div class="controls">
-          <select id="pathTarget" onchange="updateShortestPath()" style="flex:1"></select>
-        </div>
-        <div id="pathResult" class="box" style="margin-top:8px">Select a place and destination to compute shortest road distance.</div>
       </div>
 
       <div class="panel">
@@ -1598,6 +1617,8 @@ const scopeInput = document.getElementById("scopeInput");
 const scopeMenu = document.getElementById("scopeMenu");
 const placeSearchInput = document.getElementById("search");
 const searchMenu = document.getElementById("searchMenu");
+const pathTargetInput = document.getElementById("pathTargetInput");
+const pathTargetMenu = document.getElementById("pathTargetMenu");
 const thresholdInput = document.getElementById("threshold");
 const directLinksCheck = document.getElementById("directLinksCheck");
 const selAddedCheck = document.getElementById("selAddedCheck");
@@ -1605,7 +1626,6 @@ const focusSelectedInput = document.getElementById("focusSelectedOnly");
 const clusterOnlyInput = document.getElementById("clusterOnly");
 const placesBox = document.getElementById("placesBox");
 const linksBox = document.getElementById("linksBox");
-const pathTargetSelect = document.getElementById("pathTarget");
 const mapLinkBar = document.getElementById("mapLinkBar");
 const mapLinkLabel = document.getElementById("mapLinkLabel");
 
@@ -1619,6 +1639,10 @@ let computed = null;
 let baseCoords = {};
 let baseScalePxPerDeg = 1;
 let selectedId = null;
+let pathTargetId = null;
+let activeShortestPath = null;
+let showPathOnMap = false;
+let isolatePathOnly = false;
 let selectedMapLink = null;
 let showLinks = true;
 let directLinksOnly = false;
@@ -1838,6 +1862,20 @@ function shortestRoadPath(startId, goalId) {
 /* ==========================================================================
    4. CANVAS RENDERER, LINK HIT-TESTING & PAN / ZOOM
    ========================================================================== */
+function getActivePathPairKeys() {
+  const keys = new Set();
+  if (!showPathOnMap || !activeShortestPath || activeShortestPath.path.length < 2) return keys;
+  for (let i = 0; i < activeShortestPath.path.length - 1; i++) {
+    keys.add(pairKey(activeShortestPath.path[i], activeShortestPath.path[i + 1]));
+  }
+  return keys;
+}
+
+function getActivePathNodeIds() {
+  if (!showPathOnMap || !activeShortestPath || !activeShortestPath.path.length) return new Set();
+  return new Set(activeShortestPath.path);
+}
+
 function isDirectLinksActive() {
   return Boolean(directLinksOnly && selectedId);
 }
@@ -1846,31 +1884,54 @@ function isSelAddedActive() {
   return Boolean(selAddedOnly && selectedId);
 }
 
+function isIsolatePathActive() {
+  return Boolean(showPathOnMap && isolatePathOnly && activeShortestPath && activeShortestPath.path.length > 0);
+}
+
 function isFocusedPlaceActive() {
-  return isDirectLinksActive() || isSelAddedActive();
+  return isDirectLinksActive() || isSelAddedActive() || isIsolatePathActive();
 }
 
 function getVisibleCanvasLinks() {
-  if (!computed || !showLinks) return [];
+  if (!computed) return [];
+  const pathKeys = getActivePathPairKeys();
+
+  if (isIsolatePathActive()) {
+    return computed.usable.filter(l => {
+      const a = resolvePlace(l.from);
+      const b = resolvePlace(l.to);
+      return a && b && pathKeys.has(pairKey(a.id, b.id));
+    });
+  }
+
+  if (!showLinks && !showPathOnMap) return [];
+
   return computed.usable.filter(l => {
     const a = resolvePlace(l.from);
     const b = resolvePlace(l.to);
     if (!a || !b) return false;
+    const isPathEdge = pathKeys.has(pairKey(a.id, b.id));
+    if (!showLinks) return isPathEdge;
+
     const added = isAddedLink(l);
     if (isSelAddedActive()) {
-      return added && (a.id === selectedId || b.id === selectedId);
+      return isPathEdge || (added && (a.id === selectedId || b.id === selectedId));
     }
     if (isDirectLinksActive()) {
-      return a.id === selectedId || b.id === selectedId;
+      return isPathEdge || a.id === selectedId || b.id === selectedId;
     }
-    if (addedOnly && !added) return false;
+    if (addedOnly && !added && !isPathEdge) return false;
     return true;
   });
 }
 
 function getVisibleCanvasPlaces(visibleLinks) {
   if (!computed) return [];
-  if (isFocusedPlaceActive()) {
+  if (isIsolatePathActive()) {
+    const ids = getActivePathNodeIds();
+    return computed.ps.filter(p => ids.has(p.id));
+  }
+  if (isDirectLinksActive() || isSelAddedActive()) {
     const ids = new Set([selectedId]);
     for (const l of visibleLinks) {
       const a = resolvePlace(l.from);
@@ -1927,12 +1988,38 @@ function centerOnPlace(id) {
   draw();
 }
 
+function zoomToPlaceIds(ids) {
+  const idSet = new Set(ids);
+  const visLinks = getVisibleCanvasLinks();
+  const ps = getVisibleCanvasPlaces(visLinks);
+  const targetPs = ps.filter(p => idSet.has(p.id));
+  if (!targetPs.length) return;
+
+  baseCoords = computeBaseCoords(ps);
+  const pts = targetPs.map(p => baseCoords[p.id]).filter(Boolean);
+  if (!pts.length) return;
+
+  const minX = Math.min(...pts.map(pt => pt.x));
+  const maxX = Math.max(...pts.map(pt => pt.x));
+  const minY = Math.min(...pts.map(pt => pt.y));
+  const maxY = Math.max(...pts.map(pt => pt.y));
+  const spanX = Math.max(maxX - minX, 30);
+  const spanY = Math.max(maxY - minY, 30);
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+
+  view.scale = Math.max(0.25, Math.min((wrap.clientWidth - 150) / spanX, (wrap.clientHeight - 150) / spanY, 4.5));
+  view.ox = -midX * view.scale;
+  view.oy = -midY * view.scale;
+  draw();
+}
+
 function drawEdgeLabel(A, B, text, color) {
   const mx = (A.x + B.x) / 2;
   const my = (A.y + B.y) / 2;
-  ctx.font = "11px system-ui, sans-serif";
+  ctx.font = "600 11px system-ui, sans-serif";
   const w = ctx.measureText(text).width + 8;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
   ctx.fillRect(mx - w / 2, my - 8, w, 16);
   ctx.fillStyle = color;
   ctx.textAlign = "center";
@@ -1973,7 +2060,7 @@ function draw() {
   ctx.save();
 
   const selPlace = ps.find(p => p.id === selectedId);
-  if (selPlace && !isFocusedPlaceActive()) {
+  if (selPlace && !isFocusedPlaceActive() && !showPathOnMap) {
     const center = toScreen(selPlace);
     const radiusDeg = +thresholdInput.value / 111.32;
     const radiusPx = radiusDeg * baseScalePxPerDeg * view.scale;
@@ -1988,23 +2075,33 @@ function draw() {
     ctx.setLineDash([]);
   }
 
+  const pathPairKeys = getActivePathPairKeys();
+  const pathNodeIds = getActivePathNodeIds();
+
+  // Pass 1: Non-path links
   for (const l of visLinks) {
     const a = resolvePlace(l.from);
     const b = resolvePlace(l.to);
     if (!a || !b) continue;
+    if (pathPairKeys.has(pairKey(a.id, b.id))) continue;
+
     const A = toScreen(a), B = toScreen(b);
     const added = isAddedLink(l);
     const isPicked = selectedMapLink === l;
     const touchesSel = selectedId && (a.id === selectedId || b.id === selectedId);
 
-    ctx.strokeStyle = isPicked ? "#dc2626" : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
-    ctx.lineWidth = isPicked ? 4.4 : (added ? 3.4 : (touchesSel ? 3.2 : 2.1));
+    ctx.strokeStyle = isPicked
+      ? "#dc2626"
+      : showPathOnMap
+        ? "rgba(148, 163, 184, 0.45)"
+        : (added ? "#2563eb" : (touchesSel ? "#16a34a" : "#15803d"));
+    ctx.lineWidth = isPicked ? 4.4 : (added ? 3.2 : (touchesSel ? 3.0 : 1.9));
     ctx.beginPath();
     ctx.moveTo(A.x, A.y);
     ctx.lineTo(B.x, B.y);
     ctx.stroke();
 
-    if (showLabels && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 0.6)) {
+    if (showLabels && !showPathOnMap && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 0.6)) {
       const baseLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
         ? `${(+l.distanceKm).toFixed(1)} km`
         : `${haversineKm(a, b).toFixed(1)} km`;
@@ -2013,7 +2110,52 @@ function draw() {
     }
   }
 
-  if (showSug && !isFocusedPlaceActive()) {
+  // Pass 2: Highlighted shortest path links on top
+  if (showPathOnMap && activeShortestPath && activeShortestPath.path.length >= 2) {
+    for (let i = 0; i < activeShortestPath.path.length - 1; i++) {
+      const u = places.find(p => p.id === activeShortestPath.path[i]);
+      const v = places.find(p => p.id === activeShortestPath.path[i + 1]);
+      if (!u || !v) continue;
+      const A = toScreen(u), B = toScreen(v);
+
+      // Soft outer glow
+      ctx.strokeStyle = "rgba(124, 58, 237, 0.24)";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+
+      // Core purple path line
+      ctx.strokeStyle = "#7c3aed";
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+
+      // Directional arrow midpoint
+      const angle = Math.atan2(B.y - A.y, B.x - A.x);
+      const mx = (A.x + B.x) / 2;
+      const my = (A.y + B.y) / 2;
+      ctx.fillStyle = "#5b21b6";
+      ctx.beginPath();
+      ctx.moveTo(mx + 6 * Math.cos(angle), my + 6 * Math.sin(angle));
+      ctx.lineTo(mx - 6 * Math.cos(angle - Math.PI / 6), my - 6 * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(mx - 6 * Math.cos(angle + Math.PI / 6), my - 6 * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      const segLink = visLinks.find(l => pairKey(l.from, l.to) === pairKey(u.id, v.id));
+      const segDist = segLink && Number.isFinite(+segLink.distanceKm)
+        ? `${(+segLink.distanceKm).toFixed(1)} km`
+        : `${haversineKm(u, v).toFixed(1)} km`;
+      drawEdgeLabel(A, B, `Leg ${i + 1}: ${segDist}`, "#5b21b6");
+    }
+  }
+
+  if (showSug && !isFocusedPlaceActive() && !showPathOnMap) {
     for (const s of suggestions) {
       const a = places.find(p => p.id === s.from);
       const b = places.find(p => p.id === s.to);
@@ -2038,23 +2180,28 @@ function draw() {
     const deg = computed.degree.get(p.id) || 0;
     const isIso = deg === 0;
     const isSel = selectedId === p.id;
-    const isNearby = !isFocusedPlaceActive() && nearbyIds.has(p.id);
+    const isGoal = showPathOnMap && pathTargetId === p.id;
+    const isOnPath = pathNodeIds.has(p.id);
+    const isNearby = !isFocusedPlaceActive() && !showPathOnMap && nearbyIds.has(p.id);
     const isHub = hubSet.has(norm(p.id));
 
+    const radius = isSel || isGoal ? 10 : isOnPath ? 8 : isNearby ? 7.2 : isIso ? 6.8 : (isHub ? 6.2 : 5.2);
     ctx.beginPath();
-    ctx.arc(q.x, q.y, isSel ? 9.5 : isNearby ? 7.2 : isIso ? 6.8 : (isHub ? 6.2 : 5.2), 0, Math.PI * 2);
-    ctx.fillStyle = isSel ? "#0f172a" : isNearby ? "#d97706" : isIso ? "#dc2626" : "#2563eb";
+    ctx.arc(q.x, q.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = isSel ? "#0f172a" : (isGoal || isOnPath) ? "#7c3aed" : isNearby ? "#d97706" : isIso ? "#dc2626" : "#2563eb";
     ctx.fill();
-    ctx.strokeStyle = isHub && !isSel && !isIso ? "#0f172a" : "#ffffff";
-    ctx.lineWidth = isSel ? 2.8 : (isHub ? 2 : 1.5);
+    ctx.strokeStyle = isHub && !isSel && !isIso && !isOnPath ? "#0f172a" : "#ffffff";
+    ctx.lineWidth = isSel || isGoal || isOnPath ? 2.8 : (isHub ? 2 : 1.5);
     ctx.stroke();
 
-    if (showLabels) {
-      ctx.font = isSel || isNearby ? "600 12px system-ui, sans-serif" : "11.5px system-ui, sans-serif";
+    if (showLabels || isOnPath || isSel || isGoal) {
+      if (showPathOnMap && !isOnPath && !isSel && !isGoal && !showLabels) continue;
+      ctx.font = (isSel || isGoal || isOnPath || isNearby) ? "700 12px system-ui, sans-serif" : "11.5px system-ui, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = isSel ? "#0f172a" : isNearby ? "#92400e" : "#1e293b";
-      ctx.fillText(p.name || p.id, q.x + 8, q.y - 7);
+      ctx.fillStyle = isSel ? "#0f172a" : (isGoal || isOnPath) ? "#5b21b6" : isNearby ? "#92400e" : (showPathOnMap ? "#64748b" : "#1e293b");
+      const prefix = isSel && showPathOnMap ? "START: " : isGoal ? "END: " : "";
+      ctx.fillText(prefix + (p.name || p.id), q.x + 9, q.y - 7);
     }
   }
 
@@ -2115,7 +2262,7 @@ function createAutocomplete({ inputEl, menuEl, getItems, onPick, onEmptySubmit }
       return;
     }
 
-    menuEl.innerHTML = currentItems.slice(0, 40).map((it, idx) => `
+    menuEl.innerHTML = currentItems.slice(0, 45).map((it, idx) => `
       <div class="ac-item ${idx === activeIndex ? "active" : ""}" data-idx="${idx}" role="option">
         <span class="ac-title">${esc(it.title)}</span>
         <span class="ac-meta">${esc(it.meta || "")}</span>
@@ -2260,6 +2407,47 @@ const searchAc = createAutocomplete({
   }
 });
 
+const pathTargetAc = createAutocomplete({
+  inputEl: pathTargetInput,
+  menuEl: pathTargetMenu,
+  getItems: getPlaceSearchItems,
+  onPick: item => {
+    pathTargetId = item.placeId;
+    updateShortestPath();
+    if (showPathOnMap && activeShortestPath) {
+      if (isolatePathOnly) fitView();
+      else zoomToPlaceIds(activeShortestPath.path);
+    } else {
+      draw();
+    }
+    const p = places.find(x => x.id === item.placeId);
+    if (p) setStatus(`Destination set to ${p.name || p.id}.`);
+  },
+  onEmptySubmit: raw => {
+    if (!String(raw || "").trim()) {
+      pathTargetId = null;
+      showPathOnMap = false;
+      isolatePathOnly = false;
+      updateShortestPath();
+      syncModeButtons();
+      draw();
+    } else {
+      setStatus("No matching destination place found.", true);
+    }
+  }
+});
+
+pathTargetInput.addEventListener("input", () => {
+  if (!pathTargetInput.value.trim()) {
+    pathTargetId = null;
+    showPathOnMap = false;
+    isolatePathOnly = false;
+    updateShortestPath();
+    syncModeButtons();
+    draw();
+  }
+});
+
 function syncScopeInputText() {
   if (document.activeElement === scopeInput) return;
   if (selectedId) {
@@ -2270,6 +2458,18 @@ function syncScopeInputText() {
     }
   }
   scopeInput.value = "Zambia & Luangwa Corridor Network (All)";
+}
+
+function syncPathTargetInputText() {
+  if (document.activeElement === pathTargetInput) return;
+  if (pathTargetId) {
+    const p = places.find(x => x.id === pathTargetId);
+    if (p) {
+      pathTargetInput.value = p.name || p.id;
+      return;
+    }
+  }
+  pathTargetInput.value = "";
 }
 
 function spliceLink(fromId, toId, distanceKm) {
@@ -2341,16 +2541,20 @@ function loadPreset(name, selectFirst = false) {
   places = PLACES_DATA.map(x => ({ ...x }));
   links = ROADS_DATA.map(x => ({ ...x }));
   selectedId = selectFirst ? (places[0]?.id || null) : null;
+  pathTargetId = null;
+  activeShortestPath = null;
+  showPathOnMap = false;
+  isolatePathOnly = false;
   selectedMapLink = null;
   directLinksOnly = false;
   addedOnly = false;
   selAddedOnly = false;
   syncModeButtons();
   syncEditors();
-  populateTargetSelect();
   analyze();
   scopeAc.refresh();
   searchAc.refresh();
+  pathTargetAc.refresh();
   setTimeout(fitView, 30);
   setStatus(`Loaded Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
 }
@@ -2371,24 +2575,16 @@ function loadDataset() {
     places = p;
     links = l;
     if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
+    if (pathTargetId && !places.some(x => x.id === pathTargetId)) pathTargetId = null;
     if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
-    populateTargetSelect();
     analyze();
     scopeAc.refresh();
     searchAc.refresh();
+    pathTargetAc.refresh();
     setStatus(`Loaded ${places.length} places and ${links.length} links.`);
   } catch (err) {
     setStatus(err.message, true);
   }
-}
-
-function populateTargetSelect() {
-  const prev = pathTargetSelect.value;
-  pathTargetSelect.innerHTML = `<option value="">-- Choose destination --</option>` +
-    validPlaces()
-      .map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`)
-      .join("");
-  if (prev) pathTargetSelect.value = prev;
 }
 
 function analyze() {
@@ -2402,7 +2598,7 @@ function analyze() {
   corridorSpliceOptions = computed.corridorOpts;
 
   syncScopeInputText();
-  syncModeButtons();
+  syncPathTargetInputText();
   renderStats();
   renderSuggestions();
   renderPlaceTable();
@@ -2411,6 +2607,7 @@ function analyze() {
   renderNearbySplice();
   renderCorridorSplice();
   updateShortestPath();
+  syncModeButtons();
   draw();
 }
 
@@ -2611,21 +2808,96 @@ function renderDetails() {
 function updateShortestPath() {
   const out = document.getElementById("pathResult");
   const start = places.find(x => x.id === selectedId);
-  const goal = places.find(x => x.id === pathTargetSelect.value);
+  const goal = places.find(x => x.id === pathTargetId);
 
   if (!start || !goal) {
-    out.textContent = "Select a place and destination to compute shortest road distance.";
+    activeShortestPath = null;
+    if (!start && !goal) {
+      out.textContent = "Select an origin place and type a destination to compute shortest road distance.";
+    } else if (!start) {
+      out.innerHTML = `Destination: <strong>${esc(goal.name || goal.id)}</strong>. Now select an origin place on the map or top bar.`;
+    } else {
+      out.innerHTML = `Origin: <strong>${esc(start.name || start.id)}</strong>. Type a destination above to compute shortest road path.`;
+    }
+    syncModeButtons();
     return;
   }
 
   const res = shortestRoadPath(start.id, goal.id);
+  activeShortestPath = res;
   if (!res) {
+    showPathOnMap = false;
+    isolatePathOnly = false;
     out.innerHTML = `No connected road path between <strong>${esc(start.name)}</strong> and <strong>${esc(goal.name)}</strong>.`;
+    syncModeButtons();
     return;
   }
 
   const labels = res.path.map(id => places.find(p => p.id === id)?.name || id).join(" → ");
-  out.innerHTML = `<strong>${res.distanceKm.toFixed(2)} km</strong> via road links<br><span style="color:#475569">${esc(labels)}</span>`;
+  const hops = Math.max(0, res.path.length - 1);
+  out.innerHTML = `<strong>${res.distanceKm.toFixed(2)} km</strong> via road links (${hops} ${hops === 1 ? "segment" : "segments"})<br><span style="color:#475569">${esc(labels)}</span>`;
+  syncModeButtons();
+}
+
+function toggleShortestPathMapMode() {
+  const start = places.find(x => x.id === selectedId);
+  const goal = places.find(x => x.id === pathTargetId);
+  if (!start || !goal) {
+    setStatus("Select both an origin place and a destination place first to show the shortest road path on the map.", true);
+    return;
+  }
+  updateShortestPath();
+  if (!activeShortestPath) {
+    setStatus(`No connected road path found between ${start.name} and ${goal.name}.`, true);
+    return;
+  }
+
+  showPathOnMap = !showPathOnMap;
+  if (showPathOnMap) {
+    directLinksOnly = false;
+    selAddedOnly = false;
+    syncModeButtons();
+    if (isolatePathOnly) {
+      fitView();
+    } else {
+      zoomToPlaceIds(activeShortestPath.path);
+    }
+    setStatus(`Showing shortest road path (${activeShortestPath.distanceKm.toFixed(2)} km) on the map.`);
+  } else {
+    isolatePathOnly = false;
+    syncModeButtons();
+    draw();
+    setStatus("Hid shortest road path overlay on the map.");
+  }
+}
+
+function toggleIsolatePathMode() {
+  const start = places.find(x => x.id === selectedId);
+  const goal = places.find(x => x.id === pathTargetId);
+  if (!start || !goal) {
+    setStatus("Select both an origin place and a destination place first.", true);
+    return;
+  }
+  updateShortestPath();
+  if (!activeShortestPath) {
+    setStatus(`No connected road path found between ${start.name} and ${goal.name}.`, true);
+    return;
+  }
+
+  isolatePathOnly = !isolatePathOnly;
+  if (isolatePathOnly) {
+    showPathOnMap = true;
+    directLinksOnly = false;
+    selAddedOnly = false;
+  }
+  syncModeButtons();
+  if (isolatePathOnly) {
+    fitView();
+    setStatus(`Isolated shortest road path (${activeShortestPath.distanceKm.toFixed(2)} km) on the map.`);
+  } else {
+    zoomToPlaceIds(activeShortestPath.path);
+    setStatus("Restored full network around the highlighted shortest path.");
+  }
 }
 
 function selectPlace(id, shouldCenter = false) {
@@ -2641,7 +2913,11 @@ function selectPlace(id, shouldCenter = false) {
     }
   }
   analyze();
-  if (isFocusedPlaceActive()) {
+  if (isIsolatePathActive()) {
+    fitView();
+  } else if (showPathOnMap && activeShortestPath) {
+    zoomToPlaceIds(activeShortestPath.path);
+  } else if (isDirectLinksActive() || isSelAddedActive()) {
     fitView();
   } else if (shouldCenter) {
     centerOnPlace(id);
@@ -2650,6 +2926,10 @@ function selectPlace(id, shouldCenter = false) {
 
 function clearSelection() {
   selectedId = null;
+  pathTargetId = null;
+  activeShortestPath = null;
+  showPathOnMap = false;
+  isolatePathOnly = false;
   selectedMapLink = null;
   directLinksOnly = false;
   addedOnly = false;
@@ -2660,6 +2940,24 @@ function clearSelection() {
 }
 
 function syncModeButtons() {
+  const hasValidPath = Boolean(activeShortestPath && selectedId && pathTargetId);
+  const btnShowPath = document.getElementById("btnShowPathMap");
+  const btnPathTop = document.getElementById("btnPathMapTop");
+  const btnIsolate = document.getElementById("btnIsolatePath");
+
+  if (btnShowPath) {
+    btnShowPath.disabled = !hasValidPath;
+    btnShowPath.textContent = showPathOnMap ? "Hide Path on Map" : "Show Path on Map";
+    btnShowPath.classList.toggle("active-mode", showPathOnMap && hasValidPath);
+  }
+  if (btnPathTop) {
+    btnPathTop.classList.toggle("active-mode", showPathOnMap && hasValidPath);
+  }
+  if (btnIsolate) {
+    btnIsolate.disabled = !hasValidPath;
+    btnIsolate.classList.toggle("active-mode", isIsolatePathActive());
+  }
+
   document.getElementById("btnExisting").classList.toggle("off", !showLinks);
   document.getElementById("btnDirectLinks").classList.toggle("active-mode", isDirectLinksActive());
   document.getElementById("btnAddedOnly").classList.toggle("active-mode", addedOnly && !isFocusedPlaceActive());
@@ -2684,6 +2982,7 @@ function toggleDirectLinksMode() {
     showLinks = true;
     addedOnly = false;
     selAddedOnly = false;
+    isolatePathOnly = false;
   }
   syncModeButtons();
   fitView();
@@ -2700,6 +2999,7 @@ function onDirectLinksCheckboxChange() {
     showLinks = true;
     addedOnly = false;
     selAddedOnly = false;
+    isolatePathOnly = false;
   }
   syncModeButtons();
   fitView();
@@ -2711,6 +3011,7 @@ function toggleAddedOnly() {
     showLinks = true;
     directLinksOnly = false;
     selAddedOnly = false;
+    isolatePathOnly = false;
   }
   syncModeButtons();
   draw();
@@ -2726,6 +3027,7 @@ function toggleSelAddedMode() {
     showLinks = true;
     directLinksOnly = false;
     addedOnly = false;
+    isolatePathOnly = false;
   }
   syncModeButtons();
   fitView();
@@ -2742,6 +3044,7 @@ function onSelAddedCheckboxChange() {
     showLinks = true;
     directLinksOnly = false;
     addedOnly = false;
+    isolatePathOnly = false;
   }
   syncModeButtons();
   fitView();
