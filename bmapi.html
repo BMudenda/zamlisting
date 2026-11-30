@@ -56,7 +56,7 @@ header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  min-width: 280px;
+  min-width: 300px;
 }
 
 .scope-bar label {
@@ -67,22 +67,18 @@ header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
   letter-spacing: 0.03em;
 }
 
-.scope-select {
-  min-width: 260px;
-  max-width: 360px;
+.scope-input {
+  min-width: 280px;
+  max-width: 380px;
   padding: 8px 11px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(15, 23, 42, 0.72);
   color: #fff;
   font: 600 0.86rem/1.2 inherit;
-  cursor: pointer;
 }
 
-.scope-select option, .scope-select optgroup {
-  background: #0f2942;
-  color: #fff;
-}
+.scope-input::placeholder { color: #94a3b8; font-weight: 400; }
 
 main {
   max-width: 1480px;
@@ -181,7 +177,7 @@ label.check {
   cursor: pointer;
 }
 
-input[type="text"], input[type="number"], select:not(.scope-select) {
+input[type="text"], input[type="number"], select {
   width: 100%;
   padding: 7px 9px;
   border: 1px solid #cbd5e1;
@@ -338,7 +334,7 @@ tbody tr:hover { background: #eff6ff; }
 @media (max-width: 580px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main { padding: 10px; }
-  .scope-select { min-width: 210px; }
+  .scope-input { min-width: 210px; }
 }
 </style>
 </head>
@@ -347,11 +343,22 @@ tbody tr:hover { background: #eff6ff; }
   <div class="header-inner">
     <div>
       <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
-      <p>Focus a place with its added direct links on the map, or click any link directly on the map to remove it.</p>
+      <p>Type a view or place into the autocomplete box to focus a place, inspect linkages, or remove links directly on the map.</p>
     </div>
     <div class="scope-bar">
-      <label for="scopeSelect">View / Place:</label>
-      <select id="scopeSelect" class="scope-select" onchange="onScopeChange(this.value)"></select>
+      <label for="scopeInput">View / Place:</label>
+      <input
+        id="scopeInput"
+        class="scope-input"
+        type="text"
+        list="scopeDatalist"
+        placeholder="Type a view or place name..."
+        autocomplete="off"
+        oninput="onScopeInput(this.value)"
+        onchange="onScopeCommit(this.value)"
+        onkeydown="if(event.key==='Enter'){onScopeCommit(this.value);}"
+      >
+      <datalist id="scopeDatalist"></datalist>
     </div>
   </div>
 </header>
@@ -431,7 +438,7 @@ tbody tr:hover { background: #eff6ff; }
         </label>
 
         <h3>Selected place &amp; direct links</h3>
-        <div id="details" class="box">Choose a place from the top dropdown or click any node to inspect.</div>
+        <div id="details" class="box">Type or pick a place in the autocomplete box or click any node to inspect.</div>
 
         <h3>Added connections (<span id="addedCountLabel">0</span>)</h3>
         <div id="addedLinksBox" class="box">No added connections yet. Splice a nearby place or split a corridor below.</div>
@@ -452,8 +459,17 @@ tbody tr:hover { background: #eff6ff; }
       <div class="panel">
         <h2>Search &amp; Candidate Linkages</h2>
         <div class="controls">
-          <input id="search" type="text" placeholder="Search place name or ID" style="flex:1" onkeydown="if(event.key==='Enter')searchPlace()">
-          <button class="secondary" type="button" onclick="searchPlace()">Find</button>
+          <input
+            id="search"
+            type="text"
+            list="placeSearchDatalist"
+            placeholder="Autocomplete place name or ID..."
+            autocomplete="off"
+            oninput="onSearchAutocomplete(this.value)"
+            onchange="onSearchAutocomplete(this.value)"
+            onkeydown="if(event.key==='Enter')searchPlace()"
+          >
+          <datalist id="placeSearchDatalist"></datalist>
         </div>
 
         <h3>Suggested linkages (<span id="sugListCount">0</span>)</h3>
@@ -722,7 +738,10 @@ const CORRIDOR_LINKS = [
 const canvas = document.getElementById("network");
 const ctx = canvas.getContext("2d");
 const wrap = document.getElementById("canvasWrap");
-const scopeSelect = document.getElementById("scopeSelect");
+const scopeInput = document.getElementById("scopeInput");
+const scopeDatalist = document.getElementById("scopeDatalist");
+const placeSearchInput = document.getElementById("search");
+const placeSearchDatalist = document.getElementById("placeSearchDatalist");
 const thresholdInput = document.getElementById("threshold");
 const selAddedCheck = document.getElementById("selAddedCheck");
 const focusSelectedInput = document.getElementById("focusSelectedOnly");
@@ -751,6 +770,7 @@ let showSug = true;
 let showLabels = true;
 let view = { scale: 1, ox: 0, oy: 0 };
 let drag = null;
+let scopeLookup = new Map();
 
 /* ==========================================================================
    3. GRAPH & GEO MATH
@@ -1200,39 +1220,98 @@ function sizeCanvas() {
 }
 
 /* ==========================================================================
-   5. SCOPE DROPDOWN, SPLICE / REMOVE MUTATIONS & UI RENDERING
+   5. AUTOCOMPLETE, SPLICE / REMOVE MUTATIONS & UI RENDERING
    ========================================================================== */
-function populateScopeDropdown() {
+function formatPlaceAutocompleteLabel(p) {
+  const name = p.name || p.id;
+  const meta = p.type ? `${p.type} · ${p.id}` : p.id;
+  return `${name} (${meta})`;
+}
+
+function populateAutocompleteLists() {
   const ps = validPlaces().slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
-  const networkGroup = `
-    <optgroup label="Network Views (All Places)">
-      <option value="preset:luangwa">Luangwa Hub &amp; Corridors (All)</option>
-      <option value="preset:corridor">Lusaka–Luangwa Trunk (All)</option>
-    </optgroup>
-  `;
-  const placeOptions = ps
-    .map(p => `<option value="place:${esc(p.id)}">${esc(p.name || p.id)} (${esc(p.type || p.id)})</option>`)
-    .join("");
-  const placesGroup = `<optgroup label="Focus Individual Place (${ps.length})">${placeOptions}</optgroup>`;
+  scopeLookup = new Map();
 
-  scopeSelect.innerHTML = networkGroup + placesGroup;
-  syncScopeDropdown();
-}
+  const presets = [
+    { key: "preset:luangwa", label: "View: Luangwa Hub & Corridors (All)" },
+    { key: "preset:corridor", label: "View: Lusaka–Luangwa Trunk (All)" }
+  ];
 
-function syncScopeDropdown() {
-  if (selectedId && places.some(p => p.id === selectedId)) {
-    scopeSelect.value = `place:${selectedId}`;
-  } else {
-    scopeSelect.value = `preset:${activePreset}`;
+  const scopeItems = [];
+  const searchItems = [];
+
+  for (const pr of presets) {
+    scopeItems.push(`<option value="${esc(pr.label)}">`);
+    scopeLookup.set(norm(pr.label), pr.key);
+    scopeLookup.set(norm(pr.key), pr.key);
   }
+
+  for (const p of ps) {
+    const label = formatPlaceAutocompleteLabel(p);
+    const targetKey = `place:${p.id}`;
+    scopeItems.push(`<option value="${esc(label)}">`);
+    scopeLookup.set(norm(label), targetKey);
+    scopeLookup.set(norm(p.name || ""), targetKey);
+    scopeLookup.set(norm(p.id), targetKey);
+
+    searchItems.push(`<option value="${esc(p.name || p.id)}" label="${esc(p.id)}">`);
+    if (p.id !== p.name) {
+      searchItems.push(`<option value="${esc(p.id)}" label="${esc(p.name || p.id)}">`);
+    }
+  }
+
+  scopeDatalist.innerHTML = scopeItems.join("");
+  placeSearchDatalist.innerHTML = searchItems.join("");
+  syncScopeAutocompleteInput();
 }
 
-function onScopeChange(val) {
-  if (!val) return;
-  if (val.startsWith("preset:")) {
-    loadPreset(val.slice("preset:".length), false);
-  } else if (val.startsWith("place:")) {
-    const id = val.slice("place:".length);
+function syncScopeAutocompleteInput(preserveTyping = false) {
+  if (preserveTyping) return;
+  if (selectedId) {
+    const p = places.find(x => x.id === selectedId);
+    if (p) {
+      scopeInput.value = formatPlaceAutocompleteLabel(p);
+      return;
+    }
+  }
+  scopeInput.value = activePreset === "corridor"
+    ? "View: Lusaka–Luangwa Trunk (All)"
+    : "View: Luangwa Hub & Corridors (All)";
+}
+
+function resolveScopeValue(raw) {
+  const q = norm(raw);
+  if (!q) return null;
+  if (scopeLookup.has(q)) return scopeLookup.get(q);
+  const foundPlace = places.find(p => norm(p.id) === q || norm(p.name) === q);
+  if (foundPlace) return `place:${foundPlace.id}`;
+  if (q.includes("LUSAKA") && q.includes("TRUNK")) return "preset:corridor";
+  if (q.includes("LUANGWA") && q.includes("HUB")) return "preset:luangwa";
+  return null;
+}
+
+function onScopeInput(val) {
+  const target = resolveScopeValue(val);
+  if (!target) return;
+  applyScopeTarget(target);
+}
+
+function onScopeCommit(val) {
+  const target = resolveScopeValue(val);
+  if (!target) {
+    if (String(val || "").trim()) {
+      setStatus("No matching view or place in autocomplete list.", true);
+    }
+    return;
+  }
+  applyScopeTarget(target);
+}
+
+function applyScopeTarget(target) {
+  if (target.startsWith("preset:")) {
+    loadPreset(target.slice("preset:".length), false);
+  } else if (target.startsWith("place:")) {
+    const id = target.slice("place:".length);
     selectPlace(id, true);
     const p = places.find(x => x.id === id);
     if (p) setStatus(`Focused on ${p.name || p.id}.`);
@@ -1319,7 +1398,7 @@ function loadPreset(name, selectFirst = false) {
   syncModeButtons();
   syncEditors();
   populateTargetSelect();
-  populateScopeDropdown();
+  populateAutocompleteLists();
   analyze();
   setTimeout(fitView, 30);
   setStatus(`Loaded "${activePreset}" dataset (${places.length} places, ${links.length} links).`);
@@ -1343,7 +1422,7 @@ function loadDataset() {
     if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
     if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
     populateTargetSelect();
-    populateScopeDropdown();
+    populateAutocompleteLists();
     analyze();
     setStatus(`Loaded ${places.length} places and ${links.length} links.`);
   } catch (err) {
@@ -1370,7 +1449,7 @@ function analyze() {
   nearbyCandidates = computed.nearby;
   corridorSpliceOptions = computed.corridorOpts;
 
-  syncScopeDropdown();
+  syncScopeAutocompleteInput();
   syncModeButtons();
   renderStats();
   renderSuggestions();
@@ -1455,7 +1534,7 @@ function renderNearbySplice() {
   const box = document.getElementById("nearbySpliceBox");
   const p = places.find(x => x.id === selectedId);
   if (!p) {
-    box.textContent = "Select a place from the top dropdown to see nearby unlinked places within radius.";
+    box.textContent = "Select a place from the autocomplete box to see nearby unlinked places within radius.";
     return;
   }
   if (!nearbyCandidates.length) {
@@ -1535,7 +1614,7 @@ function renderDetails() {
   const box = document.getElementById("details");
   const p = places.find(x => x.id === selectedId);
   if (!p) {
-    box.textContent = "Choose a place from the top dropdown or click any node to inspect.";
+    box.textContent = "Type or pick a place in the autocomplete box or click any node to inspect.";
     return;
   }
 
@@ -1617,11 +1696,23 @@ function clearSelection() {
   fitView();
 }
 
-function searchPlace() {
-  const q = norm(document.getElementById("search").value);
+function onSearchAutocomplete(rawVal) {
+  const q = norm(rawVal);
   if (!q) return;
-  const found = places.find(p => norm(p.id).includes(q) || norm(p.name).includes(q));
+  const exact = places.find(p => norm(p.id) === q || norm(p.name) === q);
+  if (exact) {
+    selectPlace(exact.id, true);
+    setStatus(`Selected ${exact.name || exact.id}.`);
+  }
+}
+
+function searchPlace() {
+  const q = norm(placeSearchInput.value);
+  if (!q) return;
+  const found = places.find(p => norm(p.id) === q || norm(p.name) === q)
+    || places.find(p => norm(p.id).includes(q) || norm(p.name).includes(q));
   if (found) {
+    placeSearchInput.value = found.name || found.id;
     selectPlace(found.id, true);
     setStatus(`Selected ${found.name || found.id}.`);
   } else {
@@ -1654,7 +1745,7 @@ function toggleAddedOnly() {
 
 function toggleSelAddedMode() {
   if (!selectedId) {
-    setStatus("Select a place first from the top dropdown or map to show only that place and its added direct links.", true);
+    setStatus("Select a place first via autocomplete or map to show only that place and its added direct links.", true);
     return;
   }
   selAddedOnly = !selAddedOnly;
