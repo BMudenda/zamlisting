@@ -232,10 +232,28 @@ label.field {
 label.check {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 0.84rem;
   color: #334155;
   margin-bottom: 8px;
+  cursor: pointer;
+}
+
+label.check.select-place-check {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+label.check.select-place-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  accent-color: var(--blue);
   cursor: pointer;
 }
 
@@ -509,6 +527,10 @@ tbody tr:hover { background: #eff6ff; }
     <aside class="side">
       <div class="panel">
         <h2>Place Inspector &amp; Splice Tool</h2>
+        <label class="check select-place-check">
+          <input id="selectPlaceCheck" type="checkbox" onchange="onSelectPlaceCheckboxChange()">
+          Select place &amp; show direct links on map
+        </label>
         <label class="field">
           <span>Nearby / suggestion radius: <strong><span id="thVal">15</span> km</strong></span>
           <input id="threshold" type="range" min="1" max="150" value="15" oninput="onThresholdChange()">
@@ -626,10 +648,9 @@ tbody tr:hover { background: #eff6ff; }
 
 <script>
 /* ==========================================================================
-   1. DATASETS & PRESETS (DEDUPLICATED BY ID, COMMENTS PRESERVED)
+   1. DATASETS & PRESETS (20 PLACES)
    ========================================================================== */
 const RAW_PLACES_DATA = [
-  // Lusaka & Great East Corridor core hubs
   { id: "LUSAKA", name: "Lusaka", lat: -15.4167, lon: 28.2833, type: "City" },
   { id: "AIRPORT", name: "Kenneth Kaunda International Airport (KKIA)", lat: -15.3302, lon: 28.4526, type: "Airport" },
   { id: "CHONGWE", name: "Chongwe", lat: -15.3275, lon: 28.6813, type: "Town" },
@@ -638,419 +659,18 @@ const RAW_PLACES_DATA = [
   { id: "CHILANGA", name: "Chilanga", lat: -15.5500, lon: 28.2833, type: "Town" },
   { id: "CHIRUNDU", name: "Chirundu", lat: -16.0320, lon: 28.8515, type: "Town" },
   { id: "LUANGWA", name: "Luangwa", lat: -15.6212, lon: 30.4065, type: "Town" },
-
-  // Eastern Province hubs & districts
   { id: "CHIPATA", name: "Chipata", lat: -13.6333, lon: 32.6500, type: "City - Chipata" },
   { id: "PETAUKE", name: "Petauke", lat: -14.2412, lon: 31.3196, type: "Town - Petauke" },
   { id: "NYIMBA", name: "Nyimba", lat: -14.5560, lon: 30.8140, type: "Town - Nyimba" },
   { id: "KATETE", name: "Katete", lat: -14.0667, lon: 32.0500, type: "Town - Katete" },
-  { id: "LUNDAZI", name: "Lundazi", lat: -12.2833, lon: 33.2000, type: "Town - Lundazi" },
-  { id: "CHADIZA", name: "Chadiza", lat: -14.0667, lon: 32.4333, type: "Town - Chadiza" },
-  { id: "SINDA", name: "Sinda", lat: -14.2133, lon: 31.7590, type: "Town - Sinda" },
-  { id: "CHAMA", name: "Chama", lat: -11.2167, lon: 33.1500, type: "Town - Chama" },
-  { id: "CHASEFU", name: "Chasefu", lat: -11.9220, lon: 33.1540, type: "District Centre - Chasefu" },
-  { id: "CHIPANGALI", name: "Chipangali", lat: -13.3190, lon: 32.6800, type: "District Centre - Chipangali" },
-  { id: "KASENENGWA", name: "Kasenengwa", lat: -13.6660, lon: 32.2650, type: "District Centre - Kasenengwa" },
-  { id: "LUMEZI", name: "Lumezi", lat: -12.6960, lon: 32.5390, type: "District Centre - Lumezi" },
-  { id: "LUSANGAZI", name: "Lusangazi", lat: -13.7750, lon: 31.4090, type: "District Centre - Lusangazi" },
-  { id: "MAMBWE", name: "Mambwe", lat: -13.3570, lon: 32.0240, type: "District Centre - Mambwe" },
-  { id: "VUBWI", name: "Vubwi", lat: -13.9940, lon: 32.9060, type: "District Centre - Vubwi" },
-
-  // Central Province hubs & districts
-  { id: "KABWE", name: "Kabwe", lat: -14.4469, lon: 28.4464, type: "City" },
-  { id: "KAPIRI_MPOSHI", name: "Kapiri Mposhi", lat: -13.9779, lon: 28.6848, type: "Town" },
-  { id: "MKUSHI", name: "Mkushi", lat: -13.6333, lon: 29.3900, type: "Town" },
-  { id: "MUMBWA", name: "Mumbwa", lat: -15.0667, lon: 27.1833, type: "Town" },
-  { id: "SERENJE", name: "Serenje", lat: -13.2314, lon: 30.2234, type: "Town" },
-  { id: "CHISAMBA", name: "Chisamba", lat: -14.9798, lon: 28.3761, type: "Town" },
-  { id: "CHIBOMBO", name: "Chibombo", lat: -14.6500, lon: 28.0667, type: "Town" },
-  { id: "CHITAMBO", name: "Chitambo", lat: -12.5430, lon: 30.4000, type: "District Centre" },
-  { id: "LUANO", name: "Luano", lat: -14.4610, lon: 29.5680, type: "District Centre" },
-  { id: "NGABWE", name: "Ngabwe", lat: -14.0950, lon: 27.3780, type: "District Centre" },
-  { id: "SHIBUYUNJI", name: "Shibuyunji", lat: -15.3320, lon: 27.6830, type: "District Centre" },
-
-  // Copperbelt Province hubs & districts
-  { id: "NDOLA", name: "Ndola", lat: -12.9587, lon: 28.6366, type: "City" },
-  { id: "KITWE", name: "Kitwe", lat: -12.8024, lon: 28.2132, type: "City" },
-  { id: "CHINGOLA", name: "Chingola", lat: -12.5290, lon: 27.8838, type: "Town" },
-  { id: "LUANSHYA", name: "Luanshya", lat: -13.1367, lon: 28.4166, type: "Town" },
-  { id: "MUFULIRA", name: "Mufulira", lat: -12.5498, lon: 28.2407, type: "Town" },
-  { id: "KALULUSHI", name: "Kalulushi", lat: -12.8415, lon: 28.0948, type: "Town" },
-  { id: "CHILILABOMBWE", name: "Chililabombwe", lat: -12.3648, lon: 27.8229, type: "Town" },
-  { id: "LUFWANYAMA", name: "Lufwanyama", lat: -12.9510, lon: 27.5720, type: "District Centre" },
-  { id: "MASAITI", name: "Masaiti", lat: -13.3420, lon: 28.6860, type: "District Centre" },
-  { id: "MPONGWE", name: "Mpongwe", lat: -13.5740, lon: 27.6350, type: "Town" },
-
-  // Southern Province hubs & districts
-  { id: "LIVINGSTONE", name: "Livingstone", lat: -17.8419, lon: 25.8543, type: "City" },
-  { id: "CHOMA", name: "Choma", lat: -16.8089, lon: 26.9875, type: "Town" },
-  { id: "MAZABUKA", name: "Mazabuka", lat: -15.8560, lon: 27.7480, type: "Town" },
-  { id: "MONZE", name: "Monze", lat: -16.2803, lon: 27.4733, type: "Town" },
-  { id: "KALOMO", name: "Kalomo", lat: -17.0299, lon: 26.4784, type: "Town" },
-  { id: "KAZUNGULA", name: "Kazungula", lat: -17.7833, lon: 25.2833, type: "Town" },
-  { id: "SIAVONGA", name: "Siavonga", lat: -16.5365, lon: 28.7102, type: "Town" },
-  { id: "PEMBA", name: "Pemba", lat: -16.5207, lon: 27.3631, type: "Town" },
-  { id: "SINAZONGWE", name: "Sinazongwe", lat: -17.2500, lon: 27.4667, type: "Town" },
-  { id: "CHIKANKATA", name: "Chikankata", lat: -16.1500, lon: 27.7500, type: "District Centre" },
-  { id: "GWEMBE", name: "Gwembe", lat: -16.5167, lon: 27.6167, type: "Town" },
-  { id: "ITEZHI_TEZHI", name: "Itezhi-Tezhi", lat: -15.7500, lon: 26.0000, type: "Town" },
-  { id: "NAMWALA", name: "Namwala", lat: -15.7500, lon: 26.4500, type: "Town" },
-  { id: "ZIMBA", name: "Zimba", lat: -17.3500, lon: 26.2000, type: "District Centre" },
-
-  // North-Western Province hubs & districts
-  { id: "SOLWEZI", name: "Solwezi", lat: -12.1688, lon: 26.3894, type: "City" },
-  { id: "MWINILUNGA", name: "Mwinilunga", lat: -11.7500, lon: 24.4333, type: "Town" },
-  { id: "KASEMPA", name: "Kasempa", lat: -13.5333, lon: 25.8500, type: "Town" },
-  { id: "ZAMBEZI", name: "Zambezi", lat: -13.5501, lon: 23.1152, type: "Town" },
-  { id: "KABOMPO", name: "Kabompo", lat: -13.6000, lon: 24.2000, type: "Town" },
-  { id: "CHAVUMA", name: "Chavuma", lat: -13.0500, lon: 22.6833, type: "Town" },
-  { id: "IKELENGE", name: "Ikelenge", lat: -11.2500, lon: 24.3000, type: "District Centre" },
-  { id: "KALUMBILA", name: "Kalumbila", lat: -12.3000, lon: 25.2000, type: "District Centre" },
-  { id: "MANYINGA", name: "Manyinga", lat: -13.1000, lon: 24.2500, type: "District Centre" },
-  { id: "MUFUMBWE", name: "Mufumbwe", lat: -13.6800, lon: 24.8000, type: "Town" },
-  { id: "MUSHINDAMO", name: "Mushindamo", lat: -12.0000, lon: 26.0000, type: "District Centre" },
-
-  // Western Province hubs & districts
-  { id: "MONGU", name: "Mongu", lat: -15.2484, lon: 23.1274, type: "City" },
-  { id: "KAOMA", name: "Kaoma", lat: -14.8000, lon: 24.8000, type: "Town" },
-  { id: "KALABO", name: "Kalabo", lat: -14.9833, lon: 22.6833, type: "Town" },
-  { id: "SENANGA", name: "Senanga", lat: -16.1041, lon: 23.3018, type: "Town" },
-  { id: "SESHEKE", name: "Sesheke", lat: -17.4809, lon: 24.2945, type: "Town" },
-  { id: "LUKULU", name: "Lukulu", lat: -14.3667, lon: 23.2500, type: "Town" },
-  { id: "SHANGOMBO", name: "Shangombo", lat: -16.3217, lon: 22.0998, type: "Town" },
-  { id: "LIMULUNGA", name: "Limulunga", lat: -15.1000, lon: 23.1500, type: "District Centre" },
-  { id: "LUAMPA", name: "Luampa", lat: -14.5000, lon: 24.0000, type: "District Centre" },
-  { id: "MITETE", name: "Mitete", lat: -13.9500, lon: 22.5000, type: "District Centre" },
-  { id: "MULOBEZI", name: "Mulobezi", lat: -16.9500, lon: 25.0000, type: "Town" },
-  { id: "MWANDI", name: "Mwandi", lat: -17.3500, lon: 24.4000, type: "District Centre" },
-  { id: "NALOLO", name: "Nalolo", lat: -15.7500, lon: 23.1500, type: "District Centre" },
-  { id: "NKEYEMA", name: "Nkeyema", lat: -14.5000, lon: 24.8000, type: "District Centre" },
-  { id: "SIKONGO", name: "Sikongo", lat: -15.5000, lon: 22.7000, type: "District Centre" },
-  { id: "SIOMA", name: "Sioma", lat: -16.5000, lon: 23.5000, type: "District Centre" },
-
-  // Northern Province hubs & districts
-  { id: "KASAMA", name: "Kasama", lat: -10.2129, lon: 31.1808, type: "City" },
-  { id: "MBALA", name: "Mbala", lat: -8.8400, lon: 31.3667, type: "Town" },
-  { id: "MPULUNGU", name: "Mpulungu", lat: -8.7667, lon: 31.1167, type: "Town" },
-  { id: "MPOROKOSO", name: "Mporokoso", lat: -9.3833, lon: 30.1333, type: "Town" },
-  { id: "LUWINGU", name: "Luwingu", lat: -10.2667, lon: 29.9167, type: "Town" },
-  { id: "MUNGWI", name: "Mungwi", lat: -10.1833, lon: 31.3667, type: "Town" },
-  { id: "CHILUBI", name: "Chilubi", lat: -11.0000, lon: 29.9000, type: "District Centre" },
-  { id: "KAPUTA", name: "Kaputa", lat: -8.4700, lon: 29.6600, type: "Town" },
-  { id: "LUNTE", name: "Lunte", lat: -9.7000, lon: 30.2000, type: "District Centre" },
-  { id: "LUPOSOSHI", name: "Lupososhi", lat: -10.0500, lon: 29.7000, type: "District Centre" },
-  { id: "NSAMA", name: "Nsama", lat: -8.8000, lon: 30.0000, type: "District Centre" },
-  { id: "SENGA_HILL", name: "Senga Hill", lat: -9.1500, lon: 31.3000, type: "Town" },
-
-  // Muchinga Province hubs & districts
-  { id: "MPIKA", name: "Mpika", lat: -11.8343, lon: 31.4529, type: "Town" },
-  { id: "CHINSALI", name: "Chinsali", lat: -10.5500, lon: 32.0661, type: "Town" },
-  { id: "ISOKA", name: "Isoka", lat: -10.1535, lon: 32.6369, type: "Town" },
-  { id: "NAKONDE", name: "Nakonde", lat: -9.3420, lon: 32.7440, type: "Town" },
-  { id: "MAFINGA", name: "Mafinga", lat: -9.9500, lon: 33.3000, type: "District Centre" },
-  { id: "KANCHIBIYA", name: "Kanchibiya", lat: -11.1500, lon: 31.0000, type: "District Centre" },
-  { id: "LAVUSHIMANDA", name: "Lavushimanda", lat: -12.0000, lon: 31.0000, type: "District Centre" },
-  { id: "SHIWANGANDU", name: "Shiwang'andu", lat: -11.1000, lon: 31.7500, type: "District Centre" },
-
-  // Luapula Province hubs & districts
-  { id: "MANSA", name: "Mansa", lat: -11.1998, lon: 28.8943, type: "City" },
-  { id: "SAMFYA", name: "Samfya", lat: -11.3500, lon: 29.5500, type: "Town" },
-  { id: "KAWAMBWA", name: "Kawambwa", lat: -9.8000, lon: 29.0833, type: "Town" },
-  { id: "NCHELENGE", name: "Nchelenge", lat: -9.3500, lon: 28.7333, type: "Town" },
-  { id: "MWENSE", name: "Mwense", lat: -10.3833, lon: 28.7000, type: "Town" },
-  { id: "CHEMBE", name: "Chembe", lat: -11.2000, lon: 28.7200, type: "District Centre" },
-  { id: "CHIENGI", name: "Chiengi", lat: -9.3000, lon: 29.0000, type: "District Centre" },
-  { id: "CHIFUNABULI", name: "Chifunabuli", lat: -11.0000, lon: 29.6000, type: "District Centre" },
-  { id: "CHIPILI", name: "Chipili", lat: -11.3500, lon: 28.6500, type: "District Centre" },
-  { id: "LUNGA", name: "Lunga", lat: -11.2500, lon: 29.9500, type: "District Centre" },
-  { id: "MILENGE", name: "Milenge", lat: -11.5000, lon: 28.8500, type: "District Centre" },
-  { id: "MWANSABOMBWE", name: "Mwansabombwe", lat: -9.3500, lon: 28.7500, type: "Town" },
-
-  // Luangwa District transport hubs, markets & bridges
   { id: "LUANGWA_BUS", name: "Luangwa Bus Station", lat: -15.6213, lon: 30.4064, type: "Transport Hub Luangwa" },
   { id: "LUANGWA_HARBOUR", name: "Luangwa Harbour", lat: -15.6212, lon: 30.4166, type: "Transport Hub Luangwa" },
   { id: "LUANGWA_BRIDGE", name: "Luangwa Bridge", lat: -14.9758, lon: 30.2123, type: "Bridge Luangwa" },
   { id: "LUANGWA_BRIDGE_MARKET", name: "Luangwa Bridge Market", lat: -15.5830, lon: 30.1320, type: "Market Luangwa" },
   { id: "LUANGWA_MARKET", name: "Luangwa Market", lat: -15.6165, lon: 30.4175, type: "Market Luangwa" },
-  { id: "SOWETO_JUNCTION", name: "Soweto Junction", lat: -15.6220, lon: 30.4080, type: "Transport Hub Luangwa" },
-  { id: "AIRSTRIP", name: "Airstrip", lat: -15.6200, lon: 30.4000, type: "Transport Hub Luangwa" },
-
-  // Luangwa District government, police & civic offices
-  { id: "DISTRICT_COMMISSIONER_OFFICE", name: "District Commissioner (DC) Office", lat: -15.6224, lon: 30.4134, type: "Government Office Luangwa" },
-  { id: "LUANGWA_TOWN_COUNCIL", name: "Luangwa Town Council", lat: -15.6268, lon: 30.3957, type: "Government Office Luangwa" },
-  { id: "LUANGWA_IMMIGRATION_BORDER_POST", name: "Luangwa Immigration Border Post", lat: -15.6239, lon: 30.4132, type: "Government Office Luangwa" },
-  { id: "LUANGWA_POLICE_STATION", name: "Luangwa Police Station", lat: -15.6178, lon: 30.4130, type: "Police Station Luangwa" },
-  { id: "LUANGWA_HIGH_SCHOOL_POLICE_POST", name: "Luangwa High School Police Post", lat: -15.2718, lon: 30.2670, type: "Police Station Luangwa" },
-  { id: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", name: "District Education Board Secretary (DEBS)", lat: -15.6236, lon: 30.4110, type: "Government Office Luangwa" },
-  { id: "NATIONAL_REGISTRATION_OFFICE", name: "National Registration Office", lat: -15.6274, lon: 30.3968, type: "Government Office Luangwa" },
-  { id: "ZRA_LUANGWA_CUSTOMS", name: "Zambia Revenue Authority(ZRA) – Luangwa Customs Services", lat: -15.6234, lon: 30.4134, type: "Government Office Luangwa" },
-  { id: "LUANGWA_POST_OFFICE", name: "Luangwa Post Office", lat: -15.6218, lon: 30.4136, type: "Post Office Luangwa" },
-  { id: "FEIRA_NATIONAL_ASSEMBLY", name: "National Assembly Office Feira", lat: -15.6255, lon: 30.3945, type: "MPs Office Luangwa" },
-
-  // Luangwa District health facilities
   { id: "LUANGWA_DISTRICT_HOSPITAL", name: "Luangwa District Hospital", lat: -15.5948, lon: 30.3821, type: "Hospital Luangwa" },
-  { id: "LUANGWA_BOMA_CLINIC", name: "Luangwa Boma Clinic", lat: -15.6240, lon: 30.4080, type: "Clinic Luangwa" },
   { id: "KATONDWE_MISSION_HOSPITAL", name: "Katondwe Mission Hospital", lat: -15.2464, lon: 30.2475, type: "Hospital Luangwa" },
-  { id: "CHITOPE_RURAL_HEALTH_CENTRE", name: "Chitope Rural Health Centre", lat: -15.1814, lon: 30.2294, type: "Clinic Luangwa" },
-
-  // Luangwa District schools & training centres
-  { id: "LUANGWA_PRIMARY_SCHOOL", name: "Luangwa Primary School", lat: -15.6228, lon: 30.4092, type: "School Luangwa" },
-  { id: "LUANGWA_BASIC_SCHOOL", name: "Luangwa Basic School", lat: -15.6229, lon: 30.4091, type: "School Luangwa" },
-  { id: "LUANGWA_SECONDARY_SCHOOL", name: "Luangwa Secondary School", lat: -15.2756, lon: 30.2732, type: "School Luangwa" },
-  { id: "FEIRA_DAY_SECONDARY_SCHOOL", name: "Feira Day Secondary School", lat: -15.6225, lon: 30.3850, type: "School Luangwa" },
-  { id: "CHILOMBWE_COMMUNITY_SCHOOL", name: "Chilombwe Community School", lat: -15.6451, lon: 30.3319, type: "School Luangwa" },
-  { id: "KAKARO_PRIMARY_SCHOOL", name: "Kakaro Primary School", lat: -15.5602, lon: 30.3610, type: "School Luangwa" },
-  { id: "CHIRIWE_PRIMARY_SCHOOL", name: "Chiriwe Primary School", lat: -15.3133, lon: 30.2675, type: "School Luangwa" },
-  { id: "MWALILA_PRIMARY_SCHOOL", name: "Mwalila Primary School", lat: -15.1198, lon: 30.2051, type: "School Luangwa" },
-  { id: "KATONDWE_PRIMARY_SCHOOL", name: "Katondwe Primary School", lat: -15.2506, lon: 30.2503, type: "School Luangwa" },
-  { id: "KATONDWE_GIRLS_SECONDARY_SCHOOL", name: "Katondwe Girls Secondary School", lat: -15.2514, lon: 30.2481, type: "School Luangwa" },
-  { id: "MWAVI_SECONDARY_SCHOOL", name: "Mwavi Secondary School", lat: -15.1891, lon: 30.2161, type: "School Luangwa" },
-  { id: "KAUNGA_SECONDARY_SCHOOL", name: "Kaunga Secondary School", lat: -15.0836, lon: 30.1901, type: "School Luangwa" },
-  { id: "DZALO_SKILLS_TRAINING", name: "Dzalo Skills Training Centre Kambolozo", lat: -15.6230, lon: 30.3980, type: "School Luangwa" },
-
-  // Luangwa District lodges, hotels & resorts
-  { id: "KANTULENI_EXECUTIVE_LODGE", name: "Kantuleni Executive Lodge", lat: -15.6210, lon: 30.4130, type: "Lodge Luangwa" },
-  { id: "MAKICHILO_LODGE", name: "Makichilo Lodge", lat: -15.6267, lon: 30.4039, type: "Lodge Luangwa" },
-  { id: "GERASMOS_SAFARI_LODGE", name: "Gerasmos Safari Lodge", lat: -15.6293, lon: 30.4034, type: "Lodge Luangwa" },
-  { id: "YANGOMA_LODGE", name: "Yangoma Lodge", lat: -15.6190, lon: 30.4150, type: "Lodge Luangwa" },
-  { id: "NYABOTA_LODGE", name: "Nyabota Lodge", lat: -15.6218, lon: 30.4097, type: "Lodge Luangwa" },
-  { id: "JUSTIFELI_LODGE", name: "Justifeli Lodge", lat: -15.6253, lon: 30.3979, type: "Lodge Luangwa" },
-  { id: "LUANGWA_COUNCIL_LODGE", name: "Luangwa Council Lodge", lat: -15.6211, lon: 30.4138, type: "Lodge Luangwa" },
-  { id: "KATONDWE_CHAZ_HOTEL", name: "Katondwe Chaz Hotel", lat: -15.2509, lon: 30.2469, type: "Hotel Luangwa" },
-  { id: "BIG_2_ZAMBEZI_WATERFRONT", name: "Big 2 Zambezi Water Front Resort & Safari", lat: -15.6100, lon: 30.3800, type: "Resort Luangwa" },
-
-  // Luangwa District banking & utilities
-  { id: "ZICB_LUANGWA", name: "ZICB Luangwa Branch", lat: -15.6217, lon: 30.4141, type: "Bank Luangwa" },
-  { id: "ZESCO_LUANGWA", name: "Zambia Electricity Supply Corporation (ZESCO)", lat: -15.6152, lon: 30.3940, type: "Utility Luangwa" },
-
-  // Luangwa District retail, fuel, leisure & landmarks
-  { id: "YELLOW_SHOP", name: "Yellow Shop", lat: -15.6211, lon: 30.4043, type: "Shop Luangwa" },
-  { id: "BOMA_FILLING_STATION", name: "Boma Filling Station", lat: -15.6207, lon: 30.4111, type: "Fuel Station Luangwa" },
-  { id: "JB_THREE_BOARDERS_MALL", name: "JB Three Boarders Mall", lat: -15.6160, lon: 30.4170, type: "Mall Luangwa" },
-  { id: "JB_THREE_BOARDERS_CLUB", name: "JB Three Boarders Club", lat: -15.6207, lon: 30.4028, type: "Entertainment Luangwa" },
-  { id: "CAR_WASH_PUB", name: "Car Wash Pub", lat: -15.6200, lon: 30.4080, type: "Entertainment Luangwa" },
-  { id: "RIVER_SPOT", name: "River Spot Club", lat: -15.6211, lon: 30.4078, type: "Entertainment Luangwa" },
-  { id: "HILL_VIEW_PUB", name: "Hill View Pub", lat: -15.6214, lon: 30.3923, type: "Entertainment Luangwa" },
-  { id: "FEIRA_GARDENS", name: "Feira Gardens", lat: -15.6207, lon: 30.4120, type: "Landmark Luangwa" },
-
-  // Luangwa District churches & parishes
-  { id: "UCZ_FEIRA", name: "UCZ Feira", lat: -15.6251, lon: 30.4019, type: "Church Luangwa" },
-  { id: "PENTECOSTAL_ASSEMBLY", name: "Pentecostal Assembly of God Joshua Assembly", lat: -15.6258, lon: 30.4020, type: "Church Luangwa" },
-  { id: "LUANGWA_MAIN_SDA", name: "Luangwa Main SDA Church", lat: -15.6194, lon: 30.3979, type: "Church Luangwa" },
-  { id: "SDA_KATONDWE", name: "SDA Katondwe", lat: -15.2659, lon: 30.2602, type: "Church Luangwa" },
-  { id: "FEIRA_KINGDOM_HALL", name: "Feira Kingdom Hall", lat: -15.6269, lon: 30.4026, type: "Church Luangwa" },
-  { id: "ANGLICAN_CHURCH", name: "Anglican Church", lat: -15.6260, lon: 30.4025, type: "Church Luangwa" },
-  { id: "PASSOVER_LIVING_LAMB", name: "Passover Living Lamb Ministry", lat: -15.2795, lon: 30.2773, type: "Church Luangwa" },
-  { id: "KATONDWE_CHAPEL", name: "Katondwe Chapel", lat: -15.2517, lon: 30.2496, type: "Church Luangwa" },
-
-  // Luangwa Catholic missions & parishes
-  { id: "LUANGWA_KATONDWE_MISSION", name: "Katondwe Catholic Mission", lat: -15.2582, lon: 30.25016, type: "Church - Luangwa" },
-  { id: "LUANGWA_TOWN_CATHOLIC", name: "Luangwa Catholic Parish (Feira)", lat: -15.6167, lon: 30.4167, type: "Church - Luangwa" },
-  { id: "LUANGWA_CHISOBE_CATHOLIC", name: "Chisobe Catholic Outstation", lat: -15.6150, lon: 30.4150, type: "Church - Luangwa" },
-
-  // Luangwa District communities, settlements & heritage points
-  { id: "CHITOPE", name: "Chitope", lat: -15.1902, lon: 30.2055, type: "Community Luangwa" },
-  { id: "MWANAMWALI", name: "Mwanamwali", lat: -15.3500, lon: 29.4500, type: "Community" },
-  { id: "KAPOCHE", name: "Kapoche", lat: -15.4161, lon: 30.3717, type: "Community Luangwa" },
-  { id: "CHIDADA_COMMUNITY", name: "Chidada Community", lat: -15.6294, lon: 30.3988, type: "Community Luangwa" },
-  { id: "CHIDADA_GROUND", name: "Chidada Ground", lat: -15.6294, lon: 30.3988, type: "Landmark Luangwa" },
-  { id: "KAMBOLOZO_COMMUNITY", name: "Kambolozo Community", lat: -15.6237, lon: 30.4047, type: "Community Luangwa" },
-  { id: "KAMOBA_COMMUNITY", name: "Kamoba Community", lat: -15.6023, lon: 30.4022, type: "Community Luangwa" },
-  { id: "MANDOMBE_COMMUNITY", name: "Mandombe Community", lat: -15.5901, lon: 30.3906, type: "Community Luangwa" },
-  { id: "SOWETO_COMMUNITY", name: "Soweto Community", lat: -15.6178, lon: 30.3878, type: "Community Luangwa" },
-  { id: "INDECO_COMMUNITY", name: "Indeco Community", lat: -15.6211, lon: 30.4024, type: "Community Luangwa" },
-  { id: "FEIRA_DAY_COMMUNITY", name: "Feira Day Community", lat: -15.6240, lon: 30.3827, type: "Community Luangwa" },
-  { id: "KABILA", name: "Kabila", lat: -15.6290, lon: 30.4044, type: "Community Luangwa" },
-  { id: "KASINSA", name: "Kasinsa", lat: -15.1176, lon: 30.2113, type: "Community Luangwa" },
-  { id: "LUDAKA", name: "Ludaka", lat: -15.6354, lon: 30.3966, type: "Community Luangwa" },
-  { id: "BM_RESIDENCE", name: "BM Residence", lat: -15.6224, lon: 30.3886, type: "Landmark Luangwa" },
-  { id: "INDECO_BUILDING", name: "Indeco Building", lat: -15.6220, lon: 30.4016, type: "Landmark Luangwa" },
-  { id: "KAKARO_LIBERATION_HERITAGE_SITE", name: "Kakaro Liberation Heritage Site", lat: -15.5538, lon: 30.3539, type: "Heritage Site Luangwa" },
-  { id: "KATONDWE_DAM", name: "Katondwe Dam", lat: -15.2440, lon: 30.2526, type: "Landmark Luangwa" },
-  { id: "KAVALAMANJA", name: "Kavalamanja", lat: -15.6167, lon: 30.2667, type: "Community Luangwa" },
-  { id: "ZAM_LISTING_RIDES", name: "ZamListing Rides", lat: -15.6245, lon: 30.3886, type: "Transport Service Luangwa" },
-
-  // Rufunsa District settlements, health & civic points
-  { id: "RUFUNSA_COUNCIL", name: "Rufunsa Town Council", lat: -15.07000, lon: 29.63222, type: "Government - Rufunsa" },
-  { id: "RUFUNSA_RADIO", name: "Rufunsa Radio Station", lat: -15.07000, lon: 29.63222, type: "Radio Station - Rufunsa" },
-  { id: "KALUBANGWE", name: "Kalubangwe", lat: -15.10000, lon: 29.63000, type: "Settlement - Rufunsa" },
-  { id: "TULALUMBU", name: "Tulalumbu", lat: -15.09000, lon: 29.64000, type: "Settlement - Rufunsa" },
-  { id: "CHINTIMBWI", name: "Chintimbwi", lat: -15.19000, lon: 29.85600, type: "Settlement - Rufunsa" },
-  { id: "KABUYU", name: "Kabuyu", lat: -15.11600, lon: 28.96800, type: "Settlement - Rufunsa" },
-  { id: "BUNDABUNDA", name: "Bunda Bunda", lat: -15.29100, lon: 29.01600, type: "Settlement - Rufunsa" },
-  { id: "NYAMANONGO", name: "Nyamanongo", lat: -15.51100, lon: 29.23100, type: "Settlement - Rufunsa" },
-  { id: "MWACHILELE", name: "Mwachilele", lat: -15.42900, lon: 28.93900, type: "Settlement - Rufunsa" },
-  { id: "CHAMULIMBA", name: "Chamulimba", lat: -15.34100, lon: 28.85900, type: "Settlement - Rufunsa" },
-  { id: "NYANGWENA", name: "Nyangwena", lat: -15.21300, lon: 28.89200, type: "Settlement - Rufunsa" },
-  { id: "KANKUMBA", name: "Kankumba", lat: -15.18200, lon: 29.15000, type: "Settlement - Rufunsa" },
-  { id: "MULAMBA", name: "Mulamba", lat: -15.21200, lon: 29.38100, type: "Settlement - Rufunsa" },
-  { id: "SHIKABETA", name: "Shikabeta", lat: -14.86600, lon: 29.75800, type: "Settlement - Rufunsa" },
-  { id: "MANKHANDA", name: "Mankhanda", lat: -15.00800, lon: 29.98400, type: "Settlement - Rufunsa" },
-  { id: "CHITEMALESA", name: "Chitemalesa", lat: -15.271533, lon: 28.903943, type: "Settlement - Rufunsa" },
-  { id: "MPANSHYA", name: "Mpanshya", lat: -15.639300, lon: 29.433400, type: "Settlement - Rufunsa" },
-  { id: "RUFUNSA_MISSION", name: "Mpanshya Mission Hospital", lat: -15.639259, lon: 29.433403, type: "Hospital - Rufunsa" },
-  { id: "CHINYUNYU", name: "Chinyunyu", lat: -15.158160, lon: 28.598850, type: "Settlement - Rufunsa" },
-  { id: "LUKWIPA", name: "Lukwipa", lat: -15.021740, lon: 29.538930, type: "Settlement - Rufunsa" },
-  { id: "LUANGWA_BRIDGE_HP", name: "Luangwa Bridge Health Post", lat: -15.582539, lon: 30.132916, type: "Health Facility - Rufunsa" },
-  { id: "CHANDALALA", name: "Chandalala", lat: -15.20000, lon: 29.21000, type: "Settlement - Rufunsa" },
-  { id: "CHAPAKATA", name: "Chapakata", lat: -15.47000, lon: 28.91000, type: "Settlement - Rufunsa" },
-  { id: "CHINTILI", name: "Chintili", lat: -15.20500, lon: 29.45000, type: "Settlement - Rufunsa" },
-  { id: "CHIODA", name: "Chiota", lat: -15.22000, lon: 28.85000, type: "Settlement - Rufunsa" },
-  { id: "CHIPEKETI", name: "Chipeketi", lat: -15.24000, lon: 29.92000, type: "Settlement - Rufunsa" },
-  { id: "KASHIMPA", name: "Kashimpa", lat: -15.26000, lon: 29.04000, type: "Settlement - Rufunsa" },
-  { id: "LUBALASHI", name: "Lubalashi", lat: -14.82000, lon: 29.80000, type: "Settlement - Rufunsa" },
-  { id: "SHIMUNGUWO", name: "Shimunguwo", lat: -15.04000, lon: 30.06000, type: "Settlement - Rufunsa" },
-
-  // Rufunsa District police, schools, markets & churches
-  { id: "RUFUNSA_POLICE", name: "Rufunsa Police Station", lat: -15.0705, lon: 29.6318, type: "Police - Rufunsa" },
-  { id: "CHINYUNYU_POLICE", name: "Chinyunyu Police Post", lat: -15.1585, lon: 28.5992, type: "Police - Rufunsa" },
-  { id: "LUANGWA_BRIDGE_POLICE", name: "Luangwa Bridge Police Post", lat: -15.5820, lon: 30.1325, type: "Police - Rufunsa" },
-  { id: "MWACHILELE_POLICE", name: "Mwachilele Police Post", lat: -15.4295, lon: 28.9395, type: "Police - Rufunsa" },
-  { id: "RUFUNSA_SEC_SCHOOL", name: "Rufunsa Girls Technical Secondary School", lat: -15.0791319, lon: 29.6354282, type: "School - Rufunsa" },
-  { id: "RUFUNSA_PRIMARY", name: "Rufunsa Primary School", lat: -15.0710, lon: 29.6335, type: "School - Rufunsa" },
-  { id: "MPANSHYA_SEC_SCHOOL", name: "Mpanshya Secondary School", lat: -15.6380, lon: 29.4345, type: "School - Rufunsa" },
-  { id: "MPANSHYA_NURSING_SCHOOL", name: "St. Luke's College of Nursing (Mpanshya)", lat: -15.6390, lon: 29.4338, type: "College - Rufunsa" },
-  { id: "BUNDABUNDA_SEC_SCHOOL", name: "Bunda Bunda Secondary School", lat: -15.2915, lon: 29.0165, type: "School - Rufunsa" },
-  { id: "CHINYUNYU_SEC_SCHOOL", name: "Chinyunyu Secondary School", lat: -15.1590, lon: 28.5995, type: "School - Rufunsa" },
-  { id: "MWACHILELE_PRIMARY", name: "Mwachilele Primary School", lat: -15.4285, lon: 28.9385, type: "School - Rufunsa" },
-  { id: "CHIPAKATA_ACADEMY", name: "Chipakata Children's Academy", lat: -15.4690, lon: 28.9110, type: "School - Rufunsa" },
-  { id: "KASHIMPA_PRIMARY", name: "Kashimpa Primary School", lat: -15.2605, lon: 29.0405, type: "School - Rufunsa" },
-  { id: "RUFUNSA_MAIN_MARKET", name: "Rufunsa Main Market", lat: -15.0702, lon: 29.6328, type: "Market - Rufunsa" },
-  { id: "CHINYUNYU_MARKET", name: "Chinyunyu Roadside Market", lat: -15.1580, lon: 28.5985, type: "Market - Rufunsa" },
-  { id: "MPANSHYA_MARKET", name: "Mpanshya Market", lat: -15.6398, lon: 29.4330, type: "Market - Rufunsa" },
-  { id: "RUFUNSA_CATHOLIC", name: "Rufunsa Catholic Parish", lat: -15.0695, lon: 29.6315, type: "Church - Rufunsa" },
-  { id: "MPANSHYA_CATHOLIC_MISSION", name: "St. Luke's Catholic Mission (Mpanshya)", lat: -15.6391, lon: 29.4332, type: "Church - Rufunsa" },
-  { id: "RUFUNSA_UCZ", name: "UCZ Rufunsa Congregation", lat: -15.0712, lon: 29.6320, type: "Church - Rufunsa" },
-  { id: "RUFUNSA_SDA", name: "Rufunsa Central SDA Church", lat: -15.0690, lon: 29.6330, type: "Church - Rufunsa" },
-
-  // Rufunsa administrative, power & tourism sites
-  { id: "RUFUNSA_COMBINED_SCHOOL", name: "Rufunsa Combined School", lat: -15.0821200, lon: 29.6405183, type: "School - Rufunsa" },
-  { id: "FELMA_TRUST_SCHOOL", name: "Felma Trust Boarding School", lat: -15.0734111, lon: 29.7684316, type: "School - Rufunsa" },
-  { id: "RUFUNSA_ADMIN_OFFICE", name: "Rufunsa District Administrative Office", lat: -15.0820481, lon: 29.6519774, type: "Government - Rufunsa" },
-  { id: "RUFUNSA_RHC", name: "Rufunsa Rural Health Centre", lat: -15.0816842, lon: 29.6362840, type: "Health Facility - Rufunsa" },
-  { id: "MPASHYA_ZESCO_COMPOUND", name: "Mpashya ZESCO Compound", lat: -15.0835707, lon: 29.6409197, type: "Utility Facility - Rufunsa" },
-  { id: "ZESCO_MPANSHYA_SUBSTATION", name: "ZESCO Mpanshya Substation", lat: -15.0907135, lon: 29.6635441, type: "Utility Infrastructure - Rufunsa" },
-  { id: "MANENEKELA", name: "Manenekela", lat: -15.0686669, lon: 29.7539769, type: "Settlement - Rufunsa" },
-  { id: "GOLDEN_SPRINGS", name: "Golden Springs", lat: -15.0522830, lon: 29.8492732, type: "Destination - Rufunsa" },
-  { id: "MPWASHA_KASISI_FALLS", name: "Mpwasha/Kasisi Falls", lat: -15.0504410, lon: 29.8479310, type: "Tourist Attraction - Rufunsa" },
-
-  // Rufunsa rural corridor facilities & chiefdoms
-  { id: "ST_LUKES_MISSION_HOSPITAL", name: "St Luke's Mission Hospital", lat: -15.1080181, lon: 29.7249314, type: "Hospital - Rufunsa" },
-  { id: "CHIMUSANYA_INVESTMENTS", name: "Chimusanya Investments Limited - Chimusanya Branch", lat: -15.0833994, lon: 29.5755695, type: "Business - Rufunsa" },
-  { id: "MULAMBA_PRIMARY_SCHOOL", name: "Mulamba Primary School", lat: -15.1334296, lon: 29.4422657, type: "School - Rufunsa" },
-  { id: "KATOPE_PRIMARY_SCHOOL", name: "Katope Primary School", lat: -15.1876733, lon: 29.2492747, type: "School - Rufunsa" },
-  { id: "PASTORS_HOPE_MINISTRIES", name: "Pastor's Hope Ministries Institute Rufunsa", lat: -15.1548728, lon: 29.3500021, type: "Religious Institution - Rufunsa" },
-  { id: "MASJID_ZAKARIYA", name: "Masjid Zakariya Chinyunu", lat: -15.2597789, lon: 29.0819123, type: "Mosque - Rufunsa" },
-  { id: "RUFUNSA_AQUACULTURE_PARK", name: "Rufunsa Aquaculture Park", lat: -15.1654000, lon: 29.3272000, type: "Aquaculture Facility - Rufunsa" },
-  { id: "KANYONGOLOKA", name: "Kanyongoloka", lat: -15.2050190, lon: 29.2221597, type: "Settlement - Rufunsa" },
-  { id: "KANYONGOLOKA_FRESH_AIR", name: "Kanyongoloka 2 Fresh Air Station", lat: -15.1886929, lon: 29.3000372, type: "Facility - Rufunsa" },
-  { id: "MUKONKHA_PRIMARY", name: "Mukonkha Primary School", lat: -15.2098461, lon: 29.2216410, type: "School - Rufunsa" },
-  { id: "ST_FRANCIS_CATHOLIC", name: "Saint Francis Catholic Church", lat: -15.2423401, lon: 29.2609383, type: "Church - Rufunsa" },
-  { id: "GILGAL_NJANJI_SDA", name: "Gilgal Njanji Seventh Day Adventist Church Campsite", lat: -15.2486139, lon: 29.1994265, type: "Church and Campsite - Rufunsa" },
-  { id: "AFRICAN_VISION_HOPE_SCHOOL", name: "African Vision of Hope Christian School Rufunsa", lat: -15.2628180, lon: 29.0977830, type: "School - Rufunsa" },
-  { id: "CHIEF_BUNDA_BUNDA_PALACE", name: "Chief Bunda-Bunda Palace", lat: -15.2913118, lon: 29.0060131, type: "Traditional Authority - Rufunsa" },
-  { id: "CHINYUNYU_HOT_SPRING", name: "Chinyunyu Hot Spring (NHCC)", lat: -15.2614602, lon: 29.0235119, type: "Tourist Attraction - Rufunsa" },
-  { id: "NDUBULULA_PRIMARY", name: "Ndubulula Primary School", lat: -15.3462604, lon: 29.0685636, type: "School - Rufunsa" },
-
-  // Chongwe District settlements & civic facilities
-  { id: "CHAINDA", name: "Chainda", lat: -15.339, lon: 28.577, type: "Settlement - Chongwe" },
-  { id: "CHONGWE_HOSPITAL", name: "Chongwe District Hospital", lat: -15.325105, lon: 28.679815, type: "Hospital - Chongwe" },
-  { id: "CHONGWE_CLINIC", name: "Chongwe Clinic", lat: -15.3263, lon: 28.68373, type: "Clinic - Chongwe" },
-  { id: "CHONGWE_COUNCIL", name: "Chongwe Municipal Council", lat: -15.3230, lon: 28.6810, type: "Government - Chongwe" },
-  { id: "CHALIMBANA", name: "Chalimbana", lat: -15.404, lon: 28.696, type: "Settlement - Chongwe" },
-  { id: "PALABANA", name: "Palabana", lat: -15.438, lon: 28.518, type: "Settlement - Chongwe" },
-  { id: "KANAKANTAPA", name: "Kanakantapa", lat: -15.243, lon: 28.615, type: "Settlement - Chongwe" },
-  { id: "KASENGA", name: "Kasenga", lat: -15.190, lon: 28.496, type: "Settlement - Chongwe" },
-  { id: "KASISI", name: "Kasisi", lat: -15.277, lon: 28.471, type: "Settlement - Chongwe" },
-  { id: "NGWERERE", name: "Ngwerere", lat: -15.269, lon: 28.388, type: "Settlement - Chongwe" },
-  { id: "KAPWAYAMBALE", name: "Kapwayambale", lat: -15.224, lon: 28.349, type: "Settlement - Chongwe" },
-  { id: "KAPETE", name: "Kapete", lat: -15.246, lon: 28.733, type: "Settlement - Chongwe" },
-  { id: "MULENJE", name: "Mulenje", lat: -15.318, lon: 28.749, type: "Settlement - Chongwe" },
-  { id: "MANYIKA", name: "Manyika", lat: -15.421, lon: 28.804, type: "Settlement - Chongwe" },
-  { id: "MWALUMINA", name: "Mwalumina", lat: -15.494, lon: 28.910, type: "Settlement - Chongwe" },
-  { id: "LWIMBA", name: "Lwimba", lat: -15.554, lon: 28.824, type: "Settlement - Chongwe" },
-  { id: "KATOBA", name: "Katoba", lat: -15.583, lon: 28.712, type: "Settlement - Chongwe" },
-  { id: "NCHUTE", name: "Nchute", lat: -15.470, lon: 28.725, type: "Settlement - Chongwe" },
-  { id: "NJOLWE", name: "Njolwe", lat: -15.530, lon: 28.542, type: "Settlement - Chongwe" },
-  { id: "NAKATINDI", name: "Nakatindi", lat: -15.483, lon: 28.636, type: "Settlement - Chongwe" },
-  { id: "STATE_LODGE", name: "State Lodge", lat: -15.350, lon: 28.550, type: "Residential Area - Chongwe" },
-  { id: "MIKANGO", name: "Mikango", lat: -15.300, lon: 28.650, type: "Settlement - Chongwe" },
-  { id: "SILVEREST", name: "Silverest", lat: -15.280, lon: 28.650, type: "Residential Area - Chongwe" },
-  { id: "WATERFALLS", name: "Waterfalls", lat: -15.350, lon: 28.450, type: "Residential Area - Chongwe" },
-
-  // Chongwe District schools, markets & churches
-  { id: "CHONGWE_SEC_SCHOOL", name: "Chongwe Secondary School", lat: -15.32736, lon: 28.67646, type: "School - Chongwe" },
-  { id: "CHONGWE_PRIMARY", name: "Chongwe Primary School", lat: -15.3260, lon: 28.6805, type: "School - Chongwe" },
-  { id: "CHALIMBANA_UNIV", name: "Chalimbana University", lat: -15.3980, lon: 28.6920, type: "University - Chongwe" },
-  { id: "PALABANA_UNIV", name: "Palabana University", lat: -15.4350, lon: 28.5210, type: "University - Chongwe" },
-  { id: "KASISI_GIRLS_SEC", name: "Kasisi Girls Secondary School", lat: -15.2760, lon: 28.4725, type: "School - Chongwe" },
-  { id: "KANAKANTAPA_SEC", name: "Kanakantapa Secondary School", lat: -15.2440, lon: 28.6160, type: "School - Chongwe" },
-  { id: "CHONGWE_MAIN_MARKET", name: "Chongwe Main Market", lat: -15.3282, lon: 28.6818, type: "Market - Chongwe" },
-  { id: "CHONGWE_TURN_OFF_MARKET", name: "Chongwe Great East Road Market", lat: -15.3297, lon: 28.6770, type: "Market - Chongwe" },
-  { id: "SILVEREST_MARKET", name: "Silverest Market", lat: -15.3360, lon: 28.4960, type: "Market - Chongwe" },
-  { id: "CHALIMBANA_MARKET", name: "Chalimbana Market", lat: -15.4050, lon: 28.6970, type: "Market - Chongwe" },
-  { id: "CHONGWE_CATHOLIC", name: "St. Jude Catholic Church Chongwe", lat: -15.3268, lon: 28.6825, type: "Church - Chongwe" },
-  { id: "CHONGWE_UCZ", name: "UCZ Chongwe Congregation", lat: -15.3285, lon: 28.6800, type: "Church - Chongwe" },
-  { id: "CHONGWE_SDA", name: "Chongwe Central SDA Church", lat: -15.3255, lon: 28.6830, type: "Church - Chongwe" },
-  { id: "KASISI_MISSION_CHURCH", name: "Kasisi Catholic Mission", lat: -15.2775, lon: 28.4705, type: "Church - Chongwe" },
-
-  // Chongwe District police & filling stations
-  { id: "CHONGWE_POLICE", name: "Chongwe Police Station", lat: -15.32633, lon: 28.68026, type: "Police - Chongwe" },
-  { id: "CHALIMBANA_POLICE", name: "Chalimbana Police Station", lat: -15.4040, lon: 28.6960, type: "Police - Chongwe" },
-  { id: "PALABANA_POLICE", name: "Palabana Police Station", lat: -15.4380, lon: 28.5180, type: "Police - Chongwe" },
-  { id: "CHONGWE_MERU_FUEL", name: "Mount Meru Filling Station (Chongwe)", lat: -15.3285, lon: 28.6780, type: "Filling Station - Chongwe" },
-  { id: "CHONGWE_TOTAL_FUEL", name: "TotalEnergies Filling Station (Chongwe)", lat: -15.3292, lon: 28.6795, type: "Filling Station - Chongwe" },
-  { id: "CHONGWE_UNO_GER", name: "UNO Filling Station (Great East Road)", lat: -15.35769, lon: 28.44636, type: "Filling Station - Chongwe" },
-  { id: "CHONGWE_KARAN_FUEL", name: "Karan Fuel Station (Chongwe)", lat: -15.3350, lon: 28.6200, type: "Filling Station - Chongwe" },
-
-  // Nyimba District schools, markets & churches
-  { id: "NYIMBA_BOARDING_SEC", name: "Nyimba Boarding Secondary School", lat: -14.5535, lon: 30.8210, type: "School - Nyimba" },
-  { id: "NYIMBA_DAY_SEC", name: "Nyimba Day Secondary School", lat: -14.5582, lon: 30.8265, type: "School - Nyimba" },
-  { id: "KACHOLOLA_SEC", name: "Kacholola Secondary School", lat: -14.7490, lon: 30.6095, type: "School - Nyimba" },
-  { id: "CHINAMBI_SEC", name: "Chinambi Day Secondary School", lat: -14.5110, lon: 30.9410, type: "School - Nyimba" },
-  { id: "HOFMEYR_PRIMARY", name: "Hofmeyr Primary School", lat: -14.6160, lon: 30.6510, type: "School - Nyimba" },
-  { id: "CHIWARE_BOARDING", name: "Chiware Boarding School", lat: -14.5620, lon: 30.8350, type: "School - Nyimba" },
-  { id: "NYIMBA_MAIN_MARKET", name: "Nyimba Main Market", lat: -14.5569, lon: 30.8285, type: "Market - Nyimba" },
-  { id: "NYIMBA_BUS_STOP_MARKET", name: "Nyimba Great East Road Market", lat: -14.5560, lon: 30.8250, type: "Market - Nyimba" },
-  { id: "KACHOLOLA_MARKET", name: "Kacholola Roadside Market", lat: -14.7480, lon: 30.6075, type: "Market - Nyimba" },
-  { id: "NYIMBA_CATHOLIC", name: "St. Jude Catholic Parish Nyimba", lat: -14.5550, lon: 30.8270, type: "Church - Nyimba" },
-  { id: "NYIMBA_UCZ", name: "UCZ Nyimba Congregation", lat: -14.5575, lon: 30.8278, type: "Church - Nyimba" },
-  { id: "NYIMBA_SDA", name: "Nyimba Central SDA Church", lat: -14.5585, lon: 30.8240, type: "Church - Nyimba" },
-  { id: "NYIMBA_RCZ", name: "RCZ Nyimba Congregation", lat: -14.5558, lon: 30.8305, type: "Church - Nyimba" },
-
-  // Nyimba District health & community facilities
-  { id: "NYIMBA_HOSPITAL", name: "Nyimba District Hospital", lat: -14.55644, lon: 30.81467, type: "Hospital - Nyimba" },
-  { id: "NYIMBA_URBAN_HC", name: "Nyimba Urban Health Centre", lat: -14.55581, lon: 30.81448, type: "Health Centre - Nyimba" },
-  { id: "NYIMBA_ONE_STOP", name: "Nyimba One Stop Centre", lat: -14.55672, lon: 30.81503, type: "Community Centre - Nyimba" },
-
-  // Nyimba District administration, police & water utility
-  { id: "NYIMBA_DAO", name: "Nyimba District Administration Office", lat: -14.55944, lon: 30.82816, type: "Government Office - Nyimba" },
-  { id: "NYIMBA_POLICE", name: "Nyimba Police Station", lat: -14.55652, lon: 30.82886, type: "Police Station - Nyimba" },
-  { id: "NYIMBA_WATER", name: "Nyimba Eastern Water and Sanitation Company", lat: -14.55778, lon: 30.83142, type: "Water Utility - Nyimba" },
-
-  // Nyimba western Great East Road settlements
-  { id: "HOFMEYR", name: "Hofmeyr", lat: -14.6150, lon: 30.6500, type: "Settlement - Nyimba" },
-  { id: "MUKONDO", name: "Mukondo", lat: -14.6500, lon: 30.5200, type: "Settlement - Nyimba" },
-  { id: "KACHOLOLA", name: "Kacholola", lat: -14.7483, lon: 30.6083, type: "Settlement - Nyimba" },
-  { id: "CHIMTENGU", name: "Chimtengu", lat: -14.8200, lon: 30.4800, type: "Settlement - Nyimba" },
-
-  // Nyimba eastern Great East Road points
-  { id: "CHINAMBI", name: "Chinambi", lat: -14.5100, lon: 30.9400, type: "Settlement - Nyimba" },
-  { id: "MINGA_TURN_OFF", name: "Minga Turn-off", lat: -14.4600, lon: 31.0600, type: "Junction - Nyimba" },
-
-  // Nyimba feeder settlements & rural communities
-  { id: "NDAKE", name: "Ndake", lat: -14.7300, lon: 30.8400, type: "Settlement - Nyimba" },
-  { id: "VIZIMUMBA", name: "Vizimumba", lat: -14.8600, lon: 30.8800, type: "Settlement - Nyimba" },
-  { id: "NYALUGWE", name: "Nyalugwe", lat: -14.9900, lon: 30.7300, type: "Settlement - Nyimba" },
-  { id: "LUEMBE", name: "Luembe", lat: -14.4200, lon: 30.4500, type: "Settlement - Nyimba" },
-  { id: "MWAPE", name: "Mwape", lat: -14.2800, lon: 30.6200, type: "Settlement - Nyimba" },
-  { id: "CHINSIMBWE", name: "Chinsimbwe", lat: -14.6400, lon: 30.9200, type: "Settlement - Nyimba" },
-  { id: "MOMBE", name: "Mombe", lat: -14.4800, lon: 30.7400, type: "Settlement - Nyimba" },
-
-  // Nyimba filling stations
-  { id: "NYIMBA_UNO_FUEL", name: "UNO Filling Station (Nyimba T4)", lat: -14.55658, lon: 30.84514, type: "Filling Station - Nyimba" },
-  { id: "NYIMBA_PUMA_FUEL", name: "Puma Filling Station (Nyimba)", lat: -14.5570, lon: 30.8260, type: "Filling Station - Nyimba" },
-  { id: "NYIMBA_MERU_FUEL", name: "Mount Meru Filling Station (Nyimba)", lat: -14.5568, lon: 30.8325, type: "Filling Station - Nyimba" }
+  { id: "CHITOPE", name: "Chitope", lat: -15.1902, lon: 30.2055, type: "Community Luangwa" }
 ];
 
 function deduplicatePlaces(list) {
@@ -1069,7 +689,6 @@ function deduplicatePlaces(list) {
 const PLACES_DATA = deduplicatePlaces(RAW_PLACES_DATA);
 
 const ROADS_DATA = [
-  // Great East Road & Lusaka trunk corridors
   { from: "LUSAKA", to: "CHONGWE", distanceKm: 55 },
   { from: "CHONGWE", to: "RUFUNSA", distanceKm: 70 },
   { from: "RUFUNSA", to: "LUANGWA", distanceKm: 95 },
@@ -1080,481 +699,24 @@ const ROADS_DATA = [
   { from: "LUSAKA", to: "CHILANGA", distanceKm: 20 },
   { from: "CHILANGA", to: "KAFUE", distanceKm: 35 },
   { from: "KAFUE", to: "CHIRUNDU", distanceKm: 90 },
-  { from: "LUSAKA", to: "CHISAMBA", distanceKm: 45 },
-  { from: "LUSAKA", to: "SHIBUYUNJI", distanceKm: 90 },
-  { from: "SHIBUYUNJI", to: "MUMBWA", distanceKm: 65 },
-
-  // Eastern Province inter-district road links
   { from: "NYIMBA", to: "PETAUKE", distanceKm: 80 },
-  { from: "PETAUKE", to: "SINDA", distanceKm: 45 },
-  { from: "SINDA", to: "KATETE", distanceKm: 45 },
+  { from: "PETAUKE", to: "KATETE", distanceKm: 90 },
   { from: "KATETE", to: "CHIPATA", distanceKm: 80 },
-  { from: "PETAUKE", to: "LUSANGAZI", distanceKm: 124 },
-  { from: "CHIPATA", to: "CHIPANGALI", distanceKm: 50 },
-  { from: "CHIPANGALI", to: "LUMEZI", distanceKm: 85 },
-  { from: "LUMEZI", to: "LUNDAZI", distanceKm: 70 },
-  { from: "LUNDAZI", to: "CHASEFU", distanceKm: 45 },
-  { from: "LUNDAZI", to: "CHAMA", distanceKm: 157 },
-  { from: "CHIPATA", to: "KASENENGWA", distanceKm: 45 },
-  { from: "KASENENGWA", to: "CHIPANGALI", distanceKm: 55 },
-  { from: "CHIPANGALI", to: "MAMBWE", distanceKm: 65 },
-  { from: "CHIPATA", to: "CHADIZA", distanceKm: 80 },
-  { from: "CHADIZA", to: "VUBWI", distanceKm: 60 },
-  { from: "CHIPATA", to: "VUBWI", distanceKm: 36 },
-  { from: "KATETE", to: "CHADIZA", distanceKm: 55 },
-  { from: "CHIPATA", to: "KATETE", distanceKm: 80 },
-
-  // Central Province road links
-  { from: "CHISAMBA", to: "CHIBOMBO", distanceKm: 45 },
-  { from: "CHIBOMBO", to: "KABWE", distanceKm: 55 },
-  { from: "KABWE", to: "KAPIRI_MPOSHI", distanceKm: 63 },
-  { from: "KAPIRI_MPOSHI", to: "MKUSHI", distanceKm: 98 },
-  { from: "MKUSHI", to: "SERENJE", distanceKm: 101 },
-  { from: "SERENJE", to: "CHITAMBO", distanceKm: 42 },
-  { from: "SERENJE", to: "MANSA", distanceKm: 356 },
-  { from: "MKUSHI", to: "LUANO", distanceKm: 106 },
-  { from: "MUMBWA", to: "NGABWE", distanceKm: 120 },
-  { from: "MUMBWA", to: "ITEZHI_TEZHI", distanceKm: 180 },
-  { from: "KAPIRI_MPOSHI", to: "NDOLA", distanceKm: 121 },
-  { from: "KAPIRI_MPOSHI", to: "MPONGWE", distanceKm: 94 },
-
-  // Copperbelt Province road links
-  { from: "NDOLA", to: "KITWE", distanceKm: 60 },
-  { from: "KITWE", to: "CHINGOLA", distanceKm: 55 },
-  { from: "CHINGOLA", to: "CHILILABOMBWE", distanceKm: 86 },
-  { from: "NDOLA", to: "MUFULIRA", distanceKm: 62 },
-  { from: "KITWE", to: "MUFULIRA", distanceKm: 45 },
-  { from: "MUFULIRA", to: "CHILILABOMBWE", distanceKm: 30 },
-  { from: "KITWE", to: "KALULUSHI", distanceKm: 25 },
-  { from: "KALULUSHI", to: "LUFWANYAMA", distanceKm: 90 },
-  { from: "NDOLA", to: "LUANSHYA", distanceKm: 32 },
-  { from: "KITWE", to: "LUANSHYA", distanceKm: 54 },
-  { from: "LUANSHYA", to: "MASAITI", distanceKm: 14 },
-  { from: "NDOLA", to: "MASAITI", distanceKm: 55 },
-  { from: "NDOLA", to: "MPONGWE", distanceKm: 97 },
-  { from: "MPONGWE", to: "MASAITI", distanceKm: 80 },
-  { from: "CHINGOLA", to: "SOLWEZI", distanceKm: 170 },
-  { from: "LUFWANYAMA", to: "KASEMPA", distanceKm: 194 },
-
-  // Southern Province road links
-  { from: "KAFUE", to: "MAZABUKA", distanceKm: 75 },
-  { from: "MAZABUKA", to: "MONZE", distanceKm: 95 },
-  { from: "MONZE", to: "PEMBA", distanceKm: 50 },
-  { from: "PEMBA", to: "CHOMA", distanceKm: 64 },
-  { from: "CHOMA", to: "KALOMO", distanceKm: 66 },
-  { from: "KALOMO", to: "ZIMBA", distanceKm: 70 },
-  { from: "ZIMBA", to: "LIVINGSTONE", distanceKm: 65 },
-  { from: "LIVINGSTONE", to: "KAZUNGULA", distanceKm: 62 },
-  { from: "CHOMA", to: "SINAZONGWE", distanceKm: 107 },
-  { from: "CHOMA", to: "NAMWALA", distanceKm: 169 },
-  { from: "MAZABUKA", to: "CHIKANKATA", distanceKm: 71 },
-  { from: "CHOMA", to: "GWEMBE", distanceKm: 94 },
-  { from: "KAFUE", to: "CHIRUNDU", distanceKm: 140 },
-  { from: "CHIRUNDU", to: "SIAVONGA", distanceKm: 65 },
-  { from: "SIAVONGA", to: "GWEMBE", distanceKm: 100 },
-
-  // North-Western Province road links
-  { from: "SOLWEZI", to: "KASEMPA", distanceKm: 182 },
-  { from: "KASEMPA", to: "MUFUMBWE", distanceKm: 147 },
-  { from: "SOLWEZI", to: "KALUMBILA", distanceKm: 100 },
-  { from: "SOLWEZI", to: "MUSHINDAMO", distanceKm: 73 },
-  { from: "SOLWEZI", to: "MWINILUNGA", distanceKm: 275 },
-  { from: "MWINILUNGA", to: "IKELENGE", distanceKm: 90 },
-  { from: "SOLWEZI", to: "KABOMPO", distanceKm: 359 },
-  { from: "KABOMPO", to: "ZAMBEZI", distanceKm: 145 },
-  { from: "ZAMBEZI", to: "CHAVUMA", distanceKm: 86 },
-  { from: "KABOMPO", to: "MANYINGA", distanceKm: 100 },
-  { from: "KALUMBILA", to: "MWINILUNGA", distanceKm: 180 },
-
-  // Western Province road links
-  { from: "MONGU", to: "KAOMA", distanceKm: 185 },
-  { from: "KAOMA", to: "NKEYEMA", distanceKm: 50 },
-  { from: "KAOMA", to: "LUAMPA", distanceKm: 70 },
-  { from: "MONGU", to: "LIMULUNGA", distanceKm: 15 },
-  { from: "MONGU", to: "KALABO", distanceKm: 65 },
-  { from: "MONGU", to: "LUKULU", distanceKm: 180 },
-  { from: "KALABO", to: "SIKONGO", distanceKm: 55 },
-  { from: "MONGU", to: "SENANGA", distanceKm: 100 },
-  { from: "SENANGA", to: "SESHEKE", distanceKm: 185 },
-  { from: "SENANGA", to: "SIOMA", distanceKm: 80 },
-  { from: "SENANGA", to: "NALOLO", distanceKm: 60 },
-  { from: "SESHEKE", to: "MWANDI", distanceKm: 65 },
-  { from: "SESHEKE", to: "MULOBEZI", distanceKm: 135 },
-  { from: "SESHEKE", to: "SHANGOMBO", distanceKm: 130 },
-
-  // Northern Province road links
-  { from: "KAPIRI_MPOSHI", to: "SERENJE", distanceKm: 190 },
-  { from: "SERENJE", to: "MPIKA", distanceKm: 210 },
-  { from: "MPIKA", to: "KASAMA", distanceKm: 200 },
-  { from: "KASAMA", to: "MBALA", distanceKm: 155 },
-  { from: "MBALA", to: "MPULUNGU", distanceKm: 40 },
-  { from: "KASAMA", to: "MUNGWI", distanceKm: 30 },
-  { from: "KASAMA", to: "MPOROKOSO", distanceKm: 150 },
-  { from: "KASAMA", to: "LUWINGU", distanceKm: 140 },
-  { from: "MBALA", to: "SENGA_HILL", distanceKm: 65 },
-  { from: "MPOROKOSO", to: "LUNTE", distanceKm: 100 },
-  { from: "MPOROKOSO", to: "KAPUTA", distanceKm: 215 },
-  { from: "MPOROKOSO", to: "LUWINGU", distanceKm: 200 },
-  { from: "LUWINGU", to: "LUPOSOSHI", distanceKm: 60 },
-  { from: "MPULUNGU", to: "NSAMA", distanceKm: 120 },
-  { from: "SAMFYA", to: "CHILUBI", distanceKm: 100 },
-
-  // Muchinga Province road links
-  { from: "MPIKA", to: "CHINSALI", distanceKm: 165 },
-  { from: "CHINSALI", to: "ISOKA", distanceKm: 100 },
-  { from: "ISOKA", to: "NAKONDE", distanceKm: 110 },
-  { from: "CHINSALI", to: "CHAMA", distanceKm: 287 },
-  { from: "ISOKA", to: "MAFINGA", distanceKm: 110 },
-  { from: "MPIKA", to: "KANCHIBIYA", distanceKm: 100 },
-  { from: "MPIKA", to: "LAVUSHIMANDA", distanceKm: 90 },
-  { from: "CHINSALI", to: "SHIWANGANDU", distanceKm: 95 },
-
-  // Luapula Province road links
-  { from: "NDOLA", to: "MANSA", distanceKm: 247 },
-  { from: "MANSA", to: "SAMFYA", distanceKm: 80 },
-  { from: "MANSA", to: "CHEMBE", distanceKm: 89 },
-  { from: "MANSA", to: "CHIPILI", distanceKm: 57 },
-  { from: "MANSA", to: "MWENSE", distanceKm: 109 },
-  { from: "MWENSE", to: "MWANSABOMBWE", distanceKm: 65 },
-  { from: "MWANSABOMBWE", to: "NCHELENGE", distanceKm: 55 },
-  { from: "MWANSABOMBWE", to: "KAWAMBWA", distanceKm: 35 },
-  { from: "NCHELENGE", to: "CHIENGI", distanceKm: 90 },
-  { from: "SAMFYA", to: "CHIFUNABULI", distanceKm: 70 },
-  { from: "SAMFYA", to: "LUNGA", distanceKm: 95 },
-  { from: "MANSA", to: "MILENGE", distanceKm: 215 },
-
-  // Mwanamwali to Rufunsa connector
-  { from: "MWANAMWALI", to: "RUFUNSA", distanceKm: 65 },
-
-  // Luangwa town, harbour, market & commercial links
   { from: "LUANGWA", to: "LUANGWA_BUS", distanceKm: 0.002 },
-  { from: "LUANGWA", to: "LUANGWA_TOWN_CATHOLIC", distanceKm: 0.5 },
-  { from: "LUANGWA", to: "LUANGWA_CHISOBE_CATHOLIC", distanceKm: 1.5 },
-  { from: "LUANGWA_BUS", to: "YELLOW_SHOP", distanceKm: 0.015 },
-  { from: "LUANGWA_BUS", to: "BOMA_FILLING_STATION", distanceKm: 0.4 },
-  { from: "LUANGWA_BUS", to: "ZICB_LUANGWA", distanceKm: 0.75 },
-  { from: "LUANGWA_BUS", to: "ZRA_LUANGWA_CUSTOMS", distanceKm: 1.3 },
-  { from: "BOMA_FILLING_STATION", to: "FEIRA_GARDENS", distanceKm: 0.01 },
-  { from: "BOMA_FILLING_STATION", to: "JB_THREE_BOARDERS_MALL", distanceKm: 0.35 },
-  { from: "FEIRA_GARDENS", to: "ZRA_LUANGWA_CUSTOMS", distanceKm: 0.7 },
-  { from: "FEIRA_GARDENS", to: "ZICB_LUANGWA", distanceKm: 0.85 },
-  { from: "JB_THREE_BOARDERS_MALL", to: "RIVER_SPOT", distanceKm: 0.03 },
-  { from: "JB_THREE_BOARDERS_MALL", to: "NYABOTA_LODGE", distanceKm: 0.25 },
-  { from: "NYABOTA_LODGE", to: "LUANGWA_BASIC_SCHOOL", distanceKm: 0.18 },
-  { from: "INDECO_BUILDING", to: "JB_THREE_BOARDERS_CLUB", distanceKm: 0.1 },
-  { from: "INDECO_BUILDING", to: "LUANGWA_MAIN_SDA", distanceKm: 0.7 },
-  { from: "INDECO_BUILDING", to: "INDECO_COMMUNITY", distanceKm: 1.3 },
-  { from: "JB_THREE_BOARDERS_CLUB", to: "YELLOW_SHOP", distanceKm: 0.45 },
-  { from: "YELLOW_SHOP", to: "UCZ_FEIRA", distanceKm: 0.6 },
-  { from: "UCZ_FEIRA", to: "PENTECOSTAL_ASSEMBLY", distanceKm: 0.08 },
-  { from: "UCZ_FEIRA", to: "MAKICHILO_LODGE", distanceKm: 0.5 },
-  { from: "MAKICHILO_LODGE", to: "GERASMOS_SAFARI_LODGE", distanceKm: 0.3 },
-  { from: "MAKICHILO_LODGE", to: "LUANGWA_MARKET", distanceKm: 0.4 },
-
-  // Luangwa civic, border & Boma clinic links
-  { from: "BOMA_FILLING_STATION", to: "KANTULENI_EXECUTIVE_LODGE", distanceKm: 0.19 },
-  { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_HARBOUR", distanceKm: 0.09 },
-  { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_COUNCIL_LODGE", distanceKm: 0.09 },
-  { from: "LUANGWA_COUNCIL_LODGE", to: "DISTRICT_COMMISSIONER_OFFICE", distanceKm: 0.3 },
-  { from: "ZICB_LUANGWA", to: "LUANGWA_IMMIGRATION_BORDER_POST", distanceKm: 0.28 },
-  { from: "LUANGWA_IMMIGRATION_BORDER_POST", to: "DISTRICT_COMMISSIONER_OFFICE", distanceKm: 0.5 },
-  { from: "LUANGWA_IMMIGRATION_BORDER_POST", to: "YELLOW_SHOP", distanceKm: 1.4 },
-  { from: "DISTRICT_COMMISSIONER_OFFICE", to: "LUANGWA_POST_OFFICE", distanceKm: 0.1 },
-  { from: "DISTRICT_COMMISSIONER_OFFICE", to: "LUANGWA_POLICE_STATION", distanceKm: 0.3 },
-  { from: "LUANGWA_POLICE_STATION", to: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", distanceKm: 0.1 },
-  { from: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", to: "YANGOMA_LODGE", distanceKm: 0.4 },
-  { from: "YANGOMA_LODGE", to: "LUANGWA_BOMA_CLINIC", distanceKm: 0.5 },
-
-  // Luangwa Council, Chidada, Feira Day & Chilombwe corridor links
-  { from: "ANGLICAN_CHURCH", to: "FEIRA_KINGDOM_HALL", distanceKm: 0.08 },
-  { from: "ANGLICAN_CHURCH", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.80 },
-  { from: "ANGLICAN_CHURCH", to: "LUANGWA_BUS", distanceKm: 1.2 },
-  { from: "FEIRA_NATIONAL_ASSEMBLY", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.08 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "HILL_VIEW_PUB", distanceKm: 0.4 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "NATIONAL_REGISTRATION_OFFICE", distanceKm: 0.49 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "JUSTIFELI_LODGE", distanceKm: 0.5 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "DZALO_SKILLS_TRAINING", distanceKm: 0.6 },
-  { from: "DZALO_SKILLS_TRAINING", to: "KAMBOLOZO_COMMUNITY", distanceKm: 1.3 },
-  { from: "NATIONAL_REGISTRATION_OFFICE", to: "CHIDADA_GROUND", distanceKm: 0.49 },
-  { from: "CHIDADA_GROUND", to: "CHIDADA_COMMUNITY", distanceKm: 1.00 },
-  { from: "CHIDADA_GROUND", to: "YANGOMA_LODGE", distanceKm: 2.34 },
-  { from: "HILL_VIEW_PUB", to: "BM_RESIDENCE", distanceKm: 1.0 },
-  { from: "ZAM_LISTING_RIDES", to: "BM_RESIDENCE", distanceKm: 0.0 },
-  { from: "ZAM_LISTING_RIDES", to: "LUANGWA_BUS", distanceKm: 2.60 },
-  { from: "BM_RESIDENCE", to: "FEIRA_DAY_SECONDARY_SCHOOL", distanceKm: 1.1 },
-  { from: "FEIRA_DAY_SECONDARY_SCHOOL", to: "FEIRA_DAY_COMMUNITY", distanceKm: 1.0 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "BIG_2_ZAMBEZI_WATERFRONT", distanceKm: 3.2 },
-  { from: "LUANGWA_TOWN_COUNCIL", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 5.8 },
-  { from: "BIG_2_ZAMBEZI_WATERFRONT", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 9.8 },
-
-  // Soweto, Hospital, Kakaro & Kapoche corridor links
-  { from: "ZESCO_LUANGWA", to: "SOWETO_JUNCTION", distanceKm: 0.3 },
-  { from: "ZESCO_LUANGWA", to: "LUANGWA_MAIN_SDA", distanceKm: 0.65 },
-  { from: "ZESCO_LUANGWA", to: "LUANGWA_BUS", distanceKm: 1.60 },
-  { from: "SOWETO_JUNCTION", to: "CAR_WASH_PUB", distanceKm: 1.25 },
-  { from: "CAR_WASH_PUB", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 1.0 },
-  { from: "CAR_WASH_PUB", to: "BM_RESIDENCE", distanceKm: 1.0 },
-  { from: "SOWETO_JUNCTION", to: "AIRSTRIP", distanceKm: 1.7 },
-  { from: "SOWETO_JUNCTION", to: "SOWETO_COMMUNITY", distanceKm: 1.90 },
-  { from: "SOWETO_JUNCTION", to: "KAMOBA_COMMUNITY", distanceKm: 2.8 },
-  { from: "SOWETO_JUNCTION", to: "LUANGWA_DISTRICT_HOSPITAL", distanceKm: 2.5 },
-  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "MANDOMBE_COMMUNITY", distanceKm: 1.3 },
-  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "KAMOBA_COMMUNITY", distanceKm: 4.3 },
-  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "KAKARO_PRIMARY_SCHOOL", distanceKm: 7.1 },
-  { from: "KAKARO_PRIMARY_SCHOOL", to: "KAKARO_LIBERATION_HERITAGE_SITE", distanceKm: 1.2 },
-  { from: "KAKARO_LIBERATION_HERITAGE_SITE", to: "KAPOCHE", distanceKm: 16.4 },
-  { from: "KAPOCHE", to: "LUANGWA_BUS", distanceKm: 27.00 },
-
-  // Katondwe & upper Luangwa corridor links
-  { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_GIRLS_SECONDARY_SCHOOL", distanceKm: 0.0 },
-  { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_CHAPEL", distanceKm: 0.05 },
-  { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 0.55 },
-  { from: "KATONDWE_GIRLS_SECONDARY_SCHOOL", to: "KATONDWE_CHAZ_HOTEL", distanceKm: 0.45 },
-  { from: "KATONDWE_CHAZ_HOTEL", to: "PASSOVER_LIVING_LAMB", distanceKm: 0.4 },
-  { from: "PASSOVER_LIVING_LAMB", to: "KATONDWE_DAM", distanceKm: 0.1 },
-  { from: "KATONDWE_DAM", to: "KATONDWE_CHAPEL", distanceKm: 0.65 },
-  { from: "KATONDWE_DAM", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 0.8 },
-  { from: "KATONDWE_CHAPEL", to: "KATONDWE_CHAZ_HOTEL", distanceKm: 1.3 },
-  { from: "KATONDWE_MISSION_HOSPITAL", to: "SDA_KATONDWE", distanceKm: 2.5 },
-  { from: "SDA_KATONDWE", to: "LUANGWA_HIGH_SCHOOL_POLICE_POST", distanceKm: 1.0 },
-  { from: "LUANGWA_HIGH_SCHOOL_POLICE_POST", to: "LUANGWA_SECONDARY_SCHOOL", distanceKm: 0.8 },
-  { from: "LUANGWA_HIGH_SCHOOL_POLICE_POST", to: "CHIRIWE_PRIMARY_SCHOOL", distanceKm: 2.1 },
-  { from: "LUANGWA_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 5.0 },
-  { from: "KATONDWE_MISSION_HOSPITAL", to: "CHIRIWE_PRIMARY_SCHOOL", distanceKm: 6.5 },
-  { from: "CHIRIWE_PRIMARY_SCHOOL", to: "KAPOCHE", distanceKm: 19.7 },
-  { from: "LUANGWA_SECONDARY_SCHOOL", to: "KAPOCHE", distanceKm: 21.0 },
-  { from: "KATONDWE_CHAZ_HOTEL", to: "KAKARO_PRIMARY_SCHOOL", distanceKm: 42.5 },
-  { from: "LUANGWA", to: "LUANGWA_KATONDWE_MISSION", distanceKm: 65 },
-
-  // Chitope, Kasinsa & Luangwa Bridge links
-  { from: "CHITOPE", to: "MWAVI_SECONDARY_SCHOOL", distanceKm: 1.1 },
-  { from: "MWAVI_SECONDARY_SCHOOL", to: "CHITOPE_RURAL_HEALTH_CENTRE", distanceKm: 2.0 },
-  { from: "CHITOPE_RURAL_HEALTH_CENTRE", to: "MWALILA_PRIMARY_SCHOOL", distanceKm: 8.1 },
-  { from: "MWALILA_PRIMARY_SCHOOL", to: "KAUNGA_SECONDARY_SCHOOL", distanceKm: 5.0 },
-  { from: "CHITOPE", to: "KAUNGA_SECONDARY_SCHOOL", distanceKm: 15.0 },
-  { from: "CHITOPE_RURAL_HEALTH_CENTRE", to: "KASINSA", distanceKm: 8.3 },
-  { from: "MWAVI_SECONDARY_SCHOOL", to: "KASINSA", distanceKm: 9.1 },
-  { from: "CHITOPE", to: "KASINSA", distanceKm: 10.0 },
-  { from: "MWAVI_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 7.9 },
-  { from: "KASINSA", to: "LUANGWA_SECONDARY_SCHOOL", distanceKm: 14.0 },
-  { from: "KAUNGA_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 20.4 },
-  { from: "KASINSA", to: "LUANGWA_BRIDGE_MARKET", distanceKm: 17.0 },
+  { from: "LUANGWA_BUS", to: "LUANGWA_HARBOUR", distanceKm: 1.1 },
+  { from: "LUANGWA_BUS", to: "LUANGWA_MARKET", distanceKm: 0.8 },
+  { from: "LUANGWA_BUS", to: "LUANGWA_DISTRICT_HOSPITAL", distanceKm: 3.4 },
+  { from: "LUANGWA", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 65 },
+  { from: "KATONDWE_MISSION_HOSPITAL", to: "CHITOPE", distanceKm: 8.5 },
+  { from: "CHITOPE", to: "LUANGWA_BRIDGE_MARKET", distanceKm: 18.0 },
   { from: "LUANGWA_BRIDGE_MARKET", to: "LUANGWA_BRIDGE", distanceKm: 3.0 },
-
-  // Rufunsa District main feeder & settlement links
-  { from: "RUFUNSA", to: "RUFUNSA_COUNCIL", distanceKm: 0.5 },
-  { from: "RUFUNSA", to: "RUFUNSA_RADIO", distanceKm: 0.5 },
-  { from: "RUFUNSA_COUNCIL", to: "RUFUNSA_RADIO", distanceKm: 0.1 },
-  { from: "RUFUNSA", to: "KALUBANGWE", distanceKm: 6 },
-  { from: "RUFUNSA", to: "LUKWIPA", distanceKm: 12 },
-  { from: "KALUBANGWE", to: "TULALUMBU", distanceKm: 1.3 },
-  { from: "KALUBANGWE", to: "CHINTIMBWI", distanceKm: 10 },
-  { from: "CHINTIMBWI", to: "CHINTILI", distanceKm: 15 },
-  { from: "CHINTIMBWI", to: "CHIPEKETI", distanceKm: 25 },
-  { from: "CHINTIMBWI", to: "MPANSHYA", distanceKm: 35 },
-  { from: "MPANSHYA", to: "RUFUNSA_MISSION", distanceKm: 0.5 },
-  { from: "CHINTIMBWI", to: "LUANGWA_BRIDGE_HP", distanceKm: 55 },
-  { from: "RUFUNSA", to: "BUNDABUNDA", distanceKm: 20 },
-  { from: "BUNDABUNDA", to: "KASHIMPA", distanceKm: 10 },
-  { from: "BUNDABUNDA", to: "MANKHANDA", distanceKm: 25 },
-  { from: "MANKHANDA", to: "SHIMUNGUWO", distanceKm: 11 },
-  { from: "MANKHANDA", to: "SHIKABETA", distanceKm: 30 },
-  { from: "SHIKABETA", to: "LUBALASHI", distanceKm: 13 },
-  { from: "RUFUNSA", to: "MULAMBA", distanceKm: 30 },
-  { from: "MULAMBA", to: "CHINTILI", distanceKm: 10 },
-  { from: "MULAMBA", to: "CHANDALALA", distanceKm: 20 },
-  { from: "MULAMBA", to: "KANKUMBA", distanceKm: 25 },
-  { from: "KANKUMBA", to: "CHANDALALA", distanceKm: 10 },
-  { from: "KANKUMBA", to: "MWACHILELE", distanceKm: 25 },
-  { from: "MWACHILELE", to: "CHAPAKATA", distanceKm: 12 },
-  { from: "RUFUNSA", to: "NYANGWENA", distanceKm: 25 },
-  { from: "NYANGWENA", to: "CHIODA", distanceKm: 9.4 },
-  { from: "NYANGWENA", to: "KABUYU", distanceKm: 14 },
-  { from: "NYANGWENA", to: "CHITEMALESA", distanceKm: 8 },
-  { from: "CHINYUNYU", to: "NYANGWENA", distanceKm: 20 },
-  { from: "CHINYUNYU", to: "CHAMULIMBA", distanceKm: 18 },
-  { from: "CHAMULIMBA", to: "NYAMANONGO", distanceKm: 42 },
-
-  // Rufunsa District police, schools, markets & churches links
-  { from: "RUFUNSA", to: "RUFUNSA_POLICE", distanceKm: 0.30 },
-  { from: "CHINYUNYU", to: "CHINYUNYU_POLICE", distanceKm: 0.20 },
-  { from: "LUANGWA_BRIDGE_HP", to: "LUANGWA_BRIDGE_POLICE", distanceKm: 0.30 },
-  { from: "MWACHILELE", to: "MWACHILELE_POLICE", distanceKm: 0.25 },
-  { from: "RUFUNSA", to: "RUFUNSA_SEC_SCHOOL", distanceKm: 0.80 },
-  { from: "RUFUNSA", to: "RUFUNSA_PRIMARY", distanceKm: 0.40 },
-  { from: "MPANSHYA", to: "MPANSHYA_SEC_SCHOOL", distanceKm: 0.40 },
-  { from: "MPANSHYA", to: "MPANSHYA_NURSING_SCHOOL", distanceKm: 0.20 },
-  { from: "BUNDABUNDA", to: "BUNDABUNDA_SEC_SCHOOL", distanceKm: 0.30 },
-  { from: "CHINYUNYU", to: "CHINYUNYU_SEC_SCHOOL", distanceKm: 0.30 },
-  { from: "MWACHILELE", to: "MWACHILELE_PRIMARY", distanceKm: 0.20 },
-  { from: "CHAPAKATA", to: "CHIPAKATA_ACADEMY", distanceKm: 0.30 },
-  { from: "KASHIMPA", to: "KASHIMPA_PRIMARY", distanceKm: 0.20 },
-  { from: "RUFUNSA", to: "RUFUNSA_MAIN_MARKET", distanceKm: 0.20 },
-  { from: "CHINYUNYU", to: "CHINYUNYU_MARKET", distanceKm: 0.15 },
-  { from: "MPANSHYA", to: "MPANSHYA_MARKET", distanceKm: 0.25 },
-  { from: "LUANGWA_BRIDGE_HP", to: "LUANGWA_BRIDGE_MARKET", distanceKm: 0.20 },
-  { from: "RUFUNSA", to: "RUFUNSA_CATHOLIC", distanceKm: 0.35 },
-  { from: "MPANSHYA", to: "MPANSHYA_CATHOLIC_MISSION", distanceKm: 0.15 },
-  { from: "RUFUNSA", to: "RUFUNSA_UCZ", distanceKm: 0.30 },
-  { from: "RUFUNSA", to: "RUFUNSA_SDA", distanceKm: 0.40 },
-
-  // Rufunsa admin, power & tourism loop links
-  { from: "RUFUNSA_SEC_SCHOOL", to: "RUFUNSA_COMBINED_SCHOOL", distanceKm: 1.0 },
-  { from: "RUFUNSA_COMBINED_SCHOOL", to: "MPASHYA_ZESCO_COMPOUND", distanceKm: 0.3 },
-  { from: "MPASHYA_ZESCO_COMPOUND", to: "RUFUNSA_ADMIN_OFFICE", distanceKm: 1.5 },
-  { from: "RUFUNSA_ADMIN_OFFICE", to: "ZESCO_MPANSHYA_SUBSTATION", distanceKm: 1.8 },
-  { from: "ZESCO_MPANSHYA_SUBSTATION", to: "MANENEKELA", distanceKm: 12 },
-  { from: "MANENEKELA", to: "FELMA_TRUST_SCHOOL", distanceKm: 2 },
-  { from: "FELMA_TRUST_SCHOOL", to: "GOLDEN_SPRINGS", distanceKm: 11 },
-  { from: "GOLDEN_SPRINGS", to: "MPWASHA_KASISI_FALLS", distanceKm: 0.5 },
-  { from: "MPWASHA_KASISI_FALLS", to: "RUFUNSA_RHC", distanceKm: 6 },
-
-  // Rufunsa rural corridor & hot spring links
-  { from: "ST_LUKES_MISSION_HOSPITAL", to: "CHIMUSANYA_INVESTMENTS", distanceKm: 20 },
-  { from: "CHIMUSANYA_INVESTMENTS", to: "MULAMBA_PRIMARY_SCHOOL", distanceKm: 19 },
-  { from: "MULAMBA_PRIMARY_SCHOOL", to: "PASTORS_HOPE_MINISTRIES", distanceKm: 13 },
-  { from: "PASTORS_HOPE_MINISTRIES", to: "RUFUNSA_AQUACULTURE_PARK", distanceKm: 3.5 },
-  { from: "RUFUNSA_AQUACULTURE_PARK", to: "KANYONGOLOKA_FRESH_AIR", distanceKm: 5 },
-  { from: "KANYONGOLOKA_FRESH_AIR", to: "KATOPE_PRIMARY_SCHOOL", distanceKm: 7 },
-  { from: "KATOPE_PRIMARY_SCHOOL", to: "KANYONGOLOKA", distanceKm: 4.5 },
-  { from: "KANYONGOLOKA", to: "MASJID_ZAKARIYA", distanceKm: 20 },
-  { from: "MASJID_ZAKARIYA", to: "MANENEKELA", distanceKm: 90 },
-  { from: "KATOPE_PRIMARY_SCHOOL", to: "MUKONKHA_PRIMARY", distanceKm: 5 },
-  { from: "MUKONKHA_PRIMARY", to: "ST_FRANCIS_CATHOLIC", distanceKm: 7 },
-  { from: "ST_FRANCIS_CATHOLIC", to: "RUFUNSA_SEC_SCHOOL", distanceKm: 7 },
-  { from: "RUFUNSA_SEC_SCHOOL", to: "GILGAL_NJANJI_SDA", distanceKm: 5 },
-  { from: "GILGAL_NJANJI_SDA", to: "AFRICAN_VISION_HOPE_SCHOOL", distanceKm: 14 },
-  { from: "AFRICAN_VISION_HOPE_SCHOOL", to: "CHIEF_BUNDA_BUNDA_PALACE", distanceKm: 13 },
-  { from: "CHIEF_BUNDA_BUNDA_PALACE", to: "CHINYUNYU_HOT_SPRING", distanceKm: 5 },
-  { from: "CHINYUNYU_HOT_SPRING", to: "NDUBULULA_PRIMARY", distanceKm: 13 },
-  { from: "NDUBULULA_PRIMARY", to: "RUFUNSA_AQUACULTURE_PARK", distanceKm: 43 },
-
-  // Chongwe District settlement, school, market, church, police & fuel links
-  { from: "CHONGWE", to: "CHONGWE_HOSPITAL", distanceKm: 1.0 },
-  { from: "CHONGWE", to: "CHONGWE_CLINIC", distanceKm: 1.0 },
-  { from: "CHONGWE", to: "CHONGWE_COUNCIL", distanceKm: 1.0 },
-  { from: "CHONGWE", to: "MIKANGO", distanceKm: 5.0 },
-  { from: "CHONGWE", to: "MULENJE", distanceKm: 15 },
-  { from: "MULENJE", to: "CHALIMBANA", distanceKm: 12 },
-  { from: "CHALIMBANA", to: "PALABANA", distanceKm: 18 },
-  { from: "CHONGWE", to: "KANAKANTAPA", distanceKm: 20 },
-  { from: "KANAKANTAPA", to: "NGWERERE", distanceKm: 18 },
-  { from: "NGWERERE", to: "KASENGA", distanceKm: 12 },
-  { from: "KASENGA", to: "KASISI", distanceKm: 15 },
-  { from: "SILVEREST", to: "AIRPORT", distanceKm: 12 },
-  { from: "SILVEREST", to: "CHONGWE", distanceKm: 20 },
-  { from: "SILVEREST", to: "KANAKANTAPA", distanceKm: 15 },
-  { from: "SILVEREST", to: "NGWERERE", distanceKm: 18 },
-  { from: "PALABANA", to: "NJOLWE", distanceKm: 15 },
-  { from: "PALABANA", to: "LWIMBA", distanceKm: 20 },
-  { from: "NJOLWE", to: "LWIMBA", distanceKm: 18 },
-  { from: "LWIMBA", to: "KATOBA", distanceKm: 15 },
-  { from: "KATOBA", to: "MWALUMINA", distanceKm: 12 },
-  { from: "MWALUMINA", to: "MANYIKA", distanceKm: 15 },
-  { from: "MANYIKA", to: "NCHUTE", distanceKm: 12 },
-  { from: "NCHUTE", to: "NAKATINDI", distanceKm: 15 },
-  { from: "NAKATINDI", to: "PALABANA", distanceKm: 20 },
-  { from: "STATE_LODGE", to: "CHAINDA", distanceKm: 12 },
-  { from: "CHAINDA", to: "CHONGWE", distanceKm: 15 },
-  { from: "STATE_LODGE", to: "KASISI", distanceKm: 12 },
-  { from: "STATE_LODGE", to: "WATERFALLS", distanceKm: 12 },
-  { from: "CHONGWE", to: "KAPETE", distanceKm: 15 },
-  { from: "KAPETE", to: "CHALIMBANA", distanceKm: 12 },
-  { from: "KASISI", to: "NGWERERE", distanceKm: 12 },
-  { from: "NGWERERE", to: "KAPWAYAMBALE", distanceKm: 8 },
-  { from: "CHONGWE", to: "CHONGWE_SEC_SCHOOL", distanceKm: 0.60 },
-  { from: "CHONGWE", to: "CHONGWE_PRIMARY", distanceKm: 0.30 },
-  { from: "CHALIMBANA", to: "CHALIMBANA_UNIV", distanceKm: 1.20 },
-  { from: "PALABANA", to: "PALABANA_UNIV", distanceKm: 0.80 },
-  { from: "KASISI", to: "KASISI_GIRLS_SEC", distanceKm: 0.30 },
-  { from: "KANAKANTAPA", to: "KANAKANTAPA_SEC", distanceKm: 0.25 },
-  { from: "CHONGWE", to: "CHONGWE_MAIN_MARKET", distanceKm: 0.20 },
-  { from: "CHONGWE", to: "CHONGWE_TURN_OFF_MARKET", distanceKm: 0.55 },
-  { from: "SILVEREST", to: "SILVEREST_MARKET", distanceKm: 0.30 },
-  { from: "CHALIMBANA", to: "CHALIMBANA_MARKET", distanceKm: 0.25 },
-  { from: "CHONGWE", to: "CHONGWE_CATHOLIC", distanceKm: 0.25 },
-  { from: "CHONGWE", to: "CHONGWE_UCZ", distanceKm: 0.30 },
-  { from: "CHONGWE", to: "CHONGWE_SDA", distanceKm: 0.40 },
-  { from: "KASISI", to: "KASISI_MISSION_CHURCH", distanceKm: 0.15 },
-  { from: "CHONGWE", to: "CHONGWE_POLICE", distanceKm: 0.25 },
-  { from: "CHALIMBANA", to: "CHALIMBANA_POLICE", distanceKm: 0.30 },
-  { from: "PALABANA", to: "PALABANA_POLICE", distanceKm: 0.30 },
-  { from: "CHONGWE", to: "CHONGWE_MERU_FUEL", distanceKm: 0.45 },
-  { from: "CHONGWE", to: "CHONGWE_TOTAL_FUEL", distanceKm: 0.35 },
-  { from: "SILVEREST", to: "CHONGWE_UNO_GER", distanceKm: 6.0 },
-  { from: "CHONGWE", to: "CHONGWE_KARAN_FUEL", distanceKm: 7.5 },
-
-  // Nyimba District health, civic, settlement & facility links
-  { from: "NYIMBA", to: "NYIMBA_HOSPITAL", distanceKm: 1.59 },
-  { from: "NYIMBA", to: "NYIMBA_URBAN_HC", distanceKm: 1.61 },
-  { from: "NYIMBA", to: "NYIMBA_ONE_STOP", distanceKm: 1.55 },
-  { from: "NYIMBA", to: "NYIMBA_DAO", distanceKm: 0.35 },
-  { from: "NYIMBA", to: "NYIMBA_POLICE", distanceKm: 0.06 },
-  { from: "NYIMBA", to: "NYIMBA_WATER", distanceKm: 0.26 },
-  { from: "NYIMBA_HOSPITAL", to: "NYIMBA_ONE_STOP", distanceKm: 0.05 },
-  { from: "NYIMBA_HOSPITAL", to: "NYIMBA_URBAN_HC", distanceKm: 0.07 },
-  { from: "NYIMBA_DAO", to: "NYIMBA_POLICE", distanceKm: 0.33 },
-  { from: "NYIMBA_DAO", to: "NYIMBA_WATER", distanceKm: 0.40 },
-  { from: "NYIMBA_POLICE", to: "NYIMBA_WATER", distanceKm: 0.31 },
-  { from: "NYIMBA", to: "HOFMEYR", distanceKm: 20 },
-  { from: "HOFMEYR", to: "KACHOLOLA", distanceKm: 18 },
-  { from: "KACHOLOLA", to: "MUKONDO", distanceKm: 16 },
-  { from: "MUKONDO", to: "CHIMTENGU", distanceKm: 22 },
-  { from: "CHIMTENGU", to: "LUANGWA_BRIDGE", distanceKm: 35 },
-  { from: "NYIMBA", to: "CHINAMBI", distanceKm: 15 },
-  { from: "CHINAMBI", to: "MINGA_TURN_OFF", distanceKm: 16 },
-  { from: "NYIMBA", to: "NDAKE", distanceKm: 22 },
-  { from: "NDAKE", to: "VIZIMUMBA", distanceKm: 18 },
-  { from: "NDAKE", to: "NYALUGWE", distanceKm: 34 },
-  { from: "KACHOLOLA", to: "NYALUGWE", distanceKm: 32 },
-  { from: "CHINAMBI", to: "CHINSIMBWE", distanceKm: 16 },
-  { from: "NDAKE", to: "CHINSIMBWE", distanceKm: 14 },
-  { from: "NYIMBA", to: "MOMBE", distanceKm: 14 },
-  { from: "MOMBE", to: "MWAPE", distanceKm: 28 },
-  { from: "HOFMEYR", to: "LUEMBE", distanceKm: 34 },
-  { from: "MWAPE", to: "LUEMBE", distanceKm: 26 },
-  { from: "NYIMBA", to: "NYIMBA_BOARDING_SEC", distanceKm: 0.96 },
-  { from: "NYIMBA", to: "NYIMBA_DAY_SEC", distanceKm: 0.37 },
-  { from: "NYIMBA", to: "CHIWARE_BOARDING", distanceKm: 0.85 },
-  { from: "KACHOLOLA", to: "KACHOLOLA_SEC", distanceKm: 0.20 },
-  { from: "CHINAMBI", to: "CHINAMBI_SEC", distanceKm: 0.20 },
-  { from: "HOFMEYR", to: "HOFMEYR_PRIMARY", distanceKm: 0.20 },
-  { from: "NYIMBA", to: "NYIMBA_MAIN_MARKET", distanceKm: 0.11 },
-  { from: "NYIMBA", to: "NYIMBA_BUS_STOP_MARKET", distanceKm: 0.48 },
-  { from: "KACHOLOLA", to: "KACHOLOLA_MARKET", distanceKm: 0.15 },
-  { from: "NYIMBA", to: "NYIMBA_CATHOLIC", distanceKm: 0.31 },
-  { from: "NYIMBA", to: "NYIMBA_UCZ", distanceKm: 0.21 },
-  { from: "NYIMBA", to: "NYIMBA_SDA", distanceKm: 0.62 },
-  { from: "NYIMBA", to: "NYIMBA_RCZ", distanceKm: 0.14 },
-  { from: "NYIMBA", to: "NYIMBA_UNO_FUEL", distanceKm: 1.75 },
-  { from: "NYIMBA", to: "NYIMBA_PUMA_FUEL", distanceKm: 0.42 },
-  { from: "NYIMBA", to: "NYIMBA_MERU_FUEL", distanceKm: 0.43 }
+  { from: "LUANGWA_BRIDGE", to: "NYIMBA", distanceKm: 52 }
 ];
 
-// National, provincial & district transport hubs
 const HUBS_DATA = [
   "LUSAKA", "AIRPORT", "CHONGWE", "RUFUNSA", "KAFUE", "CHILANGA", "CHIRUNDU",
-  "SHIBUYUNJI", "LUANGWA", "LUANGWA_BRIDGE_MARKET", "LUANGWA_BUS", "CHITOPE",
-  "NYIMBA", "PETAUKE", "CHIPATA", "KATETE", "LUNDAZI", "CHADIZA", "SINDA",
-  "CHAMA", "VUBWI", "KASENENGWA", "LUMEZI", "CHASEFU", "MAMBWE",
-  "KABWE", "KAPIRI_MPOSHI", "MKUSHI", "MUMBWA", "SERENJE", "CHISAMBA",
-  "CHIBOMBO", "CHITAMBO", "NGABWE", "LUANO", "KATUBA",
-  "NDOLA", "KITWE", "CHINGOLA", "LUANSHYA", "LUANSHYA_ROUNDABOUT",
-  "NDEKE_MARKET", "MPATAMATU_BUS_STOP", "MUFULIRA", "KALULUSHI",
-  "CHILILABOMBWE", "KASUMBALESA", "CHAMBISHI", "MPONGWE", "MASAITI", "LUFANYAMA",
-  "LIVINGSTONE", "CHOMA", "MAZABUKA", "MONZE", "KALOMO", "KAZUNGULA",
-  "SIAVONGA", "PEMBA", "SINAZONGWE", "GWEMBE", "ITEZHI_TEZHI",
-  "CHIKANKATA", "ZIMBA", "CHISEKESI",
-  "SOLWEZI", "MWINILUNGA", "KASEMPA", "ZAMBEZI", "KABOMPO", "CHAVUMA",
-  "MUFUMBWE", "MUSHINDAMO", "MANYINGA", "IKELENGE", "KALUMBILA",
-  "MONGU", "KAOMA", "KALABO", "SENANGA", "SESHEKE", "LUKULU",
-  "SHANGOMBO", "MULOBEZI", "MWANDI", "SIOMA", "NALOLO", "NKEYEMA",
-  "LIMULUNGA", "MITETE", "LUAMPA",
-  "KASAMA", "MBALA", "MPULUNGU", "MPOROKOSO", "LUWINGU", "MUNGWI",
-  "KAPUTA", "NSAMA", "CHILUBI", "SENGA_HILL", "LUNTE",
-  "MPIKA", "CHINSALI", "ISOKA", "NAKONDE", "MAFINGA", "SHIWANGANDU", "LAVUSHIMANDA",
-  "MANSA", "SAMFYA", "KAWAMBWA", "NCHELENGE", "MWENSE", "MWANSABOMBWE",
-  "MILENGE", "CHEMBE", "CHIENGI", "LUNGA"
+  "LUANGWA", "LUANGWA_BRIDGE_MARKET", "LUANGWA_BUS", "CHITOPE",
+  "NYIMBA", "PETAUKE", "CHIPATA", "KATETE"
 ];
 
 /* ==========================================================================
@@ -1570,6 +732,7 @@ const searchMenu = document.getElementById("searchMenu");
 const pathTargetInput = document.getElementById("pathTargetInput");
 const pathTargetMenu = document.getElementById("pathTargetMenu");
 const thresholdInput = document.getElementById("threshold");
+const selectPlaceCheck = document.getElementById("selectPlaceCheck");
 const directLinksCheck = document.getElementById("directLinksCheck");
 const selAddedCheck = document.getElementById("selAddedCheck");
 const focusSelectedInput = document.getElementById("focusSelectedOnly");
@@ -1945,7 +1108,7 @@ function centerOnPlace(id) {
   baseCoords = computeBaseCoords(getVisibleCanvasPlaces(visLinks));
   const b = baseCoords[p.id];
   if (!b) return;
-  view.scale = Math.max(view.scale, 1.8);
+  view.scale = Math.max(view.scale, 1.5);
   view.ox = -b.x * view.scale;
   view.oy = -b.y * view.scale;
   draw();
@@ -1980,7 +1143,7 @@ function zoomToPlaceIds(ids) {
   draw();
 }
 
-function boxesOverlap(a, b, margin = 4) {
+function boxesOverlap(a, b, margin = 3) {
   return !(
     a.x + a.w + margin < b.x ||
     b.x + b.w + margin < a.x ||
@@ -2132,7 +1295,7 @@ function draw() {
     ctx.lineTo(B.x, B.y);
     ctx.stroke();
 
-    if (showLabels && !showPathOnMap && (isPicked || isFocusedPlaceActive() || added || touchesSel || view.scale >= 1.15)) {
+    if (showLabels && !showPathOnMap) {
       const baseLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
         ? `${(+l.distanceKm).toFixed(1)} km`
         : `${haversineKm(a, b).toFixed(1)} km`;
@@ -2239,7 +1402,7 @@ function draw() {
       const box = placeLabelNonOverlapping(occupiedRects, text, q.x + 10, q.y - 6, "left", font);
       if (box) {
         ctx.font = font;
-        ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
+        ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
         ctx.fillRect(box.x, box.y, box.w, box.h);
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
@@ -2397,9 +1560,9 @@ document.addEventListener("pointerdown", e => {
 function getScopeAutocompleteItems() {
   const items = [
     {
-      title: "Zambia & Luangwa Corridor Network (All)",
+      title: "Zambia & Luangwa Corridor Network (20 Places)",
       meta: "Network view",
-      valueText: "Zambia & Luangwa Corridor Network (All)",
+      valueText: "Zambia & Luangwa Corridor Network (20 Places)",
       searchText: "PRESET LUANGWA ZAMBIA ALL",
       kind: "preset",
       preset: "luangwa"
@@ -2517,7 +1680,7 @@ function syncScopeInputText() {
       return;
     }
   }
-  scopeInput.value = "Zambia & Luangwa Corridor Network (All)";
+  scopeInput.value = "Zambia & Luangwa Corridor Network (20 Places)";
 }
 
 function syncPathTargetInputText() {
@@ -2616,7 +1779,7 @@ function loadPreset(name, selectFirst = false) {
   searchAc.refresh();
   pathTargetAc.refresh();
   setTimeout(() => { sizeCanvas(); fitView(); }, 30);
-  setStatus(`Loaded Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
+  setStatus(`Loaded 20-place Zambia & Luangwa dataset (${places.length} places, ${links.length} links, ${HUBS_DATA.length} hubs).`);
 }
 
 function switchTab(tab) {
@@ -3096,9 +2259,35 @@ function syncModeButtons() {
   document.getElementById("btnSug").classList.toggle("off", !showSug);
   document.getElementById("btnLabels").classList.toggle("off", !showLabels);
   document.getElementById("btnLabels").classList.toggle("active-mode", showLabels);
+  selectPlaceCheck.checked = Boolean(selectedId && directLinksOnly);
   directLinksCheck.checked = directLinksOnly;
   selAddedCheck.checked = selAddedOnly;
   syncPathBanner();
+}
+
+function onSelectPlaceCheckboxChange() {
+  if (!selectPlaceCheck.checked) {
+    directLinksOnly = false;
+    syncModeButtons();
+    renderStats();
+    fitView();
+    setStatus("Showing full network links.");
+    return;
+  }
+
+  if (!selectedId && places.length) {
+    selectedId = places[0].id;
+  }
+  directLinksOnly = true;
+  showLinks = true;
+  addedOnly = false;
+  selAddedOnly = false;
+  isolatePathOnly = false;
+  syncModeButtons();
+  analyze();
+  fitView();
+  const selName = places.find(p => p.id === selectedId)?.name || selectedId;
+  setStatus(`Selected ${selName} and showing its direct links on the map.`);
 }
 
 function toggleExisting() {
