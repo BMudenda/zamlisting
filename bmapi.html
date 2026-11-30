@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline Network Spider-Web Analyzer</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#172033;--muted:#64748b;--green:#16834a;--orange:#d97706;--red:#dc2626;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Segoe UI,Arial,sans-serif}
+header{background:#102a43;color:#fff;padding:18px 20px}header h1{margin:0;font-size:1.35rem}header p{margin:5px 0 0;color:#dbeafe}
+main{max-width:1450px;margin:auto;padding:14px;display:grid;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(7,1fr);gap:9px}.stat,.panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;box-shadow:0 1px 3px #00000008}.stat small{display:block;color:var(--muted)}.stat strong{font-size:1.4rem}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:14px}
+#canvasWrap{height:68vh;min-height:430px;position:relative;border:1px solid #dbe2ea;border-radius:10px;overflow:hidden;background:#fbfdff}
+canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:600;cursor:pointer}button.secondary{background:#475569}button.orange{background:#b45309}button:hover{filter:brightness(.94)}
+label{font-size:.9rem}input[type=text],select{padding:8px;border:1px solid #cbd5e1;border-radius:7px}input[type=range]{width:100%}
+.side{display:grid;gap:14px;align-content:start}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:.85rem;margin:8px 0}.legend span{display:flex;align-items:center;gap:6px}.dot{width:12px;height:12px;border-radius:50%}.line{width:24px;border-top:3px solid}.dash{border-top-style:dashed}
+.notice{color:var(--muted);font-size:.83rem;line-height:1.45}.good{color:#166534}.error{color:#b91c1c}
+textarea{width:100%;min-height:190px;font:12px ui-monospace,Consolas,monospace;padding:10px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tab{background:#e2e8f0;color:#334155}.tab.active{background:#1d4ed8;color:#fff}
+.tablewrap{max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}th{position:sticky;top:0;background:#f8fafc}
+#details{min-height:100px;line-height:1.5;font-size:.9rem}.small{font-size:.8rem}.toolbarNote{position:absolute;left:10px;bottom:10px;background:#ffffffd9;padding:6px 9px;border-radius:7px;color:#475569;font-size:.78rem;pointer-events:none}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(4,1fr)}#canvasWrap{height:58vh}}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}main{padding:9px}}
+</style>
+</head>
+<body>
+<header><h1>🕸️ Offline Network Spider-Web Analyzer</h1><p>Coordinate-based network visualization — no map service or external mapping app required.</p></header>
+<main>
+<section class="stats">
+<div class="stat"><small>Valid places</small><strong id="stPlaces">0</strong></div><div class="stat"><small>Existing links</small><strong id="stLinks">0</strong></div><div class="stat"><small>Suggestions</small><strong id="stSug">0</strong></div><div class="stat"><small>Isolated nodes</small><strong id="stIso">0</strong></div><div class="stat"><small>Clusters</small><strong id="stCluster">0</strong></div><div class="stat"><small>Average link</small><strong id="stAvg">—</strong></div><div class="stat"><small>Network density</small><strong id="stDensity">—</strong></div>
+</section>
+<section class="layout">
+<div class="panel">
+<div class="controls"><button onclick="analyze()">Analyze</button><button class="secondary" onclick="fitView()">Fit network</button><button class="secondary" onclick="resetView()">Reset view</button><button class="secondary" onclick="toggleExisting()">Existing links</button><button class="orange" onclick="toggleSuggested()">Suggestions</button><button class="secondary" onclick="clearSelection()">Clear selection</button></div>
+<div class="legend"><span><i class="dot" style="background:#2563eb"></i>Place</span><span><i class="line" style="border-color:#16834a"></i>Existing</span><span><i class="line dash" style="border-color:#d97706"></i>Suggested</span><span><i class="dot" style="background:#dc2626"></i>Isolated</span></div>
+<div id="canvasWrap"><canvas id="network"></canvas><div class="toolbarNote">Scroll to zoom · drag to pan · click a node to inspect</div></div>
+<p class="notice">Nodes are placed using longitude and latitude on a simplified flat coordinate projection. Lines and suggestions are calculated locally. These distances are straight-line distances, not confirmed road distances.</p>
+</div>
+<div class="side">
+<div class="panel"><h2>Suggestion settings</h2>
+<label>Suggest links within <b><span id="thVal">25</span> km</b></label><input id="threshold" type="range" min="1" max="200" value="25" oninput="thresholdUpdate()">
+<label><input id="clusterOnly" type="checkbox" checked> Prioritize links between separate clusters</label><br><br>
+<label>Suggestion limit</label><select id="limit" onchange="analyze()"><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="0">Unlimited</option></select>
+<h3>Selected place</h3><div id="details">Click a node to inspect.</div></div>
+<div class="panel"><h2>Search</h2><div class="controls"><input id="search" placeholder="Name or ID" style="flex:1"><button class="secondary" onclick="searchPlace()">Find</button></div>
+<h3>Suggested links</h3><div class="tablewrap"><table id="suggestTable"><thead><tr><th>Pair</th><th>Distance</th><th>Reason</th></tr></thead><tbody></tbody></table></div><button class="orange" style="margin-top:10px" onclick="exportSuggestions()">Export suggestions</button></div>
+</div></section>
+<section class="panel"><h2>Dataset editor</h2><p class="notice">Paste JSON arrays. Places: <code>id, name, lat, lon</code> (type is optional). Links: <code>from, to, distanceKm</code>. Connections can reference IDs or place names. Use valid coordinates and avoid placeholder zeros unless they are real coordinates.</p>
+<div class="tabs"><button class="tab active" id="tp" onclick="switchTab('p')">Places</button><button class="tab" id="tl" onclick="switchTab('l')">Distance links</button></div>
+<textarea id="placesBox"></textarea><textarea id="linksBox" style="display:none"></textarea>
+<div class="controls" style="margin-top:10px"><button onclick="loadDataset()">Load & analyze</button><button class="secondary" onclick="sample()">Sample dataset</button><button class="secondary" onclick="exportDataset()">Export dataset JSON</button></div><div id="status" class="notice"></div></section>
+<section class="panel"><h2>Place connectivity</h2><div class="controls"><select id="filter" onchange="renderPlaceTable()"><option value="all">All</option><option value="isolated">Isolated</option><option value="one">One link</option><option value="connected">Two or more links</option></select></div><div class="tablewrap"><table id="placeTable"><thead><tr><th>Place</th><th>Type</th><th>Degree</th><th>Coordinates</th></tr></thead><tbody></tbody></table></div></section>
+</main>
+<script>
+const canvas=document.getElementById('network'),ctx=canvas.getContext('2d'),wrap=document.getElementById('canvasWrap');
+let places=[],links=[],suggestions=[],selected=null,showLinks=true,showSug=true,view={scale:1,ox:0,oy:0},drag=null,computed=null;
+const samplePlaces=[
+{id:"LUSAKA",name:"Lusaka",lat:-15.4167,lon:28.2833,type:"Town"},
+{id:"CHONGWE",name:"Chongwe",lat:-15.3500,lon:28.6833,type:"Town"},
+{id:"RUFUNSA",name:"Rufunsa",lat:-15.1167,lon:29.0167,type:"Town"},
+{id:"LUANGWA",name:"Luangwa",lat:-15.6167,lon:30.4167,type:"Town"},
+{id:"CHITOPE",name:"Chitope",lat:-15.5000,lon:30.2000,type:"Settlement"},
+{id:"KATONDWE",name:"Katondwe",lat:-15.7000,lon:30.3000,type:"Settlement"}];
+const sampleLinks=[{from:"LUSAKA",to:"CHONGWE",distanceKm:55},{from:"CHONGWE",to:"RUFUNSA",distanceKm:70},{from:"RUFUNSA",to:"LUANGWA",distanceKm:120},{from:"LUANGWA",to:"KATONDWE",distanceKm:40}];
+function sample(){places=samplePlaces.map(x=>({...x}));links=sampleLinks.map(x=>({...x}));sync();analyze();status("Sample data loaded. Paste your own data to replace it.")}
+function sync(){placesBox.value=JSON.stringify(places,null,2);linksBox.value=JSON.stringify(links,null,2)}
+function switchTab(which){let p=which==='p';placesBox.style.display=p?'block':'none';linksBox.style.display=p?'none':'block';tp.classList.toggle('active',p);tl.classList.toggle('active',!p)}
+function status(m,e=false){let s=document.getElementById('status');s.textContent=m;s.className=e?'notice error':'notice good'}
+function loadDataset(){try{let p=JSON.parse(placesBox.value),l=JSON.parse(linksBox.value);if(!Array.isArray(p)||!Array.isArray(l))throw Error("Inputs must both be JSON arrays.");places=p;links=l;analyze();status(`Loaded ${places.length} places and ${links.length} links.`)}catch(e){status(e.message,true)}}
+function valid(){return places.filter(p=>p.id!=null&&Number.isFinite(+p.lat)&&Number.isFinite(+p.lon)&&+p.lat>=-90&&+p.lat<=90&&+p.lon>=-180&&+p.lon<=180)}
+function dist(a,b){const R=6371,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),lat1=rad(a.lat),lat2=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(Math.min(1,h)))}
+function norm(x){return String(x??'').trim().toUpperCase()}
+function resolve(ref){let n=norm(ref);return places.find(p=>norm(p.id)===n)||places.find(p=>norm(p.name)===n)}
+function key(a,b){return [norm(a),norm(b)].sort().join('|')}
+function calculate(){let ps=valid(),usable=links.filter(l=>resolve(l.from)&&resolve(l.to)&&resolve(l.from).id!==resolve(l.to).id),keys=new Set(),degree=new Map(ps.map(p=>[p.id,0]));usable.forEach(l=>{let a=resolve(l.from).id,b=resolve(l.to).id;keys.add(key(a,b));if(degree.has(a))degree.set(a,degree.get(a)+1);if(degree.has(b))degree.set(b,degree.get(b)+1)});
+let parent=new Map(ps.map(p=>[p.id,p.id]));function root(x){while(parent.get(x)!==x){parent.set(x,parent.get(parent.get(x)));x=parent.get(x)}return x}function unite(a,b){if(parent.has(a)&&parent.has(b)){let x=root(a),y=root(b);if(x!==y)parent.set(y,x)}}usable.forEach(l=>unite(resolve(l.from).id,resolve(l.to).id));let groups=new Map();ps.forEach(p=>{let r=root(p.id);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(p.id)});
+let threshold=+thresholdInput.value,inter=clusterOnly.checked,all=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){let a=ps[i],b=ps[j],d=dist(a,b),separate=root(a.id)!==root(b.id);if(d<=threshold&&!keys.has(key(a.id,b.id))&&(!inter||separate))all.push({from:a.id,to:b.id,distanceKm:d,reason:separate?'Bridge between clusters':'Nearby missing link'})}all.sort((a,b)=>a.distanceKm-b.distanceKm);let lim=+limit.value;if(lim)all=all.slice(0,lim);return {ps,usable,degree,groups,all,keys}}
+const thresholdInput=document.getElementById('threshold'),clusterOnly=document.getElementById('clusterOnly'),limit=document.getElementById('limit');
+function analyze(){if(!places.length){status("No places loaded.",true);return}computed=calculate();suggestions=computed.all;draw();stats();renderSuggestions();renderPlaceTable();status(`Analysis complete: ${computed.ps.length} valid places, ${computed.usable.length} existing links, ${suggestions.length} suggestions.`)}
+function sizeCanvas(){let r=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function coords(){let ps=valid();if(!ps.length)return{};let minLon=Math.min(...ps.map(p=>+p.lon)),maxLon=Math.max(...ps.map(p=>+p.lon)),minLat=Math.min(...ps.map(p=>+p.lat)),maxLat=Math.max(...ps.map(p=>+p.lat));let spanLon=maxLon-minLon||.01,spanLat=maxLat-minLat||.01;let W=wrap.clientWidth,H=wrap.clientHeight,pad=60;let factor=Math.min((W-pad*2)/spanLon,(H-pad*2)/spanLat);let base={};ps.forEach(p=>{base[p.id]={x:(+p.lon-(minLon+maxLon)/2)*factor,y:-(+p.lat-(minLat+maxLat)/2)*factor}});return base}
+let baseCoords={};
+function screenPoint(p){let b=baseCoords[p.id];return{x:wrap.clientWidth/2+view.ox+b.x*view.scale,y:wrap.clientHeight/2+view.oy+b.y*view.scale}}
+function draw(){if(!ctx||!wrap.clientWidth)return;baseCoords=coords();ctx.clearRect(0,0,wrap.clientWidth,wrap.clientHeight);ctx.fillStyle='#fbfdff';ctx.fillRect(0,0,wrap.clientWidth,wrap.clientHeight);let ps=valid();if(!ps.length)return;
+ctx.save();ctx.setLineDash([]);if(showLinks){computed?.usable.forEach(l=>{let a=resolve(l.from),b=resolve(l.to);if(!a||!b)return;let A=screenPoint(a),B=screenPoint(b);ctx.strokeStyle='#16834a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();let label=l.distanceKm!=null?`${(+l.distanceKm).toFixed(1)} km`:dist(a,b).toFixed(1)+' km';labelLine(A,B,label,'#12643b')})}
+if(showSug){suggestions.forEach(s=>{let a=places.find(p=>p.id===s.from),b=places.find(p=>p.id===s.to);if(!a||!b)return;let A=screenPoint(a),B=screenPoint(b);ctx.strokeStyle='#d97706';ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.setLineDash([])})}
+ps.forEach(p=>{let q=screenPoint(p),deg=computed?.degree.get(p.id)||0,iso=deg===0;ctx.beginPath();ctx.arc(q.x,q.y,selected===p.id?9:iso?7:5.5,0,Math.PI*2);ctx.fillStyle=iso?'#dc2626':'#2563eb';ctx.fill();ctx.strokeStyle=selected===p.id?'#111827':'#fff';ctx.lineWidth=selected===p.id?3:1.5;ctx.stroke();ctx.font='12px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#162033';ctx.fillText(p.name||p.id,q.x+9,q.y-8)});
+ctx.restore()}
+function labelLine(A,B,text,color){let x=(A.x+B.x)/2,y=(A.y+B.y)/2;ctx.font='11px system-ui';let w=ctx.measureText(text).width+8;ctx.fillStyle='#ffffffd9';ctx.fillRect(x-w/2,y-8,w,16);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y)}
+function fitView(){view={scale:1,ox:0,oy:0};let ps=valid();if(ps.length){baseCoords=coords();let pts=ps.map(p=>baseCoords[p.id]),W=wrap.clientWidth,H=wrap.clientHeight,minx=Math.min(...pts.map(p=>p.x)),maxx=Math.max(...pts.map(p=>p.x)),miny=Math.min(...pts.map(p=>p.y)),maxy=Math.max(...pts.map(p=>p.y)),spanx=maxx-minx||1,spany=maxy-miny||1;view.scale=Math.min((W-100)/spanx,(H-100)/spany,1);view.ox=0;view.oy=0}draw()}
+function resetView(){view={scale:1,ox:0,oy:0};fitView()}
+function stats(){let c=computed,n=c.ps.length,edges=c.usable.length,iso=[...c.degree.values()].filter(x=>x===0).length,known=links.filter(l=>l.distanceKm!=null&&Number.isFinite(+l.distanceKm)),avg=known.length?known.reduce((s,l)=>s+(+l.distanceKm),0)/known.length:null,poss=n*(n-1)/2;stPlaces.textContent=n;stLinks.textContent=edges;stSug.textContent=suggestions.length;stIso.textContent=iso;stCluster.textContent=c.groups.size;stAvg.textContent=avg===null?'—':avg.toFixed(1)+' km';stDensity.textContent=poss?(edges/poss*100).toFixed(1)+'%':'—'}
+function renderSuggestions(){let tb=document.querySelector('#suggestTable tbody');tb.innerHTML='';suggestions.slice(0,250).forEach(s=>{let a=places.find(p=>p.id===s.from),b=places.find(p=>p.id===s.to),tr=document.createElement('tr');tr.innerHTML=`<td>${esc(a?.name||s.from)} ↔ ${esc(b?.name||s.to)}</td><td>${s.distanceKm.toFixed(1)} km</td><td>${esc(s.reason)}</td>`;tr.onclick=()=>select(s.from);tb.appendChild(tr)})}
+function renderPlaceTable(){let f=filter.value,tb=document.querySelector('#placeTable tbody');tb.innerHTML='';computed.ps.filter(p=>{let d=computed.degree.get(p.id)||0;return f==='all'||f==='isolated'&&d===0||f==='one'&&d===1||f==='connected'&&d>=2}).forEach(p=>{let d=computed.degree.get(p.id)||0,tr=document.createElement('tr');tr.innerHTML=`<td>${esc(p.name||p.id)}</td><td>${esc(p.type||'')}</td><td>${d}</td><td>${(+p.lat).toFixed(5)}, ${(+p.lon).toFixed(5)}</td>`;tr.onclick=()=>select(p.id);tb.appendChild(tr)})}
+function select(id){selected=id;let p=places.find(x=>x.id===id);if(!p)return;let con=[];links.forEach(l=>{let a=resolve(l.from),b=resolve(l.to);if(a&&b&&(a.id===id||b.id===id)){let other=a.id===id?b:a;con.push(`${other.name||other.id} — ${l.distanceKm!=null?l.distanceKm+' km':dist(p,other).toFixed(1)+' km'}`)}});details.innerHTML=`<b>${esc(p.name||p.id)}</b><br>ID: ${esc(p.id)}<br>Type: ${esc(p.type||'—')}<br>Coordinates: ${p.lat}, ${p.lon}<br>Existing links: ${con.length}<br>${con.length?con.map(esc).join('<br>'):'No connections (isolated)'}`;draw()}
+function clearSelection(){selected=null;details.textContent='Click a node to inspect.';draw()}
+function searchPlace(){let q=norm(search.value),p=places.find(x=>norm(x.id).includes(q)||norm(x.name).includes(q));if(p)select(p.id);else status('No matching place found.',true)}
+function toggleExisting(){showLinks=!showLinks;draw()}function toggleSuggested(){showSug=!showSug;draw()}
+function thresholdUpdate(){thVal.textContent=thresholdInput.value;analyze()}
+function exportSuggestions(){let text=suggestions.map(s=>`{ from: "${s.from}", to: "${s.to}", distanceKm: ${s.distanceKm.toFixed(1)}, suggested: true }`).join(',\n');download(text,'suggested-links.js','text/plain')}
+function exportDataset(){download(JSON.stringify({places,links},null,2),'network-dataset.json','application/json')}
+function download(content,name,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+canvas.addEventListener('mousedown',e=>{drag={x:e.clientX,y:e.clientY,ox:view.ox,oy:view.oy,moved:false}});
+window.addEventListener('mousemove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.ox=drag.ox+dx;view.oy=drag.oy+dy;draw()});
+window.addEventListener('mouseup',e=>{if(!drag)return;if(!drag.moved){let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,nearest=null,best=16;valid().forEach(p=>{let q=screenPoint(p),d=Math.hypot(q.x-x,q.y-y);if(d<best){best=d;nearest=p}});if(nearest)select(nearest.id)}drag=null});
+canvas.addEventListener('wheel',e=>{e.preventDefault();let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,old=view.scale,change=e.deltaY<0?1.12:.89;view.scale=Math.max(.15,Math.min(12,old*change));view.ox=x-wrap.clientWidth/2-(x-wrap.clientWidth/2-view.ox)*change;view.oy=y-wrap.clientHeight/2-(y-wrap.clientHeight/2-view.oy)*change;draw()},{passive:false});
+window.addEventListener('resize',sizeCanvas);
+sample();setTimeout(()=>{sizeCanvas();fitView()},60);
+</script></body></html>
