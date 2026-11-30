@@ -343,40 +343,6 @@ tbody tr:hover { background: #eff6ff; }
   padding: 10px;
 }
 
-.meta-pill {
-  display: inline-block;
-  margin: 4px 4px 2px 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  color: #0f172a;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.member-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
-}
-
-.member-chip {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font: 500 0.75rem/1.2 inherit;
-  cursor: pointer;
-}
-
-.member-chip:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: var(--blue-dark);
-}
-
 .splice-item {
   display: flex;
   justify-content: space-between;
@@ -510,7 +476,7 @@ tbody tr:hover { background: #eff6ff; }
           Only suggest bridges between separate clusters
         </label>
 
-        <h3>Selected place, cluster &amp; direct links</h3>
+        <h3>Selected place &amp; direct links</h3>
         <div id="details" class="box">Type or pick a place in the autocomplete box or click any node to inspect.</div>
 
         <h3>Added connections (<span id="addedCountLabel">0</span>)</h3>
@@ -841,7 +807,7 @@ let view = { scale: 1, ox: 0, oy: 0 };
 let drag = null;
 
 /* ==========================================================================
-   3. GRAPH, CLUSTER & GEO MATH
+   3. GRAPH & GEO MATH
    ========================================================================== */
 function norm(val) { return String(val ?? "").trim().toUpperCase(); }
 function pairKey(a, b) { return [norm(a), norm(b)].sort().join("|"); }
@@ -892,57 +858,6 @@ function distToScreenSegment(px, py, A, B) {
   let t = lenSq ? ((px - A.x) * vx + (py - A.y) * vy) / lenSq : 0;
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (A.x + t * vx), py - (A.y + t * vy));
-}
-
-function getPlaceClusterInfo(placeId) {
-  if (!computed || !placeId) return null;
-  const { ps, usable, degree } = computed;
-  const byId = new Map(ps.map(p => [p.id, p]));
-  const adj = new Map(ps.map(p => [p.id, []]));
-
-  for (const l of usable) {
-    const a = resolvePlace(l.from);
-    const b = resolvePlace(l.to);
-    if (!a || !b) continue;
-    adj.get(a.id)?.push(b.id);
-    adj.get(b.id)?.push(a.id);
-  }
-
-  const visited = new Set([placeId]);
-  const queue = [placeId];
-  while (queue.length) {
-    const curr = queue.shift();
-    for (const nxt of (adj.get(curr) || [])) {
-      if (!visited.has(nxt)) {
-        visited.add(nxt);
-        queue.push(nxt);
-      }
-    }
-  }
-
-  let clusterLinks = 0;
-  for (const l of usable) {
-    const a = resolvePlace(l.from);
-    const b = resolvePlace(l.to);
-    if (a && b && visited.has(a.id) && visited.has(b.id)) {
-      clusterLinks += 1;
-    }
-  }
-
-  const members = [...visited]
-    .filter(id => id !== placeId)
-    .map(id => byId.get(id))
-    .filter(Boolean)
-    .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
-
-  const direct = degree.get(placeId) || 0;
-  return {
-    directLinks: direct,
-    clusterSize: visited.size,
-    clusterLinks,
-    members,
-    isIsolated: visited.size === 1 && direct === 0
-  };
 }
 
 function computeNetwork() {
@@ -1713,26 +1628,16 @@ function renderSuggestions() {
 
 function renderAddedLinks() {
   const box = document.getElementById("addedLinksBox");
-  const allAdded = computed.usable.filter(isAddedLink);
-  const scopedAdded = selectedId
-    ? allAdded.filter(l => {
-        const a = resolvePlace(l.from);
-        const b = resolvePlace(l.to);
-        return a && b && (a.id === selectedId || b.id === selectedId);
-      })
-    : allAdded;
+  const addedList = computed.usable.filter(isAddedLink);
+  document.getElementById("addedCountLabel").textContent = addedList.length;
 
-  document.getElementById("addedCountLabel").textContent = scopedAdded.length;
-
-  if (!scopedAdded.length) {
-    box.textContent = selectedId
-      ? "No added connections for this selected place yet."
-      : "No added connections yet. Splice a nearby place or split a corridor below.";
+  if (!addedList.length) {
+    box.textContent = "No added connections yet. Splice a nearby place or split a corridor below.";
     return;
   }
 
   box.innerHTML = "";
-  for (const l of scopedAdded) {
+  for (const l of addedList) {
     const a = resolvePlace(l.from);
     const b = resolvePlace(l.to);
     const row = document.createElement("div");
@@ -1840,7 +1745,6 @@ function renderDetails() {
     return;
   }
 
-  const cInfo = getPlaceClusterInfo(p.id);
   const con = [];
   for (const l of links) {
     const a = resolvePlace(l.from);
@@ -1854,38 +1758,14 @@ function renderDetails() {
     }
   }
 
-  const clusterSummary = cInfo
-    ? (cInfo.isIsolated
-        ? `<span class="meta-pill">Isolated cluster</span><span class="meta-pill">1 place</span><span class="meta-pill">0 links</span>`
-        : `<span class="meta-pill">Cluster: ${cInfo.clusterSize} places</span><span class="meta-pill">Cluster links: ${cInfo.clusterLinks}</span><span class="meta-pill">Direct: ${cInfo.directLinks}</span>`)
-    : "";
-
   box.innerHTML = `<strong>${esc(p.name || p.id)}</strong> <span style="color:#64748b">(${esc(p.id)})</span><br>` +
     `Type: ${esc(p.type || "—")} · Coords: ${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}<br>` +
-    `<div style="margin:6px 0">${clusterSummary}</div>`;
+    `Direct links (${con.length}):`;
 
-  if (cInfo && cInfo.members.length) {
-    const label = document.createElement("div");
-    label.style.marginTop = "6px";
-    label.innerHTML = `<span class="splice-sub">Connected cluster places (${cInfo.members.length}):</span>`;
-    const chips = document.createElement("div");
-    chips.className = "member-chips";
-    for (const m of cInfo.members) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "member-chip";
-      chip.textContent = m.name || m.id;
-      chip.onclick = () => selectPlace(m.id, true);
-      chips.appendChild(chip);
-    }
-    label.appendChild(chips);
-    box.appendChild(label);
+  if (!con.length) {
+    box.innerHTML += " <em>Isolated (no links)</em>";
+    return;
   }
-
-  const dirHead = document.createElement("div");
-  dirHead.style.marginTop = "8px";
-  dirHead.innerHTML = `Direct links (${con.length}):${con.length ? "" : " <em>Isolated (no links)</em>"}`;
-  box.appendChild(dirHead);
 
   for (const item of con) {
     const row = document.createElement("div");
