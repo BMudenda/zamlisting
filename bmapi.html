@@ -1,111 +1,1313 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Offline Network Spider-Web Analyzer</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luangwa &amp; Corridor Spider-Web Analyzer</title>
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--ink:#172033;--muted:#64748b;--green:#16834a;--orange:#d97706;--red:#dc2626;--blue:#2563eb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Segoe UI,Arial,sans-serif}
-header{background:#102a43;color:#fff;padding:18px 20px}header h1{margin:0;font-size:1.35rem}header p{margin:5px 0 0;color:#dbeafe}
-main{max-width:1450px;margin:auto;padding:14px;display:grid;gap:14px}
-.stats{display:grid;grid-template-columns:repeat(7,1fr);gap:9px}.stat,.panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;box-shadow:0 1px 3px #00000008}.stat small{display:block;color:var(--muted)}.stat strong{font-size:1.4rem}
-.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:14px}
-#canvasWrap{height:68vh;min-height:430px;position:relative;border:1px solid #dbe2ea;border-radius:10px;overflow:hidden;background:#fbfdff}
-canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}
-.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:600;cursor:pointer}button.secondary{background:#475569}button.orange{background:#b45309}button:hover{filter:brightness(.94)}
-label{font-size:.9rem}input[type=text],select{padding:8px;border:1px solid #cbd5e1;border-radius:7px}input[type=range]{width:100%}
-.side{display:grid;gap:14px;align-content:start}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:.85rem;margin:8px 0}.legend span{display:flex;align-items:center;gap:6px}.dot{width:12px;height:12px;border-radius:50%}.line{width:24px;border-top:3px solid}.dash{border-top-style:dashed}
-.notice{color:var(--muted);font-size:.83rem;line-height:1.45}.good{color:#166534}.error{color:#b91c1c}
-textarea{width:100%;min-height:190px;font:12px ui-monospace,Consolas,monospace;padding:10px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical}
-.tabs{display:flex;gap:6px;margin-bottom:8px}.tab{background:#e2e8f0;color:#334155}.tab.active{background:#1d4ed8;color:#fff}
-.tablewrap{max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap}th{position:sticky;top:0;background:#f8fafc}
-#details{min-height:100px;line-height:1.5;font-size:.9rem}.small{font-size:.8rem}.toolbarNote{position:absolute;left:10px;bottom:10px;background:#ffffffd9;padding:6px 9px;border-radius:7px;color:#475569;font-size:.78rem;pointer-events:none}
-@media(max-width:950px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(4,1fr)}#canvasWrap{height:58vh}}
-@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}main{padding:9px}}
+:root {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --navy: #0f2942;
+  --navy-2: #1e3a5f;
+  --blue: #2563eb;
+  --blue-dark: #1d4ed8;
+  --green: #15803d;
+  --green-soft: #dcfce7;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --red: #dc2626;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+header {
+  background: linear-gradient(135deg, var(--navy), var(--navy-2));
+  color: #fff;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.header-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+header p {
+  margin: 4px 0 0;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+}
+
+.preset-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+main {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat, .panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+h3 {
+  margin: 14px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--navy-2);
+}
+
+.controls {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 0.85rem/1 inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+button:hover { background: var(--blue-dark); }
+button.secondary { background: #475569; }
+button.secondary:hover { background: #334155; }
+button.orange { background: var(--amber); }
+button.orange:hover { background: #92400e; }
+button.ghost {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+button.ghost:hover { background: rgba(255, 255, 255, 0.22); }
+button.off { opacity: 0.55; }
+
+label.field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 10px;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  color: #334155;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+input[type="text"], select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: #334155;
+  margin: 8px 0 10px;
+}
+
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.line { width: 22px; border-top: 3px solid; display: inline-block; }
+.dash { border-top-style: dashed; }
+
+#canvasWrap {
+  height: 66vh;
+  min-height: 430px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+canvas:active { cursor: grabbing; }
+
+.toolbarNote {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border);
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: #475569;
+  font-size: 0.76rem;
+  pointer-events: none;
+}
+
+.side { display: grid; gap: 16px; }
+.notice { color: var(--muted); font-size: 0.82rem; line-height: 1.45; margin: 8px 0 0; }
+.good { color: var(--green); font-weight: 600; }
+.error { color: var(--red); font-weight: 600; }
+
+textarea {
+  width: 100%;
+  min-height: 210px;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  resize: vertical;
+}
+
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.tab { background: #e2e8f0; color: #334155; }
+.tab:hover { background: #cbd5e1; }
+.tab.active { background: var(--blue); color: #fff; }
+
+.tablewrap {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+}
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #eff6ff; }
+
+#details {
+  min-height: 92px;
+  line-height: 1.5;
+  font-size: 0.86rem;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.route-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #canvasWrap { height: 56vh; }
+}
+
+@media (max-width: 580px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main { padding: 10px; }
+}
 </style>
 </head>
 <body>
-<header><h1>🕸️ Offline Network Spider-Web Analyzer</h1><p>Coordinate-based network visualization — no map service or external mapping app required.</p></header>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
+      <p>Offline network topology &amp; distance inspector — no external map tiles or routing APIs required.</p>
+    </div>
+    <div class="preset-bar">
+      <button class="ghost" type="button" onclick="loadPreset('luangwa')">Luangwa Hub &amp; Corridors</button>
+      <button class="ghost" type="button" onclick="loadPreset('corridor')">Lusaka–Luangwa Trunk</button>
+    </div>
+  </div>
+</header>
+
 <main>
-<section class="stats">
-<div class="stat"><small>Valid places</small><strong id="stPlaces">0</strong></div><div class="stat"><small>Existing links</small><strong id="stLinks">0</strong></div><div class="stat"><small>Suggestions</small><strong id="stSug">0</strong></div><div class="stat"><small>Isolated nodes</small><strong id="stIso">0</strong></div><div class="stat"><small>Clusters</small><strong id="stCluster">0</strong></div><div class="stat"><small>Average link</small><strong id="stAvg">—</strong></div><div class="stat"><small>Network density</small><strong id="stDensity">—</strong></div>
-</section>
-<section class="layout">
-<div class="panel">
-<div class="controls"><button onclick="analyze()">Analyze</button><button class="secondary" onclick="fitView()">Fit network</button><button class="secondary" onclick="resetView()">Reset view</button><button class="secondary" onclick="toggleExisting()">Existing links</button><button class="orange" onclick="toggleSuggested()">Suggestions</button><button class="secondary" onclick="clearSelection()">Clear selection</button></div>
-<div class="legend"><span><i class="dot" style="background:#2563eb"></i>Place</span><span><i class="line" style="border-color:#16834a"></i>Existing</span><span><i class="line dash" style="border-color:#d97706"></i>Suggested</span><span><i class="dot" style="background:#dc2626"></i>Isolated</span></div>
-<div id="canvasWrap"><canvas id="network"></canvas><div class="toolbarNote">Scroll to zoom · drag to pan · click a node to inspect</div></div>
-<p class="notice">Nodes are placed using longitude and latitude on a simplified flat coordinate projection. Lines and suggestions are calculated locally. These distances are straight-line distances, not confirmed road distances.</p>
-</div>
-<div class="side">
-<div class="panel"><h2>Suggestion settings</h2>
-<label>Suggest links within <b><span id="thVal">25</span> km</b></label><input id="threshold" type="range" min="1" max="200" value="25" oninput="thresholdUpdate()">
-<label><input id="clusterOnly" type="checkbox" checked> Prioritize links between separate clusters</label><br><br>
-<label>Suggestion limit</label><select id="limit" onchange="analyze()"><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="0">Unlimited</option></select>
-<h3>Selected place</h3><div id="details">Click a node to inspect.</div></div>
-<div class="panel"><h2>Search</h2><div class="controls"><input id="search" placeholder="Name or ID" style="flex:1"><button class="secondary" onclick="searchPlace()">Find</button></div>
-<h3>Suggested links</h3><div class="tablewrap"><table id="suggestTable"><thead><tr><th>Pair</th><th>Distance</th><th>Reason</th></tr></thead><tbody></tbody></table></div><button class="orange" style="margin-top:10px" onclick="exportSuggestions()">Export suggestions</button></div>
-</div></section>
-<section class="panel"><h2>Dataset editor</h2><p class="notice">Paste JSON arrays. Places: <code>id, name, lat, lon</code> (type is optional). Links: <code>from, to, distanceKm</code>. Connections can reference IDs or place names. Use valid coordinates and avoid placeholder zeros unless they are real coordinates.</p>
-<div class="tabs"><button class="tab active" id="tp" onclick="switchTab('p')">Places</button><button class="tab" id="tl" onclick="switchTab('l')">Distance links</button></div>
-<textarea id="placesBox"></textarea><textarea id="linksBox" style="display:none"></textarea>
-<div class="controls" style="margin-top:10px"><button onclick="loadDataset()">Load & analyze</button><button class="secondary" onclick="sample()">Sample dataset</button><button class="secondary" onclick="exportDataset()">Export dataset JSON</button></div><div id="status" class="notice"></div></section>
-<section class="panel"><h2>Place connectivity</h2><div class="controls"><select id="filter" onchange="renderPlaceTable()"><option value="all">All</option><option value="isolated">Isolated</option><option value="one">One link</option><option value="connected">Two or more links</option></select></div><div class="tablewrap"><table id="placeTable"><thead><tr><th>Place</th><th>Type</th><th>Degree</th><th>Coordinates</th></tr></thead><tbody></tbody></table></div></section>
+  <section class="stats" aria-label="Network summary metrics">
+    <div class="stat"><small>Valid places</small><strong id="stPlaces">0</strong></div>
+    <div class="stat"><small>Existing links</small><strong id="stLinks">0</strong></div>
+    <div class="stat"><small>Suggestions</small><strong id="stSug">0</strong></div>
+    <div class="stat"><small>Isolated nodes</small><strong id="stIso">0</strong></div>
+    <div class="stat"><small>Clusters</small><strong id="stCluster">0</strong></div>
+    <div class="stat"><small>Avg road link</small><strong id="stAvg">—</strong></div>
+    <div class="stat"><small>Density</small><strong id="stDensity">—</strong></div>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Network Canvas</h2>
+        <div class="controls">
+          <button type="button" onclick="analyze()">Analyze</button>
+          <button class="secondary" type="button" onclick="fitView()">Fit</button>
+          <button class="secondary" type="button" onclick="resetView()">Reset</button>
+          <button class="secondary" id="btnExisting" type="button" onclick="toggleExisting()">Existing</button>
+          <button class="orange" id="btnSug" type="button" onclick="toggleSuggested()">Suggestions</button>
+          <button class="secondary" id="btnLabels" type="button" onclick="toggleLabels()">Labels</button>
+          <button class="secondary" type="button" onclick="clearSelection()">Clear</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#2563eb"></i>Place</span>
+        <span><i class="dot" style="background:#dc2626"></i>Isolated</span>
+        <span><i class="line" style="border-color:#15803d"></i>Road link (km)</span>
+        <span><i class="line dash" style="border-color:#b45309"></i>Suggested link</span>
+      </div>
+
+      <div id="canvasWrap">
+        <canvas id="network"></canvas>
+        <div class="toolbarNote">Scroll to zoom · drag to pan · click a node to inspect</div>
+      </div>
+
+      <p class="notice">
+        Approximate coordinates project places onto a local flat plane. Existing link labels show <code>distanceKm</code> when provided; suggestion thresholds use straight-line Haversine distance.
+      </p>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>Inspector &amp; Suggestions</h2>
+        <label class="field">
+          <span>Suggest links within <strong><span id="thVal">15</span> km</strong></span>
+          <input id="threshold" type="range" min="1" max="150" value="15" oninput="onThresholdChange()">
+        </label>
+        <label class="check">
+          <input id="clusterOnly" type="checkbox" checked onchange="analyze()">
+          Prioritize bridges between separate clusters
+        </label>
+        <label class="field">
+          <span>Suggestion cap</span>
+          <select id="limit" onchange="analyze()">
+            <option value="100">100</option>
+            <option value="250" selected>250</option>
+            <option value="500">500</option>
+            <option value="0">Unlimited</option>
+          </select>
+        </label>
+
+        <h3>Selected place</h3>
+        <div id="details">Click a node or row to inspect connections.</div>
+
+        <h3>Shortest road path check</h3>
+        <div class="controls">
+          <select id="pathTarget" onchange="updateShortestPath()" style="flex:1"></select>
+        </div>
+        <div id="pathResult" class="route-box">Select a place to compute shortest road distance.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Search &amp; Candidate Links</h2>
+        <div class="controls">
+          <input id="search" type="text" placeholder="Search place name or ID" style="flex:1" onkeydown="if(event.key==='Enter')searchPlace()">
+          <button class="secondary" type="button" onclick="searchPlace()">Find</button>
+        </div>
+
+        <h3>Suggested links</h3>
+        <div class="tablewrap">
+          <table id="suggestTable">
+            <thead><tr><th>Pair</th><th>Straight-line</th><th>Reason</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button class="orange" type="button" style="margin-top:10px" onclick="exportSuggestions()">Export suggestions</button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Dataset Editor</h2>
+      <div class="controls">
+        <button type="button" onclick="loadDataset()">Load &amp; analyze</button>
+        <button class="secondary" type="button" onclick="loadPreset('luangwa')">Reload Luangwa</button>
+        <button class="secondary" type="button" onclick="exportDataset()">Export JSON</button>
+      </div>
+    </div>
+    <p class="notice">
+      Edit JSON arrays directly. Places require <code>id, name, lat, lon</code>; links require <code>from, to, distanceKm</code>.
+    </p>
+    <div class="tabs">
+      <button class="tab active" id="tabPlaces" type="button" onclick="switchTab('p')">Places</button>
+      <button class="tab" id="tabLinks" type="button" onclick="switchTab('l')">Distance links</button>
+    </div>
+    <textarea id="placesBox" spellcheck="false"></textarea>
+    <textarea id="linksBox" spellcheck="false" style="display:none"></textarea>
+    <div id="status" class="notice"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Place Connectivity</h2>
+      <select id="filter" onchange="renderPlaceTable()" style="max-width:220px">
+        <option value="all">All places</option>
+        <option value="isolated">Isolated (0 links)</option>
+        <option value="one">1 link</option>
+        <option value="connected">2 or more links</option>
+      </select>
+    </div>
+    <div class="tablewrap">
+      <table id="placeTable">
+        <thead><tr><th>Place</th><th>ID</th><th>Type</th><th>Degree</th><th>Coordinates</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
 </main>
+
 <script>
-const canvas=document.getElementById('network'),ctx=canvas.getContext('2d'),wrap=document.getElementById('canvasWrap');
-let places=[],links=[],suggestions=[],selected=null,showLinks=true,showSug=true,view={scale:1,ox:0,oy:0},drag=null,computed=null;
-const samplePlaces=[
-{id:"LUSAKA",name:"Lusaka",lat:-15.4167,lon:28.2833,type:"Town"},
-{id:"CHONGWE",name:"Chongwe",lat:-15.3500,lon:28.6833,type:"Town"},
-{id:"RUFUNSA",name:"Rufunsa",lat:-15.1167,lon:29.0167,type:"Town"},
-{id:"LUANGWA",name:"Luangwa",lat:-15.6167,lon:30.4167,type:"Town"},
-{id:"CHITOPE",name:"Chitope",lat:-15.5000,lon:30.2000,type:"Settlement"},
-{id:"KATONDWE",name:"Katondwe",lat:-15.7000,lon:30.3000,type:"Settlement"}];
-const sampleLinks=[{from:"LUSAKA",to:"CHONGWE",distanceKm:55},{from:"CHONGWE",to:"RUFUNSA",distanceKm:70},{from:"RUFUNSA",to:"LUANGWA",distanceKm:120},{from:"LUANGWA",to:"KATONDWE",distanceKm:40}];
-function sample(){places=samplePlaces.map(x=>({...x}));links=sampleLinks.map(x=>({...x}));sync();analyze();status("Sample data loaded. Paste your own data to replace it.")}
-function sync(){placesBox.value=JSON.stringify(places,null,2);linksBox.value=JSON.stringify(links,null,2)}
-function switchTab(which){let p=which==='p';placesBox.style.display=p?'block':'none';linksBox.style.display=p?'none':'block';tp.classList.toggle('active',p);tl.classList.toggle('active',!p)}
-function status(m,e=false){let s=document.getElementById('status');s.textContent=m;s.className=e?'notice error':'notice good'}
-function loadDataset(){try{let p=JSON.parse(placesBox.value),l=JSON.parse(linksBox.value);if(!Array.isArray(p)||!Array.isArray(l))throw Error("Inputs must both be JSON arrays.");places=p;links=l;analyze();status(`Loaded ${places.length} places and ${links.length} links.`)}catch(e){status(e.message,true)}}
-function valid(){return places.filter(p=>p.id!=null&&Number.isFinite(+p.lat)&&Number.isFinite(+p.lon)&&+p.lat>=-90&&+p.lat<=90&&+p.lon>=-180&&+p.lon<=180)}
-function dist(a,b){const R=6371,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),lat1=rad(a.lat),lat2=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(Math.min(1,h)))}
-function norm(x){return String(x??'').trim().toUpperCase()}
-function resolve(ref){let n=norm(ref);return places.find(p=>norm(p.id)===n)||places.find(p=>norm(p.name)===n)}
-function key(a,b){return [norm(a),norm(b)].sort().join('|')}
-function calculate(){let ps=valid(),usable=links.filter(l=>resolve(l.from)&&resolve(l.to)&&resolve(l.from).id!==resolve(l.to).id),keys=new Set(),degree=new Map(ps.map(p=>[p.id,0]));usable.forEach(l=>{let a=resolve(l.from).id,b=resolve(l.to).id;keys.add(key(a,b));if(degree.has(a))degree.set(a,degree.get(a)+1);if(degree.has(b))degree.set(b,degree.get(b)+1)});
-let parent=new Map(ps.map(p=>[p.id,p.id]));function root(x){while(parent.get(x)!==x){parent.set(x,parent.get(parent.get(x)));x=parent.get(x)}return x}function unite(a,b){if(parent.has(a)&&parent.has(b)){let x=root(a),y=root(b);if(x!==y)parent.set(y,x)}}usable.forEach(l=>unite(resolve(l.from).id,resolve(l.to).id));let groups=new Map();ps.forEach(p=>{let r=root(p.id);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(p.id)});
-let threshold=+thresholdInput.value,inter=clusterOnly.checked,all=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){let a=ps[i],b=ps[j],d=dist(a,b),separate=root(a.id)!==root(b.id);if(d<=threshold&&!keys.has(key(a.id,b.id))&&(!inter||separate))all.push({from:a.id,to:b.id,distanceKm:d,reason:separate?'Bridge between clusters':'Nearby missing link'})}all.sort((a,b)=>a.distanceKm-b.distanceKm);let lim=+limit.value;if(lim)all=all.slice(0,lim);return {ps,usable,degree,groups,all,keys}}
-const thresholdInput=document.getElementById('threshold'),clusterOnly=document.getElementById('clusterOnly'),limit=document.getElementById('limit');
-function analyze(){if(!places.length){status("No places loaded.",true);return}computed=calculate();suggestions=computed.all;draw();stats();renderSuggestions();renderPlaceTable();status(`Analysis complete: ${computed.ps.length} valid places, ${computed.usable.length} existing links, ${suggestions.length} suggestions.`)}
-function sizeCanvas(){let r=wrap.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=r.width*dpr;canvas.height=r.height*dpr;canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function coords(){let ps=valid();if(!ps.length)return{};let minLon=Math.min(...ps.map(p=>+p.lon)),maxLon=Math.max(...ps.map(p=>+p.lon)),minLat=Math.min(...ps.map(p=>+p.lat)),maxLat=Math.max(...ps.map(p=>+p.lat));let spanLon=maxLon-minLon||.01,spanLat=maxLat-minLat||.01;let W=wrap.clientWidth,H=wrap.clientHeight,pad=60;let factor=Math.min((W-pad*2)/spanLon,(H-pad*2)/spanLat);let base={};ps.forEach(p=>{base[p.id]={x:(+p.lon-(minLon+maxLon)/2)*factor,y:-(+p.lat-(minLat+maxLat)/2)*factor}});return base}
-let baseCoords={};
-function screenPoint(p){let b=baseCoords[p.id];return{x:wrap.clientWidth/2+view.ox+b.x*view.scale,y:wrap.clientHeight/2+view.oy+b.y*view.scale}}
-function draw(){if(!ctx||!wrap.clientWidth)return;baseCoords=coords();ctx.clearRect(0,0,wrap.clientWidth,wrap.clientHeight);ctx.fillStyle='#fbfdff';ctx.fillRect(0,0,wrap.clientWidth,wrap.clientHeight);let ps=valid();if(!ps.length)return;
-ctx.save();ctx.setLineDash([]);if(showLinks){computed?.usable.forEach(l=>{let a=resolve(l.from),b=resolve(l.to);if(!a||!b)return;let A=screenPoint(a),B=screenPoint(b);ctx.strokeStyle='#16834a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();let label=l.distanceKm!=null?`${(+l.distanceKm).toFixed(1)} km`:dist(a,b).toFixed(1)+' km';labelLine(A,B,label,'#12643b')})}
-if(showSug){suggestions.forEach(s=>{let a=places.find(p=>p.id===s.from),b=places.find(p=>p.id===s.to);if(!a||!b)return;let A=screenPoint(a),B=screenPoint(b);ctx.strokeStyle='#d97706';ctx.lineWidth=1.8;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.setLineDash([])})}
-ps.forEach(p=>{let q=screenPoint(p),deg=computed?.degree.get(p.id)||0,iso=deg===0;ctx.beginPath();ctx.arc(q.x,q.y,selected===p.id?9:iso?7:5.5,0,Math.PI*2);ctx.fillStyle=iso?'#dc2626':'#2563eb';ctx.fill();ctx.strokeStyle=selected===p.id?'#111827':'#fff';ctx.lineWidth=selected===p.id?3:1.5;ctx.stroke();ctx.font='12px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#162033';ctx.fillText(p.name||p.id,q.x+9,q.y-8)});
-ctx.restore()}
-function labelLine(A,B,text,color){let x=(A.x+B.x)/2,y=(A.y+B.y)/2;ctx.font='11px system-ui';let w=ctx.measureText(text).width+8;ctx.fillStyle='#ffffffd9';ctx.fillRect(x-w/2,y-8,w,16);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y)}
-function fitView(){view={scale:1,ox:0,oy:0};let ps=valid();if(ps.length){baseCoords=coords();let pts=ps.map(p=>baseCoords[p.id]),W=wrap.clientWidth,H=wrap.clientHeight,minx=Math.min(...pts.map(p=>p.x)),maxx=Math.max(...pts.map(p=>p.x)),miny=Math.min(...pts.map(p=>p.y)),maxy=Math.max(...pts.map(p=>p.y)),spanx=maxx-minx||1,spany=maxy-miny||1;view.scale=Math.min((W-100)/spanx,(H-100)/spany,1);view.ox=0;view.oy=0}draw()}
-function resetView(){view={scale:1,ox:0,oy:0};fitView()}
-function stats(){let c=computed,n=c.ps.length,edges=c.usable.length,iso=[...c.degree.values()].filter(x=>x===0).length,known=links.filter(l=>l.distanceKm!=null&&Number.isFinite(+l.distanceKm)),avg=known.length?known.reduce((s,l)=>s+(+l.distanceKm),0)/known.length:null,poss=n*(n-1)/2;stPlaces.textContent=n;stLinks.textContent=edges;stSug.textContent=suggestions.length;stIso.textContent=iso;stCluster.textContent=c.groups.size;stAvg.textContent=avg===null?'—':avg.toFixed(1)+' km';stDensity.textContent=poss?(edges/poss*100).toFixed(1)+'%':'—'}
-function renderSuggestions(){let tb=document.querySelector('#suggestTable tbody');tb.innerHTML='';suggestions.slice(0,250).forEach(s=>{let a=places.find(p=>p.id===s.from),b=places.find(p=>p.id===s.to),tr=document.createElement('tr');tr.innerHTML=`<td>${esc(a?.name||s.from)} ↔ ${esc(b?.name||s.to)}</td><td>${s.distanceKm.toFixed(1)} km</td><td>${esc(s.reason)}</td>`;tr.onclick=()=>select(s.from);tb.appendChild(tr)})}
-function renderPlaceTable(){let f=filter.value,tb=document.querySelector('#placeTable tbody');tb.innerHTML='';computed.ps.filter(p=>{let d=computed.degree.get(p.id)||0;return f==='all'||f==='isolated'&&d===0||f==='one'&&d===1||f==='connected'&&d>=2}).forEach(p=>{let d=computed.degree.get(p.id)||0,tr=document.createElement('tr');tr.innerHTML=`<td>${esc(p.name||p.id)}</td><td>${esc(p.type||'')}</td><td>${d}</td><td>${(+p.lat).toFixed(5)}, ${(+p.lon).toFixed(5)}</td>`;tr.onclick=()=>select(p.id);tb.appendChild(tr)})}
-function select(id){selected=id;let p=places.find(x=>x.id===id);if(!p)return;let con=[];links.forEach(l=>{let a=resolve(l.from),b=resolve(l.to);if(a&&b&&(a.id===id||b.id===id)){let other=a.id===id?b:a;con.push(`${other.name||other.id} — ${l.distanceKm!=null?l.distanceKm+' km':dist(p,other).toFixed(1)+' km'}`)}});details.innerHTML=`<b>${esc(p.name||p.id)}</b><br>ID: ${esc(p.id)}<br>Type: ${esc(p.type||'—')}<br>Coordinates: ${p.lat}, ${p.lon}<br>Existing links: ${con.length}<br>${con.length?con.map(esc).join('<br>'):'No connections (isolated)'}`;draw()}
-function clearSelection(){selected=null;details.textContent='Click a node to inspect.';draw()}
-function searchPlace(){let q=norm(search.value),p=places.find(x=>norm(x.id).includes(q)||norm(x.name).includes(q));if(p)select(p.id);else status('No matching place found.',true)}
-function toggleExisting(){showLinks=!showLinks;draw()}function toggleSuggested(){showSug=!showSug;draw()}
-function thresholdUpdate(){thVal.textContent=thresholdInput.value;analyze()}
-function exportSuggestions(){let text=suggestions.map(s=>`{ from: "${s.from}", to: "${s.to}", distanceKm: ${s.distanceKm.toFixed(1)}, suggested: true }`).join(',\n');download(text,'suggested-links.js','text/plain')}
-function exportDataset(){download(JSON.stringify({places,links},null,2),'network-dataset.json','application/json')}
-function download(content,name,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-canvas.addEventListener('mousedown',e=>{drag={x:e.clientX,y:e.clientY,ox:view.ox,oy:view.oy,moved:false}});
-window.addEventListener('mousemove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.ox=drag.ox+dx;view.oy=drag.oy+dy;draw()});
-window.addEventListener('mouseup',e=>{if(!drag)return;if(!drag.moved){let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,nearest=null,best=16;valid().forEach(p=>{let q=screenPoint(p),d=Math.hypot(q.x-x,q.y-y);if(d<best){best=d;nearest=p}});if(nearest)select(nearest.id)}drag=null});
-canvas.addEventListener('wheel',e=>{e.preventDefault();let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,old=view.scale,change=e.deltaY<0?1.12:.89;view.scale=Math.max(.15,Math.min(12,old*change));view.ox=x-wrap.clientWidth/2-(x-wrap.clientWidth/2-view.ox)*change;view.oy=y-wrap.clientHeight/2-(y-wrap.clientHeight/2-view.oy)*change;draw()},{passive:false});
-window.addEventListener('resize',sizeCanvas);
-sample();setTimeout(()=>{sizeCanvas();fitView()},60);
-</script></body></html>
+/* ==========================================================================
+   1. DATASETS & PRESETS
+   ========================================================================== */
+const LUANGWA_PLACES = [
+  { id: "LUANGWA_BUS", name: "Luangwa Bus Station", lat: -15.6167, lon: 30.4167, type: "Hub" },
+  { id: "YELLOW_SHOP", name: "Yellow Shop", lat: -15.6165, lon: 30.4172, type: "Market/Stop" },
+  { id: "BOMA_FILLING_STATION", name: "Boma Filling Station", lat: -15.6150, lon: 30.4190, type: "Fuel/Hub" },
+  { id: "FEIRA_GARDENS", name: "Feira Gardens", lat: -15.6149, lon: 30.4191, type: "Landmark" },
+  { id: "ZRA_LUANGWA_CUSTOMS", name: "ZRA Luangwa Customs", lat: -15.6130, lon: 30.4220, type: "Border/Gov" },
+  { id: "ZICB_LUANGWA", name: "ZICB Luangwa", lat: -15.6140, lon: 30.4205, type: "Bank" },
+  { id: "LUANGWA_IMMIGRATION_BORDER_POST", name: "Immigration Border Post", lat: -15.6120, lon: 30.4235, type: "Border/Gov" },
+  { id: "DISTRICT_COMMISSIONER_OFFICE", name: "District Commissioner Office", lat: -15.6145, lon: 30.4180, type: "Gov" },
+  { id: "LUANGWA_COUNCIL_LODGE", name: "Luangwa Council Lodge", lat: -15.6152, lon: 30.4178, type: "Lodge" },
+  { id: "KANTULENI_EXECUTIVE_LODGE", name: "Kantuleni Executive Lodge", lat: -15.6155, lon: 30.4182, type: "Lodge" },
+  { id: "LUANGWA_HARBOUR", name: "Luangwa Harbour", lat: -15.6160, lon: 30.4186, type: "River/Hub" },
+  { id: "LUANGWA_POLICE_STATION", name: "Luangwa Police Station", lat: -15.6138, lon: 30.4174, type: "Gov" },
+  { id: "LUANGWA_POST_OFFICE", name: "Luangwa Post Office", lat: -15.6142, lon: 30.4176, type: "Gov" },
+  { id: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", name: "DEBS Offices", lat: -15.6132, lon: 30.4170, type: "Gov" },
+  { id: "YANGOMA_LODGE", name: "Yangoma Lodge", lat: -15.6122, lon: 30.4165, type: "Lodge" },
+  { id: "LUANGWA_BOMA_CLINIC", name: "Luangwa Boma Clinic", lat: -15.6110, lon: 30.4158, type: "Health" },
+  { id: "LUANGWA_TOWN_COUNCIL", name: "Luangwa Town Council", lat: -15.6158, lon: 30.4155, type: "Gov" },
+  { id: "JUSTIFELI_LODGE", name: "Justifeli Lodge", lat: -15.6164, lon: 30.4148, type: "Lodge" },
+  { id: "HILL_VIEW_PUB", name: "Hill View Pub", lat: -15.6170, lon: 30.4142, type: "Venue" },
+  { id: "NATIONAL_REGISTRATION_OFFICE", name: "National Registration Office", lat: -15.6148, lon: 30.4140, type: "Gov" },
+  { id: "CHIDADA_GROUND", name: "Chidada Ground", lat: -15.6135, lon: 30.4125, type: "Landmark" },
+  { id: "CHIDADA_COMMUNITY", name: "Chidada Community", lat: -15.6120, lon: 30.4105, type: "Settlement" },
+  { id: "DZALO_SKILLS_TRAINING", name: "Dzalo Skills Training", lat: -15.6175, lon: 30.4120, type: "School" },
+  { id: "KAMBOLOZO_COMMUNITY", name: "Cambolozo Community", lat: -15.6190, lon: 30.4090, type: "Settlement" },
+  { id: "BM_RESIDENCE", name: "BM Residence", lat: -15.6185, lon: 30.4135, type: "Landmark" },
+  { id: "ZAM_LISTING_RIDES", name: "ZamListing Rides Hub", lat: -15.6186, lon: 30.4136, type: "Hub" },
+  { id: "CAR_WASH_PUB", name: "Car Wash Pub", lat: -15.6178, lon: 30.4110, type: "Venue" },
+  { id: "ZESCO_LUANGWA", name: "ZESCO Luangwa", lat: -15.6115, lon: 30.4060, type: "Utility" },
+  { id: "SOWETO_JUNCTION", name: "Soweto Junction", lat: -15.6095, lon: 30.4040, type: "Junction" },
+  { id: "AIRSTRIP", name: "Luangwa Airstrip", lat: -15.6040, lon: 30.4010, type: "Transport" },
+  { id: "SOWETO_COMMUNITY", name: "Soweto Community", lat: -15.6060, lon: 30.3980, type: "Settlement" },
+  { id: "KAMOBA_COMMUNITY", name: "Kamoba Community", lat: -15.5980, lon: 30.3920, type: "Settlement" },
+  { id: "LUANGWA_DISTRICT_HOSPITAL", name: "Luangwa District Hospital", lat: -15.5920, lon: 30.3880, type: "Health" },
+  { id: "MANDOMBE_COMMUNITY", name: "Mandombe Community", lat: -15.5880, lon: 30.3840, type: "Settlement" },
+  { id: "LUANGWA_MAIN_SDA", name: "Luangwa Main SDA", lat: -15.6125, lon: 30.4090, type: "Church" },
+  { id: "INDECO_BUILDING", name: "Indeco Building", lat: -15.6140, lon: 30.4130, type: "Landmark" },
+  { id: "JB_THREE_BOARDERS_CLUB", name: "JB Three Boarders Club", lat: -15.6150, lon: 30.4150, type: "Venue" },
+  { id: "INDECO_COMMUNITY", name: "Indeco Community", lat: -15.6155, lon: 30.4080, type: "Settlement" },
+  { id: "JB_THREE_BOARDERS_MALL", name: "JB Three Boarders Mall", lat: -15.6158, lon: 30.4170, type: "Market/Stop" },
+  { id: "RIVER_SPOT", name: "River Spot", lat: -15.6160, lon: 30.4173, type: "Venue" },
+  { id: "NYABOTA_LODGE", name: "Nyabota Lodge", lat: -15.6166, lon: 30.4162, type: "Lodge" },
+  { id: "LUANGWA_BASIC_SCHOOL", name: "Luangwa Basic School", lat: -15.6172, lon: 30.4158, type: "School" },
+  { id: "LUANGWA_MARKET", name: "Luangwa Market", lat: -15.6174, lon: 30.4168, type: "Market/Stop" },
+  { id: "MAKICHILO_LODGE", name: "Makichilo Lodge", lat: -15.6182, lon: 30.4164, type: "Lodge" },
+  { id: "GERASMOS_SAFARI_LODGE", name: "Gerasmo's Safari Lodge", lat: -15.6190, lon: 30.4160, type: "Lodge" },
+  { id: "UCZ_FEIRA", name: "UCZ Feira", lat: -15.6176, lon: 30.4152, type: "Church" },
+  { id: "PENTECOSTAL_ASSEMBLY", name: "Pentecostal Assembly", lat: -15.6178, lon: 30.4149, type: "Church" },
+  { id: "FEIRA_KINGDOM_HALL", name: "Feira Kingdom Hall", lat: -15.6171, lon: 30.4160, type: "Church" },
+  { id: "ANGLICAN_CHURCH", name: "Anglican Church", lat: -15.6169, lon: 30.4159, type: "Church" },
+  { id: "FEIRA_NATIONAL_ASSEMBLY", name: "Feira National Assembly", lat: -15.6159, lon: 30.4156, type: "Gov" },
+  { id: "FEIRA_DAY_SECONDARY_SCHOOL", name: "Feira Day Secondary School", lat: -15.6205, lon: 30.4120, type: "School" },
+  { id: "FEIRA_DAY_COMMUNITY", name: "Feira Day Community", lat: -15.6225, lon: 30.4090, type: "Settlement" },
+  { id: "BIG_2_ZAMBEZI_WATERFRONT", name: "Big 2 Zambezi Waterfront", lat: -15.6240, lon: 30.4220, type: "River/Hub" },
+  { id: "CHILOMBWE_COMMUNITY_SCHOOL", name: "Chilombwe Community School", lat: -15.6310, lon: 30.4140, type: "School" },
+  { id: "KAKARO_PRIMARY_SCHOOL", name: "Kakaro Primary School", lat: -15.5450, lon: 30.3400, type: "School" },
+  { id: "KAKARO_LIBERATION_HERITAGE_SITE", name: "Kakaro Liberation Heritage Site", lat: -15.5360, lon: 30.3320, type: "Landmark" },
+  { id: "KAPOCHE", name: "Kapoche", lat: -15.4400, lon: 30.2500, type: "Settlement" },
+  { id: "CHIRIWE_PRIMARY_SCHOOL", name: "Chiriwe Primary School", lat: -15.4100, lon: 30.2150, type: "School" },
+  { id: "LUANGWA_SECONDARY_SCHOOL", name: "Luangwa Secondary School", lat: -15.3800, lon: 30.1800, type: "School" },
+  { id: "LUANGWA_HIGH_SCHOOL_POLICE_POST", name: "Katondwe Police Post", lat: -15.3740, lon: 30.1740, type: "Gov" },
+  { id: "SDA_KATONDWE", name: "SDA Katondwe", lat: -15.3680, lon: 30.1680, type: "Church" },
+  { id: "KATONDWE_MISSION_HOSPITAL", name: "Katondwe Mission Hospital", lat: -15.3550, lon: 30.1550, type: "Health" },
+  { id: "KATONDWE_PRIMARY_SCHOOL", name: "Katondwe Primary School", lat: -15.3520, lon: 30.1520, type: "School" },
+  { id: "KATONDWE_GIRLS_SECONDARY_SCHOOL", name: "Katondwe Girls Secondary", lat: -15.3519, lon: 30.1519, type: "School" },
+  { id: "KATONDWE_CHAPEL", name: "Katondwe Chapel", lat: -15.3515, lon: 30.1510, type: "Church" },
+  { id: "KATONDWE_CHAZ_HOTEL", name: "Katondwe CHAZ Hotel", lat: -15.3490, lon: 30.1490, type: "Lodge" },
+  { id: "PASSOVER_LIVING_LAMB", name: "Passover Living Lamb", lat: -15.3465, lon: 30.1465, type: "Church" },
+  { id: "KATONDWE_DAM", name: "Katondwe Dam", lat: -15.3455, lon: 30.1455, type: "Landmark" },
+  { id: "MWAVI_SECONDARY_SCHOOL", name: "Mwavi Secondary School", lat: -15.4850, lon: 30.1950, type: "School" },
+  { id: "CHITOPE_RURAL_HEALTH_CENTRE", name: "Chitope Rural Health Centre", lat: -15.4950, lon: 30.1980, type: "Health" },
+  { id: "CHITOPE", name: "Chitope", lat: -15.5000, lon: 30.2000, type: "Settlement" },
+  { id: "MWALILA_PRIMARY_SCHOOL", name: "Mwalila Primary School", lat: -15.5350, lon: 30.1750, type: "School" },
+  { id: "KAUNGA_SECONDARY_SCHOOL", name: "Kaunga Secondary School", lat: -15.5650, lon: 30.1550, type: "School" },
+  { id: "KASINSA", name: "Kasinsa", lat: -15.5250, lon: 30.2350, type: "Settlement" },
+  { id: "LUANGWA_BRIDGE_MARKET", name: "Luangwa Bridge Market", lat: -15.5850, lon: 30.2150, type: "Market/Stop" },
+  { id: "LUANGWA_BRIDGE", name: "Luangwa Bridge", lat: -15.6020, lon: 30.2180, type: "Junction" },
+  { id: "KAVALAMANJA", name: "Kavalamanja", lat: -15.5300, lon: 30.3600, type: "Settlement" },
+  { id: "MWANAMWALI", name: "Mwanamwali", lat: -15.4700, lon: 30.3200, type: "Settlement" }
+];
+
+const LUANGWA_LINKS = [
+  { from: "ZRA_LUANGWA_CUSTOMS", to: "LUANGWA_BUS", distanceKm: 1.3 },
+  { from: "ZICB_LUANGWA", to: "LUANGWA_BUS", distanceKm: 0.75 },
+  { from: "LUANGWA_BUS", to: "YELLOW_SHOP", distanceKm: 0.015 },
+  { from: "LUANGWA_BUS", to: "BOMA_FILLING_STATION", distanceKm: 0.4 },
+  { from: "LUANGWA_MARKET", to: "MAKICHILO_LODGE", distanceKm: 0.4 },
+  { from: "MAKICHILO_LODGE", to: "GERASMOS_SAFARI_LODGE", distanceKm: 0.3 },
+  { from: "MAKICHILO_LODGE", to: "UCZ_FEIRA", distanceKm: 0.5 },
+  { from: "YELLOW_SHOP", to: "UCZ_FEIRA", distanceKm: 0.6 },
+  { from: "UCZ_FEIRA", to: "PENTECOSTAL_ASSEMBLY", distanceKm: 0.08 },
+  { from: "BOMA_FILLING_STATION", to: "FEIRA_GARDENS", distanceKm: 0.01 },
+  { from: "FEIRA_GARDENS", to: "ZICB_LUANGWA", distanceKm: 0.85 },
+  { from: "ZICB_LUANGWA", to: "LUANGWA_IMMIGRATION_BORDER_POST", distanceKm: 0.28 },
+  { from: "LUANGWA_IMMIGRATION_BORDER_POST", to: "YELLOW_SHOP", distanceKm: 1.4 },
+  { from: "LUANGWA_IMMIGRATION_BORDER_POST", to: "DISTRICT_COMMISSIONER_OFFICE", distanceKm: 0.5 },
+  { from: "ZAM_LISTING_RIDES", to: "LUANGWA_BUS", distanceKm: 2.6 },
+  { from: "ZESCO_LUANGWA", to: "LUANGWA_BUS", distanceKm: 1.6 },
+  { from: "KAPOCHE", to: "LUANGWA_BUS", distanceKm: 27.0 },
+  { from: "KAPOCHE", to: "KAKARO_LIBERATION_HERITAGE_SITE", distanceKm: 16.4 },
+  { from: "KAKARO_PRIMARY_SCHOOL", to: "KAKARO_LIBERATION_HERITAGE_SITE", distanceKm: 1.2 },
+  { from: "KAKARO_PRIMARY_SCHOOL", to: "LUANGWA_DISTRICT_HOSPITAL", distanceKm: 7.1 },
+  { from: "ZESCO_LUANGWA", to: "LUANGWA_MAIN_SDA", distanceKm: 0.65 },
+  { from: "LUANGWA_MAIN_SDA", to: "INDECO_BUILDING", distanceKm: 0.7 },
+  { from: "INDECO_BUILDING", to: "JB_THREE_BOARDERS_CLUB", distanceKm: 0.1 },
+  { from: "JB_THREE_BOARDERS_CLUB", to: "YELLOW_SHOP", distanceKm: 0.45 },
+  { from: "INDECO_BUILDING", to: "INDECO_COMMUNITY", distanceKm: 1.3 },
+  { from: "JB_THREE_BOARDERS_MALL", to: "BOMA_FILLING_STATION", distanceKm: 0.35 },
+  { from: "JB_THREE_BOARDERS_MALL", to: "NYABOTA_LODGE", distanceKm: 0.25 },
+  { from: "JB_THREE_BOARDERS_MALL", to: "RIVER_SPOT", distanceKm: 0.03 },
+  { from: "BOMA_FILLING_STATION", to: "KANTULENI_EXECUTIVE_LODGE", distanceKm: 0.19 },
+  { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_HARBOUR", distanceKm: 0.09 },
+  { from: "KANTULENI_EXECUTIVE_LODGE", to: "LUANGWA_COUNCIL_LODGE", distanceKm: 0.09 },
+  { from: "LUANGWA_COUNCIL_LODGE", to: "DISTRICT_COMMISSIONER_OFFICE", distanceKm: 0.3 },
+  { from: "DISTRICT_COMMISSIONER_OFFICE", to: "LUANGWA_POLICE_STATION", distanceKm: 0.3 },
+  { from: "DISTRICT_COMMISSIONER_OFFICE", to: "LUANGWA_POST_OFFICE", distanceKm: 0.1 },
+  { from: "LUANGWA_POLICE_STATION", to: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", distanceKm: 0.1 },
+  { from: "LUANGWA_DISTRICT_EDUCATION_BOARD_OFFICES", to: "YANGOMA_LODGE", distanceKm: 0.4 },
+  { from: "YANGOMA_LODGE", to: "LUANGWA_BOMA_CLINIC", distanceKm: 0.5 },
+  { from: "NYABOTA_LODGE", to: "LUANGWA_BASIC_SCHOOL", distanceKm: 0.18 },
+  { from: "JUSTIFELI_LODGE", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.54 },
+  { from: "LUANGWA_TOWN_COUNCIL", to: "NATIONAL_REGISTRATION_OFFICE", distanceKm: 0.49 },
+  { from: "LUANGWA_TOWN_COUNCIL", to: "DZALO_SKILLS_TRAINING", distanceKm: 0.6 },
+  { from: "DZALO_SKILLS_TRAINING", to: "KAMBOLOZO_COMMUNITY", distanceKm: 1.3 },
+  { from: "LUANGWA_TOWN_COUNCIL", to: "HILL_VIEW_PUB", distanceKm: 0.4 },
+  { from: "LUANGWA_TOWN_COUNCIL", to: "BIG_2_ZAMBEZI_WATERFRONT", distanceKm: 3.2 },
+  { from: "NATIONAL_REGISTRATION_OFFICE", to: "CHIDADA_GROUND", distanceKm: 0.49 },
+  { from: "CHIDADA_GROUND", to: "CHIDADA_COMMUNITY", distanceKm: 1.0 },
+  { from: "CHIDADA_GROUND", to: "YANGOMA_LODGE", distanceKm: 2.34 },
+  { from: "HILL_VIEW_PUB", to: "BM_RESIDENCE", distanceKm: 1.0 },
+  { from: "ZAM_LISTING_RIDES", to: "BM_RESIDENCE", distanceKm: 0.0 },
+  { from: "BM_RESIDENCE", to: "FEIRA_DAY_SECONDARY_SCHOOL", distanceKm: 1.1 },
+  { from: "FEIRA_DAY_SECONDARY_SCHOOL", to: "FEIRA_DAY_COMMUNITY", distanceKm: 1.0 },
+  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "SOWETO_JUNCTION", distanceKm: 2.5 },
+  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "MANDOMBE_COMMUNITY", distanceKm: 1.3 },
+  { from: "LUANGWA_DISTRICT_HOSPITAL", to: "KAMOBA_COMMUNITY", distanceKm: 4.3 },
+  { from: "SOWETO_JUNCTION", to: "AIRSTRIP", distanceKm: 1.7 },
+  { from: "SOWETO_JUNCTION", to: "ZESCO_LUANGWA", distanceKm: 0.3 },
+  { from: "SOWETO_JUNCTION", to: "CAR_WASH_PUB", distanceKm: 1.25 },
+  { from: "SOWETO_JUNCTION", to: "SOWETO_COMMUNITY", distanceKm: 1.9 },
+  { from: "SOWETO_JUNCTION", to: "KAMOBA_COMMUNITY", distanceKm: 2.8 },
+  { from: "CAR_WASH_PUB", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 1.0 },
+  { from: "CAR_WASH_PUB", to: "BM_RESIDENCE", distanceKm: 1.0 },
+  { from: "FEIRA_KINGDOM_HALL", to: "ANGLICAN_CHURCH", distanceKm: 0.08 },
+  { from: "ANGLICAN_CHURCH", to: "LUANGWA_BUS", distanceKm: 1.2 },
+  { from: "ANGLICAN_CHURCH", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.8 },
+  { from: "FEIRA_NATIONAL_ASSEMBLY", to: "LUANGWA_TOWN_COUNCIL", distanceKm: 0.08 },
+  { from: "ZRA_LUANGWA_CUSTOMS", to: "FEIRA_GARDENS", distanceKm: 0.7 },
+  { from: "BIG_2_ZAMBEZI_WATERFRONT", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 9.8 },
+  { from: "LUANGWA_BRIDGE_MARKET", to: "LUANGWA_BRIDGE", distanceKm: 3.0 },
+  { from: "LUANGWA_BRIDGE_MARKET", to: "KASINSA", distanceKm: 17.0 },
+  { from: "CHITOPE", to: "MWAVI_SECONDARY_SCHOOL", distanceKm: 1.1 },
+  { from: "MWAVI_SECONDARY_SCHOOL", to: "CHITOPE_RURAL_HEALTH_CENTRE", distanceKm: 2.0 },
+  { from: "CHITOPE_RURAL_HEALTH_CENTRE", to: "MWALILA_PRIMARY_SCHOOL", distanceKm: 8.1 },
+  { from: "MWALILA_PRIMARY_SCHOOL", to: "KAUNGA_SECONDARY_SCHOOL", distanceKm: 5.0 },
+  { from: "CHITOPE", to: "KASINSA", distanceKm: 10.0 },
+  { from: "KASINSA", to: "LUANGWA_SECONDARY_SCHOOL", distanceKm: 14.0 },
+  { from: "LUANGWA_SECONDARY_SCHOOL", to: "KAPOCHE", distanceKm: 21.0 },
+  { from: "LUANGWA_SECONDARY_SCHOOL", to: "LUANGWA_HIGH_SCHOOL_POLICE_POST", distanceKm: 0.8 },
+  { from: "LUANGWA_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 5.0 },
+  { from: "LUANGWA_HIGH_SCHOOL_POLICE_POST", to: "CHIRIWE_PRIMARY_SCHOOL", distanceKm: 2.1 },
+  { from: "LUANGWA_HIGH_SCHOOL_POLICE_POST", to: "SDA_KATONDWE", distanceKm: 1.0 },
+  { from: "KATONDWE_MISSION_HOSPITAL", to: "KATONDWE_PRIMARY_SCHOOL", distanceKm: 0.55 },
+  { from: "KATONDWE_CHAPEL", to: "KATONDWE_PRIMARY_SCHOOL", distanceKm: 0.05 },
+  { from: "KATONDWE_PRIMARY_SCHOOL", to: "KATONDWE_GIRLS_SECONDARY_SCHOOL", distanceKm: 0.0 },
+  { from: "KATONDWE_GIRLS_SECONDARY_SCHOOL", to: "KATONDWE_CHAZ_HOTEL", distanceKm: 0.45 },
+  { from: "KATONDWE_CHAZ_HOTEL", to: "PASSOVER_LIVING_LAMB", distanceKm: 0.4 },
+  { from: "PASSOVER_LIVING_LAMB", to: "KATONDWE_DAM", distanceKm: 0.1 },
+  { from: "SDA_KATONDWE", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 2.5 },
+  { from: "LUANGWA_TOWN_COUNCIL", to: "CHILOMBWE_COMMUNITY_SCHOOL", distanceKm: 5.8 },
+  { from: "CHITOPE_RURAL_HEALTH_CENTRE", to: "KASINSA", distanceKm: 8.3 },
+  { from: "KASINSA", to: "MWAVI_SECONDARY_SCHOOL", distanceKm: 9.1 },
+  { from: "MWAVI_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 7.9 },
+  { from: "KATONDWE_MISSION_HOSPITAL", to: "CHIRIWE_PRIMARY_SCHOOL", distanceKm: 6.5 },
+  { from: "CHIRIWE_PRIMARY_SCHOOL", to: "KAPOCHE", distanceKm: 19.7 },
+  { from: "CHITOPE", to: "KAUNGA_SECONDARY_SCHOOL", distanceKm: 15.0 },
+  { from: "KAUNGA_SECONDARY_SCHOOL", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 20.4 },
+  { from: "KATONDWE_MISSION_HOSPITAL", to: "KATONDWE_DAM", distanceKm: 0.8 },
+  { from: "KATONDWE_DAM", to: "KATONDWE_CHAPEL", distanceKm: 0.65 },
+  { from: "KATONDWE_CHAPEL", to: "KATONDWE_CHAZ_HOTEL", distanceKm: 1.3 },
+  { from: "KATONDWE_CHAZ_HOTEL", to: "KAKARO_PRIMARY_SCHOOL", distanceKm: 42.5 },
+  { from: "SOWETO_JUNCTION", to: "KAVALAMANJA", distanceKm: 15.0 },
+  { from: "KAVALAMANJA", to: "MWANAMWALI", distanceKm: 15.0 }
+];
+
+const CORRIDOR_PLACES = [
+  { id: "LUSAKA", name: "Lusaka", lat: -15.4167, lon: 28.2833, type: "Town" },
+  { id: "CHONGWE", name: "Chongwe", lat: -15.3500, lon: 28.6833, type: "Town" },
+  { id: "RUFUNSA", name: "Rufunsa", lat: -15.1167, lon: 29.0167, type: "Town" },
+  { id: "LUANGWA_BRIDGE", name: "Luangwa Bridge", lat: -15.6020, lon: 30.2180, type: "Junction" },
+  { id: "LUANGWA_BUS", name: "Luangwa Bus Station", lat: -15.6167, lon: 30.4167, type: "Hub" },
+  { id: "CHITOPE", name: "Chitope", lat: -15.5000, lon: 30.2000, type: "Settlement" },
+  { id: "KATONDWE_MISSION_HOSPITAL", name: "Katondwe Mission Hospital", lat: -15.3550, lon: 30.1550, type: "Health" }
+];
+
+const CORRIDOR_LINKS = [
+  { from: "LUSAKA", to: "CHONGWE", distanceKm: 55 },
+  { from: "CHONGWE", to: "RUFUNSA", distanceKm: 70 },
+  { from: "RUFUNSA", to: "LUANGWA_BRIDGE", distanceKm: 115 },
+  { from: "LUANGWA_BRIDGE", to: "CHITOPE", distanceKm: 27 },
+  { from: "CHITOPE", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 11 },
+  { from: "LUANGWA_BUS", to: "KATONDWE_MISSION_HOSPITAL", distanceKm: 52.3 }
+];
+
+/* ==========================================================================
+   2. STATE & DOM REFERENCES
+   ========================================================================== */
+const canvas = document.getElementById("network");
+const ctx = canvas.getContext("2d");
+const wrap = document.getElementById("canvasWrap");
+const thresholdInput = document.getElementById("threshold");
+const clusterOnlyInput = document.getElementById("clusterOnly");
+const limitInput = document.getElementById("limit");
+const placesBox = document.getElementById("placesBox");
+const linksBox = document.getElementById("linksBox");
+const pathTargetSelect = document.getElementById("pathTarget");
+
+let places = [];
+let links = [];
+let suggestions = [];
+let computed = null;
+let baseCoords = {};
+let selectedId = null;
+let showLinks = true;
+let showSug = true;
+let showLabels = true;
+let view = { scale: 1, ox: 0, oy: 0 };
+let drag = null;
+
+/* ==========================================================================
+   3. GRAPH & GEO MATH
+   ========================================================================== */
+function norm(val) { return String(val ?? "").trim().toUpperCase(); }
+function pairKey(a, b) { return [norm(a), norm(b)].sort().join("|"); }
+
+function validPlaces() {
+  return places.filter(p =>
+    p && p.id != null &&
+    Number.isFinite(+p.lat) && Number.isFinite(+p.lon) &&
+    +p.lat >= -90 && +p.lat <= 90 &&
+    +p.lon >= -180 && +p.lon <= 180
+  );
+}
+
+function resolvePlace(ref) {
+  const q = norm(ref);
+  return places.find(p => norm(p.id) === q) || places.find(p => norm(p.name) === q);
+}
+
+function haversineKm(a, b) {
+  const R = 6371;
+  const rad = x => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const lat1 = rad(a.lat);
+  const lat2 = rad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function computeNetwork() {
+  const ps = validPlaces();
+  const validIds = new Set(ps.map(p => p.id));
+  const usable = links.filter(l => {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    return a && b && a.id !== b.id && validIds.has(a.id) && validIds.has(b.id);
+  });
+
+  const existingKeys = new Set();
+  const degree = new Map(ps.map(p => [p.id, 0]));
+  const parent = new Map(ps.map(p => [p.id, p.id]));
+
+  const findRoot = x => {
+    while (parent.get(x) !== x) {
+      parent.set(x, parent.get(parent.get(x)));
+      x = parent.get(x);
+    }
+    return x;
+  };
+
+  const union = (a, b) => {
+    const ra = findRoot(a);
+    const rb = findRoot(b);
+    if (ra !== rb) parent.set(rb, ra);
+  };
+
+  for (const l of usable) {
+    const aId = resolvePlace(l.from).id;
+    const bId = resolvePlace(l.to).id;
+    existingKeys.add(pairKey(aId, bId));
+    degree.set(aId, (degree.get(aId) || 0) + 1);
+    degree.set(bId, (degree.get(bId) || 0) + 1);
+    union(aId, bId);
+  }
+
+  const groups = new Map();
+  for (const p of ps) {
+    const root = findRoot(p.id);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(p.id);
+  }
+
+  const threshold = +thresholdInput.value;
+  const interOnly = clusterOnlyInput.checked;
+  const candidates = [];
+
+  for (let i = 0; i < ps.length; i++) {
+    for (let j = i + 1; j < ps.length; j++) {
+      const a = ps[i];
+      const b = ps[j];
+      if (existingKeys.has(pairKey(a.id, b.id))) continue;
+      const separate = findRoot(a.id) !== findRoot(b.id);
+      if (interOnly && !separate) continue;
+      const d = haversineKm(a, b);
+      if (d <= threshold) {
+        candidates.push({
+          from: a.id,
+          to: b.id,
+          distanceKm: d,
+          reason: separate ? "Bridge between clusters" : "Nearby missing link"
+        });
+      }
+    }
+  }
+
+  candidates.sort((x, y) => x.distanceKm - y.distanceKm);
+  const cap = +limitInput.value;
+  const limited = cap > 0 ? candidates.slice(0, cap) : candidates;
+
+  return { ps, usable, degree, groups, suggestions: limited };
+}
+
+function shortestRoadPath(startId, goalId) {
+  if (!computed || !startId || !goalId) return null;
+  if (startId === goalId) return { distanceKm: 0, path: [startId] };
+
+  const adj = new Map();
+  for (const l of computed.usable) {
+    if (!Number.isFinite(+l.distanceKm) || +l.distanceKm < 0) continue;
+    const aId = resolvePlace(l.from).id;
+    const bId = resolvePlace(l.to).id;
+    const w = +l.distanceKm;
+    if (!adj.has(aId)) adj.set(aId, []);
+    if (!adj.has(bId)) adj.set(bId, []);
+    adj.get(aId).push({ to: bId, w });
+    adj.get(bId).push({ to: aId, w });
+  }
+
+  const dist = new Map([[startId, 0]]);
+  const prev = new Map();
+  const done = new Set();
+
+  while (true) {
+    let curr = null;
+    let best = Infinity;
+    for (const [node, d] of dist) {
+      if (!done.has(node) && d < best) {
+        best = d;
+        curr = node;
+      }
+    }
+    if (curr === null || curr === goalId) break;
+    done.add(curr);
+
+    for (const edge of (adj.get(curr) || [])) {
+      if (done.has(edge.to)) continue;
+      const cand = best + edge.w;
+      if (cand < (dist.get(edge.to) ?? Infinity)) {
+        dist.set(edge.to, cand);
+        prev.set(edge.to, curr);
+      }
+    }
+  }
+
+  if (!dist.has(goalId)) return null;
+  const path = [];
+  for (let at = goalId; at !== undefined; at = prev.get(at)) path.push(at);
+  path.reverse();
+  return { distanceKm: dist.get(goalId), path };
+}
+
+/* ==========================================================================
+   4. CANVAS RENDERER & PAN / ZOOM
+   ========================================================================== */
+function computeBaseCoords(ps) {
+  if (!ps.length) return {};
+  const minLon = Math.min(...ps.map(p => +p.lon));
+  const maxLon = Math.max(...ps.map(p => +p.lon));
+  const minLat = Math.min(...ps.map(p => +p.lat));
+  const maxLat = Math.max(...ps.map(p => +p.lat));
+  const spanLon = maxLon - minLon || 0.01;
+  const spanLat = maxLat - minLat || 0.01;
+  const pad = 64;
+  const scale = Math.min((wrap.clientWidth - pad * 2) / spanLon, (wrap.clientHeight - pad * 2) / spanLat);
+  const midLon = (minLon + maxLon) / 2;
+  const midLat = (minLat + maxLat) / 2;
+
+  const out = {};
+  for (const p of ps) {
+    out[p.id] = {
+      x: (+p.lon - midLon) * scale,
+      y: -(+p.lat - midLat) * scale
+    };
+  }
+  return out;
+}
+
+function toScreen(place) {
+  const b = baseCoords[place.id] || { x: 0, y: 0 };
+  return {
+    x: wrap.clientWidth / 2 + view.ox + b.x * view.scale,
+    y: wrap.clientHeight / 2 + view.oy + b.y * view.scale
+  };
+}
+
+function drawEdgeLabel(A, B, text, color) {
+  const mx = (A.x + B.x) / 2;
+  const my = (A.y + B.y) / 2;
+  ctx.font = "11px system-ui, sans-serif";
+  const w = ctx.measureText(text).width + 8;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.fillRect(mx - w / 2, my - 8, w, 16);
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, mx, my);
+}
+
+function draw() {
+  if (!ctx || !wrap.clientWidth || !computed) return;
+  const ps = computed.ps;
+  baseCoords = computeBaseCoords(ps);
+
+  ctx.clearRect(0, 0, wrap.clientWidth, wrap.clientHeight);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, wrap.clientWidth, wrap.clientHeight);
+  if (!ps.length) return;
+
+  ctx.save();
+  ctx.setLineDash([]);
+
+  if (showLinks) {
+    for (const l of computed.usable) {
+      const a = resolvePlace(l.from);
+      const b = resolvePlace(l.to);
+      if (!a || !b) continue;
+      const A = toScreen(a);
+      const B = toScreen(b);
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+
+      if (showLabels && view.scale >= 0.55) {
+        const label = l.distanceKm != null && Number.isFinite(+l.distanceKm)
+          ? `${(+l.distanceKm).toFixed(1)} km`
+          : `${haversineKm(a, b).toFixed(1)} km`;
+        drawEdgeLabel(A, B, label, "#14532d");
+      }
+    }
+  }
+
+  if (showSug) {
+    for (const s of suggestions) {
+      const a = places.find(p => p.id === s.from);
+      const b = places.find(p => p.id === s.to);
+      if (!a || !b) continue;
+      const A = toScreen(a);
+      const B = toScreen(b);
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  for (const p of ps) {
+    const q = toScreen(p);
+    const deg = computed.degree.get(p.id) || 0;
+    const isIso = deg === 0;
+    const isSel = selectedId === p.id;
+
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, isSel ? 9 : isIso ? 6.8 : 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = isIso ? "#dc2626" : "#2563eb";
+    ctx.fill();
+    ctx.strokeStyle = isSel ? "#0f172a" : "#ffffff";
+    ctx.lineWidth = isSel ? 3 : 1.5;
+    ctx.stroke();
+
+    if (showLabels) {
+      ctx.font = isSel ? "600 12px system-ui, sans-serif" : "11.5px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(p.name || p.id, q.x + 8, q.y - 7);
+    }
+  }
+
+  ctx.restore();
+}
+
+function fitView() {
+  view = { scale: 1, ox: 0, oy: 0 };
+  const ps = validPlaces();
+  if (ps.length) {
+    baseCoords = computeBaseCoords(ps);
+    const pts = ps.map(p => baseCoords[p.id]);
+    const spanX = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) || 1;
+    const spanY = Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) || 1;
+    view.scale = Math.min((wrap.clientWidth - 110) / spanX, (wrap.clientHeight - 110) / spanY, 1.4);
+  }
+  draw();
+}
+
+function resetView() { fitView(); }
+
+function sizeCanvas() {
+  const rect = wrap.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, rect.width * dpr);
+  canvas.height = Math.max(1, rect.height * dpr);
+  canvas.style.width = `${rect.width}px`;
+  canvas.style.height = `${rect.height}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+/* ==========================================================================
+   5. UI RENDERING & ACTIONS
+   ========================================================================== */
+function setStatus(msg, isErr = false) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.className = isErr ? "notice error" : "notice good";
+}
+
+function syncEditors() {
+  placesBox.value = JSON.stringify(places, null, 2);
+  linksBox.value = JSON.stringify(links, null, 2);
+}
+
+function loadPreset(name) {
+  if (name === "corridor") {
+    places = CORRIDOR_PLACES.map(x => ({ ...x }));
+    links = CORRIDOR_LINKS.map(x => ({ ...x }));
+  } else {
+    places = LUANGWA_PLACES.map(x => ({ ...x }));
+    links = LUANGWA_LINKS.map(x => ({ ...x }));
+  }
+  selectedId = places[0]?.id || null;
+  syncEditors();
+  populateTargetSelect();
+  analyze();
+  setTimeout(fitView, 30);
+  setStatus(`Loaded "${name}" dataset (${places.length} places, ${links.length} links).`);
+}
+
+function switchTab(tab) {
+  const isP = tab === "p";
+  placesBox.style.display = isP ? "block" : "none";
+  linksBox.style.display = isP ? "none" : "block";
+  document.getElementById("tabPlaces").classList.toggle("active", isP);
+  document.getElementById("tabLinks").classList.toggle("active", !isP);
+}
+
+function loadDataset() {
+  try {
+    const p = JSON.parse(placesBox.value);
+    const l = JSON.parse(linksBox.value);
+    if (!Array.isArray(p) || !Array.isArray(l)) throw new Error("Both places and links must be JSON arrays.");
+    places = p;
+    links = l;
+    populateTargetSelect();
+    analyze();
+    setStatus(`Loaded ${places.length} places and ${links.length} links.`);
+  } catch (err) {
+    setStatus(err.message, true);
+  }
+}
+
+function populateTargetSelect() {
+  const prev = pathTargetSelect.value;
+  pathTargetSelect.innerHTML = `<option value="">-- Choose destination --</option>` +
+    validPlaces()
+      .map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`)
+      .join("");
+  if (prev) pathTargetSelect.value = prev;
+}
+
+function analyze() {
+  if (!places.length) {
+    setStatus("No places loaded.", true);
+    return;
+  }
+  computed = computeNetwork();
+  suggestions = computed.suggestions;
+  renderStats();
+  renderSuggestions();
+  renderPlaceTable();
+  renderDetails();
+  updateShortestPath();
+  draw();
+  setStatus(`Analyzed ${computed.ps.length} places, ${computed.usable.length} links, and ${suggestions.length} suggestions.`);
+}
+
+function renderStats() {
+  const { ps, usable, degree, groups } = computed;
+  const n = ps.length;
+  const edges = usable.length;
+  const iso = [...degree.values()].filter(d => d === 0).length;
+  const known = usable.filter(l => l.distanceKm != null && Number.isFinite(+l.distanceKm));
+  const avg = known.length ? known.reduce((acc, l) => acc + (+l.distanceKm), 0) / known.length : null;
+  const maxPairs = (n * (n - 1)) / 2;
+
+  document.getElementById("stPlaces").textContent = n;
+  document.getElementById("stLinks").textContent = edges;
+  document.getElementById("stSug").textContent = suggestions.length;
+  document.getElementById("stIso").textContent = iso;
+  document.getElementById("stCluster").textContent = groups.size;
+  document.getElementById("stAvg").textContent = avg === null ? "—" : `${avg.toFixed(1)} km`;
+  document.getElementById("stDensity").textContent = maxPairs ? `${((edges / maxPairs) * 100).toFixed(1)}%` : "—";
+}
+
+function renderSuggestions() {
+  const tbody = document.querySelector("#suggestTable tbody");
+  tbody.innerHTML = "";
+  for (const s of suggestions) {
+    const a = places.find(p => p.id === s.from);
+    const b = places.find(p => p.id === s.to);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(a?.name || s.from)} ↔ ${esc(b?.name || s.to)}</td><td>${s.distanceKm.toFixed(1)} km</td><td>${esc(s.reason)}</td>`;
+    tr.onclick = () => selectPlace(s.from);
+    tbody.appendChild(tr);
+  }
+}
+
+function renderPlaceTable() {
+  if (!computed) return;
+  const filter = document.getElementById("filter").value;
+  const tbody = document.querySelector("#placeTable tbody");
+  tbody.innerHTML = "";
+
+  const rows = computed.ps.filter(p => {
+    const d = computed.degree.get(p.id) || 0;
+    if (filter === "isolated") return d === 0;
+    if (filter === "one") return d === 1;
+    if (filter === "connected") return d >= 2;
+    return true;
+  });
+
+  for (const p of rows) {
+    const d = computed.degree.get(p.id) || 0;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(p.name || p.id)}</td><td>${esc(p.id)}</td><td>${esc(p.type || "—")}</td><td>${d}</td><td>${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}</td>`;
+    tr.onclick = () => selectPlace(p.id);
+    tbody.appendChild(tr);
+  }
+}
+
+function renderDetails() {
+  const box = document.getElementById("details");
+  const p = places.find(x => x.id === selectedId);
+  if (!p) {
+    box.textContent = "Click a node or row to inspect connections.";
+    return;
+  }
+
+  const con = [];
+  for (const l of links) {
+    const a = resolvePlace(l.from);
+    const b = resolvePlace(l.to);
+    if (a && b && (a.id === p.id || b.id === p.id)) {
+      const other = a.id === p.id ? b : a;
+      const distLabel = l.distanceKm != null && Number.isFinite(+l.distanceKm)
+        ? `${(+l.distanceKm).toFixed(2)} km`
+        : `${haversineKm(p, other).toFixed(2)} km (straight)`;
+      con.push(`${other.name || other.id} — ${distLabel}`);
+    }
+  }
+
+  box.innerHTML = `<strong>${esc(p.name || p.id)}</strong><br>` +
+    `ID: <code>${esc(p.id)}</code> · Type: ${esc(p.type || "—")}<br>` +
+    `Coords: ${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}<br>` +
+    `Direct links (${con.length}): ${con.length ? "<br>" + con.map(esc).join("<br>") : "Isolated (no links)"}`;
+}
+
+function updateShortestPath() {
+  const out = document.getElementById("pathResult");
+  const start = places.find(x => x.id === selectedId);
+  const goalId = pathTargetSelect.value;
+  const goal = places.find(x => x.id === goalId);
+
+  if (!start || !goal) {
+    out.textContent = "Select a place and destination to compute shortest road distance.";
+    return;
+  }
+
+  const res = shortestRoadPath(start.id, goal.id);
+  if (!res) {
+    out.innerHTML = `No connected road path between <strong>${esc(start.name)}</strong> and <strong>${esc(goal.name)}</strong>.`;
+    return;
+  }
+
+  const labels = res.path.map(id => places.find(p => p.id === id)?.name || id).join(" → ");
+  out.innerHTML = `<strong>${res.distanceKm.toFixed(2)} km</strong> via road links<br><span style="color:#475569">${esc(labels)}</span>`;
+}
+
+function selectPlace(id) {
+  selectedId = id;
+  renderDetails();
+  updateShortestPath();
+  draw();
+}
+
+function clearSelection() {
+  selectedId = null;
+  renderDetails();
+  updateShortestPath();
+  draw();
+}
+
+function searchPlace() {
+  const q = norm(document.getElementById("search").value);
+  if (!q) return;
+  const found = places.find(p => norm(p.id).includes(q) || norm(p.name).includes(q));
+  if (found) {
+    selectPlace(found.id);
+    setStatus(`Selected ${found.name || found.id}.`);
+  } else {
+    setStatus("No matching place found.", true);
+  }
+}
+
+function toggleExisting() {
+  showLinks = !showLinks;
+  document.getElementById("btnExisting").classList.toggle("off", !showLinks);
+  draw();
+}
+
+function toggleSuggested() {
+  showSug = !showSug;
+  document.getElementById("btnSug").classList.toggle("off", !showSug);
+  draw();
+}
+
+function toggleLabels() {
+  showLabels = !showLabels;
+  document.getElementById("btnLabels").classList.toggle("off", !showLabels);
+  draw();
+}
+
+function onThresholdChange() {
+  document.getElementById("thVal").textContent = thresholdInput.value;
+  analyze();
+}
+
+function exportSuggestions() {
+  const lines = suggestions.map(s =>
+    `{ from: "${s.from}", to: "${s.to}", distanceKm: ${s.distanceKm.toFixed(2)}, suggested: true }`
+  ).join(",\n");
+  downloadFile(lines, "suggested-links.js", "text/plain");
+}
+
+function exportDataset() {
+  downloadFile(JSON.stringify({ places, links }, null, 2), "luangwa-network-dataset.json", "application/json");
+}
+
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+/* ==========================================================================
+   6. EVENT BINDING & BOOT
+   ========================================================================== */
+canvas.addEventListener("mousedown", e => {
+  drag = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy, moved: false };
+});
+
+window.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+  view.ox = drag.ox + dx;
+  view.oy = drag.oy + dy;
+  draw();
+});
+
+window.addEventListener("mouseup", e => {
+  if (!drag) return;
+  if (!drag.moved && computed) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let nearest = null;
+    let best = 16;
+    for (const p of computed.ps) {
+      const q = toScreen(p);
+      const d = Math.hypot(q.x - x, q.y - y);
+      if (d < best) { best = d; nearest = p; }
+    }
+    if (nearest) selectPlace(nearest.id);
+  }
+  drag = null;
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const prevScale = view.scale;
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  view.scale = Math.max(0.15, Math.min(14, prevScale * factor));
+  view.ox = x - wrap.clientWidth / 2 - (x - wrap.clientWidth / 2 - view.ox) * factor;
+  view.oy = y - wrap.clientHeight / 2 - (y - wrap.clientHeight / 2 - view.oy) * factor;
+  draw();
+}, { passive: false });
+
+window.addEventListener("resize", sizeCanvas);
+
+loadPreset("luangwa");
+setTimeout(() => { sizeCanvas(); fitView(); }, 50);
+</script>
+</body>
+</html>
