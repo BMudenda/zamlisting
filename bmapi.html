@@ -67,9 +67,15 @@ header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
   letter-spacing: 0.03em;
 }
 
+.ac-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
 .scope-input {
+  width: 100%;
   min-width: 280px;
-  max-width: 380px;
   padding: 8px 11px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -79,6 +85,41 @@ header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.88rem; }
 }
 
 .scope-input::placeholder { color: #94a3b8; font-weight: 400; }
+
+.ac-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+  z-index: 40;
+  display: none;
+}
+
+.ac-menu.open { display: block; }
+
+.ac-item {
+  padding: 8px 11px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.ac-item:last-child { border-bottom: 0; }
+.ac-item:hover, .ac-item.active { background: #eff6ff; color: var(--blue-dark); }
+.ac-title { font-weight: 600; }
+.ac-meta { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+.ac-empty { padding: 10px 12px; font-size: 0.82rem; color: var(--muted); }
 
 main {
   max-width: 1480px;
@@ -343,22 +384,20 @@ tbody tr:hover { background: #eff6ff; }
   <div class="header-inner">
     <div>
       <h1>Luangwa &amp; Corridor Spider-Web Analyzer</h1>
-      <p>Type a view or place into the autocomplete box to focus a place, inspect linkages, or remove links directly on the map.</p>
+      <p>Type to filter views or places, click or press Enter to select, and inspect or remove links on the map.</p>
     </div>
     <div class="scope-bar">
       <label for="scopeInput">View / Place:</label>
-      <input
-        id="scopeInput"
-        class="scope-input"
-        type="text"
-        list="scopeDatalist"
-        placeholder="Type a view or place name..."
-        autocomplete="off"
-        oninput="onScopeInput(this.value)"
-        onchange="onScopeCommit(this.value)"
-        onkeydown="if(event.key==='Enter'){onScopeCommit(this.value);}"
-      >
-      <datalist id="scopeDatalist"></datalist>
+      <div class="ac-wrap" id="scopeAcWrap">
+        <input
+          id="scopeInput"
+          class="scope-input"
+          type="text"
+          placeholder="Type a view or place name..."
+          autocomplete="off"
+        >
+        <div id="scopeMenu" class="ac-menu" role="listbox"></div>
+      </div>
     </div>
   </div>
 </header>
@@ -458,18 +497,14 @@ tbody tr:hover { background: #eff6ff; }
 
       <div class="panel">
         <h2>Search &amp; Candidate Linkages</h2>
-        <div class="controls">
+        <div class="ac-wrap" id="searchAcWrap">
           <input
             id="search"
             type="text"
-            list="placeSearchDatalist"
-            placeholder="Autocomplete place name or ID..."
+            placeholder="Type place name or ID..."
             autocomplete="off"
-            oninput="onSearchAutocomplete(this.value)"
-            onchange="onSearchAutocomplete(this.value)"
-            onkeydown="if(event.key==='Enter')searchPlace()"
           >
-          <datalist id="placeSearchDatalist"></datalist>
+          <div id="searchMenu" class="ac-menu" role="listbox"></div>
         </div>
 
         <h3>Suggested linkages (<span id="sugListCount">0</span>)</h3>
@@ -739,9 +774,9 @@ const canvas = document.getElementById("network");
 const ctx = canvas.getContext("2d");
 const wrap = document.getElementById("canvasWrap");
 const scopeInput = document.getElementById("scopeInput");
-const scopeDatalist = document.getElementById("scopeDatalist");
+const scopeMenu = document.getElementById("scopeMenu");
 const placeSearchInput = document.getElementById("search");
-const placeSearchDatalist = document.getElementById("placeSearchDatalist");
+const searchMenu = document.getElementById("searchMenu");
 const thresholdInput = document.getElementById("threshold");
 const selAddedCheck = document.getElementById("selAddedCheck");
 const focusSelectedInput = document.getElementById("focusSelectedOnly");
@@ -770,7 +805,6 @@ let showSug = true;
 let showLabels = true;
 let view = { scale: 1, ox: 0, oy: 0 };
 let drag = null;
-let scopeLookup = new Map();
 
 /* ==========================================================================
    3. GRAPH & GEO MATH
@@ -1220,102 +1254,193 @@ function sizeCanvas() {
 }
 
 /* ==========================================================================
-   5. AUTOCOMPLETE, SPLICE / REMOVE MUTATIONS & UI RENDERING
+   5. CUSTOM AUTOCOMPLETE CONTROLLER, SPLICE / REMOVE & UI RENDERING
    ========================================================================== */
-function formatPlaceAutocompleteLabel(p) {
-  const name = p.name || p.id;
-  const meta = p.type ? `${p.type} · ${p.id}` : p.id;
-  return `${name} (${meta})`;
+function createAutocomplete({ inputEl, menuEl, getItems, onPick, onEmptySubmit }) {
+  let currentItems = [];
+  let activeIndex = -1;
+
+  function renderMenu(filterText = "") {
+    const q = norm(filterText);
+    const all = getItems();
+    currentItems = q
+      ? all.filter(it =>
+          norm(it.title).includes(q) ||
+          norm(it.meta).includes(q) ||
+          norm(it.searchText || "").includes(q)
+        )
+      : all;
+
+    activeIndex = currentItems.length ? 0 : -1;
+
+    if (!currentItems.length) {
+      menuEl.innerHTML = `<div class="ac-empty">No matching items</div>`;
+      menuEl.classList.add("open");
+      return;
+    }
+
+    menuEl.innerHTML = currentItems.slice(0, 40).map((it, idx) => `
+      <div class="ac-item ${idx === activeIndex ? "active" : ""}" data-idx="${idx}" role="option">
+        <span class="ac-title">${esc(it.title)}</span>
+        <span class="ac-meta">${esc(it.meta || "")}</span>
+      </div>
+    `).join("");
+
+    menuEl.querySelectorAll(".ac-item").forEach(el => {
+      el.addEventListener("mousedown", e => {
+        e.preventDefault();
+        const item = currentItems[+el.dataset.idx];
+        if (item) pickItem(item);
+      });
+    });
+
+    menuEl.classList.add("open");
+  }
+
+  function highlight(idx) {
+    const rows = menuEl.querySelectorAll(".ac-item");
+    if (!rows.length) return;
+    activeIndex = ((idx % rows.length) + rows.length) % rows.length;
+    rows.forEach((r, i) => r.classList.toggle("active", i === activeIndex));
+    rows[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }
+
+  function pickItem(item) {
+    inputEl.value = item.valueText ?? item.title;
+    closeMenu();
+    onPick(item);
+  }
+
+  function closeMenu() {
+    menuEl.classList.remove("open");
+    activeIndex = -1;
+  }
+
+  inputEl.addEventListener("focus", () => renderMenu(""));
+  inputEl.addEventListener("input", () => renderMenu(inputEl.value));
+  inputEl.addEventListener("blur", () => setTimeout(closeMenu, 120));
+
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!menuEl.classList.contains("open")) renderMenu(inputEl.value);
+      else highlight(activeIndex + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!menuEl.classList.contains("open")) renderMenu(inputEl.value);
+      else highlight(activeIndex - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (menuEl.classList.contains("open") && activeIndex >= 0 && currentItems[activeIndex]) {
+        pickItem(currentItems[activeIndex]);
+      } else {
+        const q = norm(inputEl.value);
+        const match = getItems().find(it =>
+          norm(it.title) === q || norm(it.valueText || "") === q || norm(it.searchText || "") === q
+        ) || currentItems[0];
+        if (match) pickItem(match);
+        else if (onEmptySubmit) onEmptySubmit(inputEl.value);
+      }
+    } else if (e.key === "Escape") {
+      closeMenu();
+    }
+  });
+
+  return { refresh: () => { if (document.activeElement === inputEl) renderMenu(inputEl.value); }, close: closeMenu };
 }
 
-function populateAutocompleteLists() {
-  const ps = validPlaces().slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
-  scopeLookup = new Map();
-
-  const presets = [
-    { key: "preset:luangwa", label: "View: Luangwa Hub & Corridors (All)" },
-    { key: "preset:corridor", label: "View: Lusaka–Luangwa Trunk (All)" }
+function getScopeAutocompleteItems() {
+  const items = [
+    {
+      title: "Luangwa Hub & Corridors (All)",
+      meta: "Network view",
+      valueText: "Luangwa Hub & Corridors (All)",
+      searchText: "PRESET LUANGWA ALL",
+      kind: "preset",
+      preset: "luangwa"
+    },
+    {
+      title: "Lusaka–Luangwa Trunk (All)",
+      meta: "Network view",
+      valueText: "Lusaka–Luangwa Trunk (All)",
+      searchText: "PRESET CORRIDOR ALL",
+      kind: "preset",
+      preset: "corridor"
+    }
   ];
 
-  const scopeItems = [];
-  const searchItems = [];
-
-  for (const pr of presets) {
-    scopeItems.push(`<option value="${esc(pr.label)}">`);
-    scopeLookup.set(norm(pr.label), pr.key);
-    scopeLookup.set(norm(pr.key), pr.key);
-  }
-
+  const ps = validPlaces().slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
   for (const p of ps) {
-    const label = formatPlaceAutocompleteLabel(p);
-    const targetKey = `place:${p.id}`;
-    scopeItems.push(`<option value="${esc(label)}">`);
-    scopeLookup.set(norm(label), targetKey);
-    scopeLookup.set(norm(p.name || ""), targetKey);
-    scopeLookup.set(norm(p.id), targetKey);
-
-    searchItems.push(`<option value="${esc(p.name || p.id)}" label="${esc(p.id)}">`);
-    if (p.id !== p.name) {
-      searchItems.push(`<option value="${esc(p.id)}" label="${esc(p.name || p.id)}">`);
-    }
+    const label = p.name || p.id;
+    items.push({
+      title: label,
+      meta: p.type || p.id,
+      valueText: label,
+      searchText: `${p.id} ${p.type || ""}`,
+      kind: "place",
+      placeId: p.id
+    });
   }
-
-  scopeDatalist.innerHTML = scopeItems.join("");
-  placeSearchDatalist.innerHTML = searchItems.join("");
-  syncScopeAutocompleteInput();
+  return items;
 }
 
-function syncScopeAutocompleteInput(preserveTyping = false) {
-  if (preserveTyping) return;
+function getPlaceSearchItems() {
+  return validPlaces()
+    .slice()
+    .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id))
+    .map(p => ({
+      title: p.name || p.id,
+      meta: p.id,
+      valueText: p.name || p.id,
+      searchText: `${p.id} ${p.type || ""}`,
+      placeId: p.id
+    }));
+}
+
+const scopeAc = createAutocomplete({
+  inputEl: scopeInput,
+  menuEl: scopeMenu,
+  getItems: getScopeAutocompleteItems,
+  onPick: item => {
+    if (item.kind === "preset") {
+      loadPreset(item.preset, false);
+    } else if (item.kind === "place") {
+      selectPlace(item.placeId, true);
+      const p = places.find(x => x.id === item.placeId);
+      if (p) setStatus(`Focused on ${p.name || p.id}.`);
+    }
+  },
+  onEmptySubmit: raw => {
+    if (String(raw || "").trim()) setStatus("No matching view or place found.", true);
+  }
+});
+
+const searchAc = createAutocomplete({
+  inputEl: placeSearchInput,
+  menuEl: searchMenu,
+  getItems: getPlaceSearchItems,
+  onPick: item => {
+    selectPlace(item.placeId, true);
+    const p = places.find(x => x.id === item.placeId);
+    if (p) setStatus(`Selected ${p.name || p.id}.`);
+  },
+  onEmptySubmit: raw => {
+    if (String(raw || "").trim()) setStatus("No matching place found.", true);
+  }
+});
+
+function syncScopeInputText() {
+  if (document.activeElement === scopeInput) return;
   if (selectedId) {
     const p = places.find(x => x.id === selectedId);
     if (p) {
-      scopeInput.value = formatPlaceAutocompleteLabel(p);
+      scopeInput.value = p.name || p.id;
       return;
     }
   }
   scopeInput.value = activePreset === "corridor"
-    ? "View: Lusaka–Luangwa Trunk (All)"
-    : "View: Luangwa Hub & Corridors (All)";
-}
-
-function resolveScopeValue(raw) {
-  const q = norm(raw);
-  if (!q) return null;
-  if (scopeLookup.has(q)) return scopeLookup.get(q);
-  const foundPlace = places.find(p => norm(p.id) === q || norm(p.name) === q);
-  if (foundPlace) return `place:${foundPlace.id}`;
-  if (q.includes("LUSAKA") && q.includes("TRUNK")) return "preset:corridor";
-  if (q.includes("LUANGWA") && q.includes("HUB")) return "preset:luangwa";
-  return null;
-}
-
-function onScopeInput(val) {
-  const target = resolveScopeValue(val);
-  if (!target) return;
-  applyScopeTarget(target);
-}
-
-function onScopeCommit(val) {
-  const target = resolveScopeValue(val);
-  if (!target) {
-    if (String(val || "").trim()) {
-      setStatus("No matching view or place in autocomplete list.", true);
-    }
-    return;
-  }
-  applyScopeTarget(target);
-}
-
-function applyScopeTarget(target) {
-  if (target.startsWith("preset:")) {
-    loadPreset(target.slice("preset:".length), false);
-  } else if (target.startsWith("place:")) {
-    const id = target.slice("place:".length);
-    selectPlace(id, true);
-    const p = places.find(x => x.id === id);
-    if (p) setStatus(`Focused on ${p.name || p.id}.`);
-  }
+    ? "Lusaka–Luangwa Trunk (All)"
+    : "Luangwa Hub & Corridors (All)";
 }
 
 function spliceLink(fromId, toId, distanceKm) {
@@ -1398,8 +1523,9 @@ function loadPreset(name, selectFirst = false) {
   syncModeButtons();
   syncEditors();
   populateTargetSelect();
-  populateAutocompleteLists();
   analyze();
+  scopeAc.refresh();
+  searchAc.refresh();
   setTimeout(fitView, 30);
   setStatus(`Loaded "${activePreset}" dataset (${places.length} places, ${links.length} links).`);
 }
@@ -1422,8 +1548,9 @@ function loadDataset() {
     if (selectedId && !places.some(x => x.id === selectedId)) selectedId = null;
     if (selectedMapLink && !links.includes(selectedMapLink)) selectedMapLink = null;
     populateTargetSelect();
-    populateAutocompleteLists();
     analyze();
+    scopeAc.refresh();
+    searchAc.refresh();
     setStatus(`Loaded ${places.length} places and ${links.length} links.`);
   } catch (err) {
     setStatus(err.message, true);
@@ -1449,7 +1576,7 @@ function analyze() {
   nearbyCandidates = computed.nearby;
   corridorSpliceOptions = computed.corridorOpts;
 
-  syncScopeAutocompleteInput();
+  syncScopeInputText();
   syncModeButtons();
   renderStats();
   renderSuggestions();
@@ -1694,30 +1821,6 @@ function clearSelection() {
   syncModeButtons();
   analyze();
   fitView();
-}
-
-function onSearchAutocomplete(rawVal) {
-  const q = norm(rawVal);
-  if (!q) return;
-  const exact = places.find(p => norm(p.id) === q || norm(p.name) === q);
-  if (exact) {
-    selectPlace(exact.id, true);
-    setStatus(`Selected ${exact.name || exact.id}.`);
-  }
-}
-
-function searchPlace() {
-  const q = norm(placeSearchInput.value);
-  if (!q) return;
-  const found = places.find(p => norm(p.id) === q || norm(p.name) === q)
-    || places.find(p => norm(p.id).includes(q) || norm(p.name).includes(q));
-  if (found) {
-    placeSearchInput.value = found.name || found.id;
-    selectPlace(found.id, true);
-    setStatus(`Selected ${found.name || found.id}.`);
-  } else {
-    setStatus("No matching place found.", true);
-  }
 }
 
 function syncModeButtons() {
