@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aviator 1.05 Intelligence Pro — 5-Round Horizon & Predicted Multipliers</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#060911',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars and dark slate/cyan polish */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Main App Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+    <!-- Top Header -->
+    <header class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-xl shadow-black/40 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 mb-2">
+            <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            HISTORICAL PATTERN ENGINE • 5-ROUND HORIZON
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+            Aviator <span class="text-cyan-400">1.05</span> Intelligence Pro
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Pattern-matched <span class="text-slate-200 font-medium">≥ 1.05x</span> probability horizon and historical follow-on multiplier estimates for Rounds <span class="font-mono text-cyan-300">+1</span> to <span class="font-mono text-cyan-300">+5</span>.
+          </p>
+        </div>
+
+        <!-- Dataset & Window Summary Badges -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Dataset Rounds</div>
+            <div id="stat-dataset-count" class="text-sm sm:text-base font-mono font-bold text-cyan-300 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Base ≥ 1.05x</div>
+            <div id="stat-base-rate" class="text-sm sm:text-base font-mono font-bold text-emerald-400 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Sequence Len</div>
+            <div id="stat-seq-len" class="text-sm sm:text-base font-mono font-bold text-slate-100 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Exact Matches</div>
+            <div id="stat-exact-matches" class="text-sm sm:text-base font-mono font-bold text-amber-300 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Two-Column Responsive Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Recent Sequence Input, Interactive Pills & Lookback Settings -->
+      <section class="lg:col-span-5 space-y-6">
+        <!-- Sequence Input & Pills Card -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-5 shadow-lg shadow-black/30">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-cyan-400"></span>
+              Recent Multiplier Sequence
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btn-undo"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+                title="Remove last multiplier"
+              >
+                Undo
+              </button>
+              <button
+                id="btn-sample"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition cursor-pointer"
+                title="Load a sample recent sequence"
+              >
+                Sample
+              </button>
+              <button
+                id="btn-clear"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+                title="Clear sequence"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-400 mb-3">
+            Enter multipliers separated by spaces or commas (oldest on left, most recent on right). Click any pill to remove it.
+          </p>
+
+          <!-- Input Row -->
+          <div class="flex flex-col sm:flex-row gap-2 mb-3">
+            <input
+              id="sequence-input"
+              type="text"
+              placeholder="e.g. 1.02, 1.48, 3.12, 1.01, 2.05"
+              class="w-full flex-1 rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition"
+            />
+            <button
+              id="btn-apply-seq"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-md shadow-cyan-500/20 cursor-pointer shrink-0"
+            >
+              Update
+            </button>
+          </div>
+
+          <!-- Quick Append Single Multiplier -->
+          <div class="flex items-center gap-2 mb-4">
+            <input
+              id="quick-add-input"
+              type="number"
+              step="0.01"
+              min="1.00"
+              placeholder="Quick append (e.g. 1.34)"
+              class="flex-1 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white placeholder-slate-500 outline-none transition"
+            />
+            <button
+              id="btn-quick-add"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer shrink-0"
+            >
+              + Append
+            </button>
+          </div>
+
+          <!-- Status / Validation Banner -->
+          <div id="sequence-status" class="hidden rounded-xl px-3 py-2 text-xs font-medium mb-3"></div>
+
+          <!-- Sequence Pills Container -->
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3">
+            <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400 mb-2">
+              <span>Active Sequence Pills</span>
+              <span id="pill-count-label" class="font-mono text-cyan-300">0 items</span>
+            </div>
+            <div id="sequence-pills" class="flex flex-wrap gap-1.5 min-h-[42px] items-center"></div>
+          </div>
+        </div>
+
+        <!-- Lookback Window & Matching Settings Card -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-5 shadow-lg shadow-black/30">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 mb-3">
+            <span class="w-2 h-5 rounded-full bg-sky-400"></span>
+            Lookback Window & Matcher Settings
+          </h2>
+
+          <div class="space-y-4">
+            <!-- Lookback Pattern Length -->
+            <div>
+              <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                <label for="lookback-length" class="text-slate-300 font-medium">Pattern Lookback Length (k)</label>
+                <span id="lookback-length-val" class="font-mono font-bold text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">4</span>
+              </div>
+              <input
+                id="lookback-length"
+                type="range"
+                min="1"
+                max="8"
+                value="4"
+                class="w-full accent-cyan-400 cursor-pointer"
+              />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-0.5">
+                <span>1 (Last round)</span>
+                <span>4 (Balanced)</span>
+                <span>8 (Deep pattern)</span>
+              </div>
+            </div>
+
+            <!-- Regime Matching Mode -->
+            <div>
+              <label for="match-mode" class="block text-xs sm:text-sm text-slate-300 font-medium mb-1.5">
+                Pattern Matching Mode
+              </label>
+              <select
+                id="match-mode"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2.5 text-xs sm:text-sm text-slate-100 outline-none transition cursor-pointer"
+              >
+                <option value="regime" selected>Regime-Bucketed Pattern (Sub-1.05x vs 1.05x–1.99x vs ≥2.00x)</option>
+                <option value="threshold">Binary Threshold Pattern (&lt;1.05x vs ≥1.05x)</option>
+                <option value="numeric">Close Numeric Tolerance (±0.25x window)</option>
+              </select>
+            </div>
+
+            <!-- Multiplier Estimator Choice -->
+            <div>
+              <label for="estimator-mode" class="block text-xs sm:text-sm text-slate-300 font-medium mb-1.5">
+                Predicted Multiplier Central Estimator
+              </label>
+              <select
+                id="estimator-mode"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2.5 text-xs sm:text-sm text-slate-100 outline-none transition cursor-pointer"
+              >
+                <option value="median" selected>Median Multiplier (Robust to high spikes)</option>
+                <option value="mean">Mean Multiplier (Arithmetic average)</option>
+              </select>
+            </div>
+
+            <!-- Recent Dataset Slice Control -->
+            <div>
+              <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                <label for="dataset-slice" class="text-slate-300 font-medium">Historical Sample Depth</label>
+                <span id="dataset-slice-val" class="font-mono font-bold text-slate-200">All (360)</span>
+              </div>
+              <input
+                id="dataset-slice"
+                type="range"
+                min="60"
+                max="360"
+                step="30"
+                value="360"
+                class="w-full accent-cyan-400 cursor-pointer"
+              />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-0.5">
+                <span>60 rounds</span>
+                <span>180 rounds</span>
+                <span>360 (Full)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: ONLY the Horizon Table (Rounds +1 to +5 ≥ 1.05x) AND the New Predicted Multipliers + >1.05x Table -->
+      <section class="lg:col-span-7 space-y-6">
+        <!-- Table 1 (Kept): Next 5 Predicted Rounds / Horizon Table (Round +1 to Round +5 ≥ 1.05x) -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-xl shadow-black/35">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">Horizon Probability Matrix</div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Next 5 Predicted Rounds (≥ 1.05x)</h2>
+            </div>
+            <span id="horizon-match-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-slate-800 text-cyan-300 border border-slate-700 self-start sm:self-auto">
+              0 matched windows
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3 sm:px-4">Horizon</th>
+                  <th class="py-3 px-3 sm:px-4">≥ 1.05x Chance</th>
+                  <th class="py-3 px-3 sm:px-4 hidden sm:table-cell">Probability Bar</th>
+                  <th class="py-3 px-3 sm:px-4">Matches</th>
+                  <th class="py-3 px-3 sm:px-4">Signal</th>
+                </tr>
+              </thead>
+              <tbody id="horizon-table-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Table 2 (New): Next 5 Predicted Multiplier Numbers + > 1.05x Percentage Chance -->
+        <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/25 p-4 sm:p-6 shadow-xl shadow-black/40">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                Historical Pattern Estimates • Rounds +1 to +5
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-white">
+                Predicted Next 5 Multipliers &amp; &gt; 1.05x Probability
+              </h2>
+            </div>
+            <span id="estimator-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 self-start sm:self-auto">
+              Median • Historical Pattern Estimate
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3 sm:px-4">Round</th>
+                  <th class="py-3 px-3 sm:px-4">Predicted Multiplier</th>
+                  <th class="py-3 px-3 sm:px-4">&gt; 1.05x Chance</th>
+                  <th class="py-3 px-3 sm:px-4 hidden md:table-cell">Matched Range (Min–Max)</th>
+                  <th class="py-3 px-3 sm:px-4">Basis</th>
+                </tr>
+              </thead>
+              <tbody id="predicted-multipliers-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm font-mono"></tbody>
+            </table>
+          </div>
+
+          <!-- Explanatory Footnote for Historical Pattern Estimates & Baseline Fallbacks -->
+          <div class="mt-4 rounded-xl bg-slate-950/80 border border-slate-800/90 p-3 text-xs text-slate-400 leading-relaxed">
+            <strong class="text-slate-200 font-semibold">Methodology Note:</strong>
+            Predicted multipliers for Rounds <span class="font-mono text-cyan-300">+1</span> through <span class="font-mono text-cyan-300">+5</span> are derived as <span class="text-slate-200">historical pattern estimates</span> from rounds occurring at offsets <span class="font-mono text-slate-200">+1..+5</span> after matching historical sequences. When exact pattern matches are scarce (fewer than 3 matches at an offset), the estimate blends/falls back to the selected historical dataset baseline and is explicitly tagged as a <span class="text-amber-300 font-mono">Dataset Baseline Fallback</span>.
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Embedded historical Aviator multiplier dataset (360 rounds).
+     * Realistic distribution with frequent sub-1.05x busts, ~1.05x-2.00x steady runs,
+     * and periodic medium/high multipliers.
+     */
+    const HISTORICAL_DATASET = [
+      1.42, 1.03, 2.18, 1.65, 1.01, 4.85, 1.22, 1.89, 1.04, 1.15,
+      3.40, 1.56, 1.02, 1.11, 2.74, 1.93, 1.04, 6.20, 1.31, 1.18,
+      1.02, 1.77, 2.45, 1.09, 1.01, 3.12, 1.64, 1.28, 1.04, 1.95,
+      1.52, 8.40, 1.03, 1.14, 2.08, 1.37, 1.02, 1.69, 4.15, 1.21,
+      1.04, 1.46, 1.82, 1.01, 2.63, 1.59, 1.12, 1.03, 3.88, 1.74,
+      1.25, 1.04, 5.10, 1.41, 1.91, 1.02, 1.19, 2.34, 1.67, 1.03,
+      1.48, 1.13, 1.01, 7.65, 1.84, 1.29, 1.04, 2.19, 1.53, 1.02,
+      1.36, 3.05, 1.72, 1.04, 1.16, 2.88, 1.44, 1.01, 1.97, 4.52,
+      1.03, 1.24, 1.61, 1.02, 2.41, 1.78, 1.10, 1.04, 3.29, 1.49,
+      1.86, 1.01, 1.33, 9.15, 1.55, 1.04, 1.21, 2.12, 1.68, 1.03,
+      1.44, 1.02, 2.94, 1.38, 1.17, 1.04, 4.02, 1.76, 1.23, 1.01,
+      1.92, 1.58, 1.03, 2.67, 1.31, 1.04, 1.14, 5.45, 1.81, 1.27,
+      1.02, 1.63, 2.25, 1.04, 1.47, 1.12, 1.01, 3.54, 1.69, 1.35,
+      1.03, 1.88, 1.19, 1.02, 2.51, 1.42, 1.04, 6.80, 1.54, 1.26,
+      1.01, 1.73, 2.04, 1.03, 1.39, 3.18, 1.62, 1.04, 1.15, 1.96,
+      1.02, 1.45, 4.28, 1.32, 1.04, 1.79, 2.38, 1.01, 1.22, 1.57,
+      1.03, 2.84, 1.48, 1.04, 1.18, 1.91, 1.02, 10.40, 1.66, 1.24,
+      1.04, 1.52, 2.16, 1.01, 1.37, 3.62, 1.74, 1.03, 1.13, 1.85,
+      1.02, 1.49, 2.59, 1.28, 1.04, 1.64, 4.72, 1.01, 1.21, 1.93,
+      1.03, 1.34, 1.71, 1.04, 2.29, 1.46, 1.02, 1.16, 3.35, 1.58,
+      1.04, 1.82, 1.27, 1.01, 5.85, 1.61, 1.03, 1.43, 2.14, 1.04,
+      1.19, 1.75, 2.91, 1.02, 1.31, 1.53, 1.04, 1.89, 4.11, 1.25,
+      1.01, 1.67, 1.14, 1.03, 2.47, 1.59, 1.04, 1.38, 1.98, 1.02,
+      1.72, 3.76, 1.22, 1.04, 1.12, 2.06, 1.44, 1.01, 1.63, 6.15,
+      1.03, 1.29, 1.84, 1.04, 1.51, 2.33, 1.02, 1.17, 1.77, 1.04,
+      1.42, 3.22, 1.56, 1.01, 1.24, 1.94, 1.03, 1.68, 2.61, 1.04,
+      1.15, 1.49, 4.95, 1.33, 1.02, 1.78, 2.11, 1.04, 1.21, 1.62,
+      1.01, 1.86, 1.37, 1.03, 2.75, 1.52, 1.04, 1.13, 3.48, 1.69,
+      1.02, 1.44, 1.92, 1.04, 1.28, 5.25, 1.57, 1.01, 1.73, 2.24,
+      1.03, 1.18, 1.61, 1.04, 1.46, 2.89, 1.35, 1.02, 1.81, 1.12,
+      1.04, 1.54, 3.94, 1.66, 1.01, 1.26, 2.03, 1.03, 1.41, 1.79,
+      1.04, 1.19, 2.44, 1.58, 1.02, 7.12, 1.32, 1.04, 1.67, 1.95,
+      1.01, 1.23, 1.51, 1.03, 2.68, 1.74, 1.04, 1.14, 1.88, 1.42,
+      1.02, 3.15, 1.63, 1.04, 1.29, 2.17, 1.01, 1.47, 1.82, 1.03,
+      1.16, 1.59, 4.38, 1.36, 1.04, 1.71, 2.09, 1.02, 1.25, 1.64,
+      1.04, 1.91, 1.48, 1.01, 2.54, 1.77, 1.03, 1.15, 1.83, 3.67
+    ];
+
+    const SAMPLE_SEQUENCE = [1.03, 1.62, 2.41, 1.02, 1.48, 1.95];
+    const MIN_EXACT_MATCHES_FOR_PATTERN = 3;
+    const THRESHOLD_TARGET = 1.05;
+
+    // Application State
+    const state = {
+      sequence: [...SAMPLE_SEQUENCE],
+      lookback: 4,
+      matchMode: 'regime',
+      estimatorMode: 'median',
+      datasetSlice: HISTORICAL_DATASET.length,
+    };
+
+    // DOM References
+    const els = {
+      statDatasetCount: document.getElementById('stat-dataset-count'),
+      statBaseRate: document.getElementById('stat-base-rate'),
+      statSeqLen: document.getElementById('stat-seq-len'),
+      statExactMatches: document.getElementById('stat-exact-matches'),
+      sequenceInput: document.getElementById('sequence-input'),
+      quickAddInput: document.getElementById('quick-add-input'),
+      btnApplySeq: document.getElementById('btn-apply-seq'),
+      btnQuickAdd: document.getElementById('btn-quick-add'),
+      btnUndo: document.getElementById('btn-undo'),
+      btnSample: document.getElementById('btn-sample'),
+      btnClear: document.getElementById('btn-clear'),
+      sequenceStatus: document.getElementById('sequence-status'),
+      sequencePills: document.getElementById('sequence-pills'),
+      pillCountLabel: document.getElementById('pill-count-label'),
+      lookbackLength: document.getElementById('lookback-length'),
+      lookbackLengthVal: document.getElementById('lookback-length-val'),
+      matchMode: document.getElementById('match-mode'),
+      estimatorMode: document.getElementById('estimator-mode'),
+      datasetSlice: document.getElementById('dataset-slice'),
+      datasetSliceVal: document.getElementById('dataset-slice-val'),
+      horizonMatchBadge: document.getElementById('horizon-match-badge'),
+      horizonTableBody: document.getElementById('horizon-table-body'),
+      estimatorBadge: document.getElementById('estimator-badge'),
+      predictedMultipliersBody: document.getElementById('predicted-multipliers-body'),
+    };
+
+    /**
+     * Show a non-blocking status message in the left panel.
+     */
+    function setStatusMessage(message, type = 'info') {
+      if (!message) {
+        els.sequenceStatus.className = 'hidden';
+        els.sequenceStatus.textContent = '';
+        return;
+      }
+      const styles = {
+        info: 'bg-cyan-500/10 text-cyan-200 border border-cyan-500/30',
+        error: 'bg-rose-500/10 text-rose-200 border border-rose-500/30',
+        success: 'bg-emerald-500/10 text-emerald-200 border border-emerald-500/30',
+      };
+      els.sequenceStatus.className = `rounded-xl px-3 py-2 text-xs font-medium mb-3 ${styles[type] || styles.info}`;
+      els.sequenceStatus.textContent = message;
+    }
+
+    /**
+     * Parse comma/space/semicolon/newline-separated multiplier strings into validated numbers >= 1.00.
+     */
+    function parseMultiplierString(rawText) {
+      const tokens = rawText
+        .split(/[\s,;|\n]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const values = [];
+      const invalidTokens = [];
+
+      for (const token of tokens) {
+        const cleaned = token.replace(/x$/i, '');
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num < 1.0) {
+          invalidTokens.push(token);
+        } else {
+          values.push(Math.round(num * 100) / 100);
+        }
+      }
+
+      return { values, invalidTokens };
+    }
+
+    /**
+     * Convert a multiplier value into a symbol/token according to the active matching mode.
+     */
+    function encodeValue(val, mode) {
+      if (mode === 'threshold') {
+        return val >= THRESHOLD_TARGET ? 'GTE_105' : 'LT_105';
+      }
+      if (mode === 'numeric') {
+        return val;
+      }
+      // Default: 'regime'
+      if (val < THRESHOLD_TARGET) return 'BUST_LT_105';
+      if (val < 2.0) return 'STEADY_105_199';
+      return 'HIGH_GTE_200';
+    }
+
+    /**
+     * Check whether a historical window matches the target tail pattern under the active mode.
+     */
+    function isWindowMatch(windowSlice, targetSlice, mode) {
+      if (windowSlice.length !== targetSlice.length) return false;
+      if (mode === 'numeric') {
+        const tolerance = 0.25;
+        return windowSlice.every((v, idx) => Math.abs(v - targetSlice[idx]) <= tolerance);
+      }
+      return windowSlice.every((v, idx) => encodeValue(v, mode) === encodeValue(targetSlice[idx], mode));
+    }
+
+    /**
+     * Compute central tendency (median or mean) of an array of numbers.
+     */
+    function computeCentralEstimate(values, mode) {
+      if (!values || values.length === 0) return null;
+      if (mode === 'mean') {
+        const sum = values.reduce((acc, v) => acc + v, 0);
+        return sum / values.length;
+      }
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      if (sorted.length % 2 === 0) {
+        return (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+      return sorted[mid];
+    }
+
+    /**
+     * Compute offset baselines across the active dataset slice for Rounds +1..+5.
+     */
+    function computeOffsetBaselines(datasetSlice, estimatorMode) {
+      const baselines = {};
+      for (let offset = 1; offset <= 5; offset++) {
+        const vals = [];
+        for (let i = 0; i + offset < datasetSlice.length; i++) {
+          vals.push(datasetSlice[i + offset]);
+        }
+        const gteCount = vals.filter((v) => v >= THRESHOLD_TARGET).length;
+        const gtCount = vals.filter((v) => v > THRESHOLD_TARGET).length;
+        baselines[offset] = {
+          sampleSize: vals.length,
+          gte105Pct: vals.length ? (gteCount / vals.length) * 100 : 0,
+          gt105Pct: vals.length ? (gtCount / vals.length) * 100 : 0,
+          estimate: computeCentralEstimate(vals, estimatorMode) ?? 1.45,
+          min: vals.length ? Math.min(...vals) : 1.0,
+          max: vals.length ? Math.max(...vals) : 2.0,
+        };
+      }
+      return baselines;
+    }
+
+    /**
+     * Analyze historical windows for offsets +1 through +5.
+     */
+    function computeHorizonPredictions() {
+      const activeDataset = HISTORICAL_DATASET.slice(-state.datasetSlice);
+      const baselines = computeOffsetBaselines(activeDataset, state.estimatorMode);
+
+      const effectiveLookback = Math.min(Math.max(1, state.lookback), Math.max(1, state.sequence.length));
+      const hasSequence = state.sequence.length > 0;
+      const targetTail = hasSequence ? state.sequence.slice(-effectiveLookback) : [];
+
+      // Collect matched starting indices `startIdx` where `startIdx + k <= activeDataset.length - 5`
+      const matchedStartIndices = [];
+      if (hasSequence && activeDataset.length >= effectiveLookback + 5) {
+        for (let i = 0; i <= activeDataset.length - effectiveLookback - 5; i++) {
+          const candidateWindow = activeDataset.slice(i, i + effectiveLookback);
+          if (isWindowMatch(candidateWindow, targetTail, state.matchMode)) {
+            matchedStartIndices.push(i);
+          }
+        }
+      }
+
+      const overallBaseGteCount = activeDataset.filter((v) => v >= THRESHOLD_TARGET).length;
+      const overallBaseGtePct = activeDataset.length ? (overallBaseGteCount / activeDataset.length) * 100 : 0;
+
+      const horizons = [];
+      for (let offset = 1; offset <= 5; offset++) {
+        const followValues = matchedStartIndices.map((startIdx) => activeDataset[startIdx + effectiveLookback + (offset - 1)]);
+        const matchCount = followValues.length;
+        const isFallback = matchCount < MIN_EXACT_MATCHES_FOR_PATTERN;
+
+        // ≥ 1.05x percentage for Table 1 (Horizon Table)
+        const gte105Count = followValues.filter((v) => v >= THRESHOLD_TARGET).length;
+        const gte105Pct = matchCount > 0 ? (gte105Count / matchCount) * 100 : baselines[offset].gte105Pct;
+
+        // > 1.05x percentage for Table 2 (Predicted Multipliers & > 1.05x Table)
+        const gt105Count = followValues.filter((v) => v > THRESHOLD_TARGET).length;
+        let gt105Pct;
+        if (matchCount >= MIN_EXACT_MATCHES_FOR_PATTERN) {
+          gt105Pct = (gt105Count / matchCount) * 100;
+        } else if (matchCount > 0) {
+          // Blend pattern matches with offset baseline when sample is small
+          const patternRate = (gt105Count / matchCount) * 100;
+          const weight = matchCount / MIN_EXACT_MATCHES_FOR_PATTERN;
+          gt105Pct = patternRate * weight + baselines[offset].gt105Pct * (1 - weight);
+        } else {
+          gt105Pct = baselines[offset].gt105Pct;
+        }
+
+        // Predicted multiplier value for Round +1..+5
+        let predictedMultiplier;
+        let rangeMin;
+        let rangeMax;
+        let basisLabel;
+
+        if (matchCount >= MIN_EXACT_MATCHES_FOR_PATTERN) {
+          predictedMultiplier = computeCentralEstimate(followValues, state.estimatorMode);
+          rangeMin = Math.min(...followValues);
+          rangeMax = Math.max(...followValues);
+          basisLabel = `Pattern (${matchCount}x)`;
+        } else if (matchCount > 0) {
+          const patternEst = computeCentralEstimate(followValues, state.estimatorMode);
+          const baseEst = baselines[offset].estimate;
+          const weight = matchCount / MIN_EXACT_MATCHES_FOR_PATTERN;
+          predictedMultiplier = patternEst * weight + baseEst * (1 - weight);
+          rangeMin = Math.min(...followValues);
+          rangeMax = Math.max(...followValues);
+          basisLabel = `Fallback (${matchCount}/${MIN_EXACT_MATCHES_FOR_PATTERN} matches)`;
+        } else {
+          predictedMultiplier = baselines[offset].estimate;
+          rangeMin = baselines[offset].min;
+          rangeMax = baselines[offset].max;
+          basisLabel = 'Dataset Baseline Fallback';
+        }
+
+        horizons.push({
+          roundLabel: `Round +${offset}`,
+          offset,
+          matchCount,
+          isFallback,
+          basisLabel,
+          gte105Pct,
+          gt105Pct,
+          predictedMultiplier: Math.max(1.0, predictedMultiplier),
+          rangeMin,
+          rangeMax,
+        });
+      }
+
+      return {
+        datasetCount: activeDataset.length,
+        overallBaseGtePct,
+        matchedWindowsCount: matchedStartIndices.length,
+        horizons,
+      };
+    }
+
+    /**
+     * Render sequence pills in the left card.
+     */
+    function renderSequencePills() {
+      els.pillCountLabel.textContent = `${state.sequence.length} ${state.sequence.length === 1 ? 'item' : 'items'}`;
+      els.statSeqLen.textContent = String(state.sequence.length);
+
+      if (state.sequence.length === 0) {
+        els.sequencePills.innerHTML = `<span class="text-xs text-slate-500 italic">No multipliers in sequence. Add or load a sample to match patterns.</span>`;
+        return;
+      }
+
+      els.sequencePills.innerHTML = state.sequence
+        .map((val, idx) => {
+          const isSub105 = val < THRESHOLD_TARGET;
+          const pillTone = isSub105
+            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
+            : 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30 hover:bg-cyan-500/25';
+          const isTail = idx >= state.sequence.length - state.lookback;
+          const tailRing = isTail ? 'ring-1 ring-cyan-400/60' : 'opacity-80';
+
+          return `
+            <button
+              type="button"
+              data-index="${idx}"
+              title="Click to remove ${val.toFixed(2)}x"
+              class="seq-pill inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border ${pillTone} ${tailRing} transition cursor-pointer"
+            >
+              <span>${val.toFixed(2)}x</span>
+              <span class="text-[10px] opacity-70">×</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      // Attach click handlers to remove individual pills
+      els.sequencePills.querySelectorAll('.seq-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-index'));
+          if (!Number.isNaN(idx) && idx >= 0 && idx < state.sequence.length) {
+            state.sequence.splice(idx, 1);
+            syncInputFromSequence();
+            setStatusMessage('', 'info');
+            renderAll();
+          }
+        });
+      });
+    }
+
+    /**
+     * Sync text input value with current state.sequence.
+     */
+    function syncInputFromSequence() {
+      els.sequenceInput.value = state.sequence.map((v) => v.toFixed(2)).join(', ');
+    }
+
+    /**
+     * Get signal pill markup based on probability percentage.
+     */
+    function getSignalBadge(pct) {
+      if (pct >= 75) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">High</span>`;
+      }
+      if (pct >= 55) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Moderate</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Caution</span>`;
+    }
+
+    /**
+     * Render Table 1 (Horizon Table: Rounds +1..+5 ≥ 1.05x) and Table 2 (Predicted Multipliers & > 1.05x).
+     */
+    function renderAll() {
+      try {
+        renderSequencePills();
+
+        els.lookbackLengthVal.textContent = String(state.lookback);
+        els.datasetSliceVal.textContent =
+          state.datasetSlice === HISTORICAL_DATASET.length
+            ? `All (${HISTORICAL_DATASET.length})`
+            : `${state.datasetSlice} rounds`;
+
+        const analysis = computeHorizonPredictions();
+
+        els.statDatasetCount.textContent = String(analysis.datasetCount);
+        els.statBaseRate.textContent = `${analysis.overallBaseGtePct.toFixed(1)}%`;
+        els.statExactMatches.textContent = String(analysis.matchedWindowsCount);
+
+        els.horizonMatchBadge.textContent =
+          analysis.matchedWindowsCount > 0
+            ? `${analysis.matchedWindowsCount} matched ${analysis.matchedWindowsCount === 1 ? 'window' : 'windows'}`
+            : '0 exact matches • baseline';
+
+        const estLabel = state.estimatorMode === 'mean' ? 'Mean' : 'Median';
+        els.estimatorBadge.textContent = `${estLabel} • Historical Pattern Estimate`;
+
+        // 1. Render Horizon Table (Round +1 to Round +5 ≥ 1.05x)
+        els.horizonTableBody.innerHTML = analysis.horizons
+          .map((row) => {
+            const pctStr = `${row.gte105Pct.toFixed(1)}%`;
+            const barWidth = Math.max(4, Math.min(100, row.gte105Pct));
+            return `
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="py-3 px-3 sm:px-4 font-bold text-cyan-300 whitespace-nowrap">${row.roundLabel}</td>
+                <td class="py-3 px-3 sm:px-4 font-bold text-white whitespace-nowrap">${pctStr}</td>
+                <td class="py-3 px-3 sm:px-4 hidden sm:table-cell w-44">
+                  <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300"
+                      style="width: ${barWidth}%"
+                    ></div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 sm:px-4 text-slate-300 whitespace-nowrap">
+                  ${row.matchCount} ${row.isFallback ? '<span class="text-[10px] text-amber-300">(fb)</span>' : ''}
+                </td>
+                <td class="py-3 px-3 sm:px-4 whitespace-nowrap">${getSignalBadge(row.gte105Pct)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        // 2. Render Predicted Next 5 Multipliers & > 1.05x Percentage Table
+        els.predictedMultipliersBody.innerHTML = analysis.horizons
+          .map((row) => {
+            const predMultStr = `${row.predictedMultiplier.toFixed(2)}x`;
+            const gt105Str = `${row.gt105Pct.toFixed(1)}%`;
+            const rangeStr = `${row.rangeMin.toFixed(2)}x – ${row.rangeMax.toFixed(2)}x`;
+            const basisBadge = row.isFallback
+              ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">${row.basisLabel}</span>`
+              : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">${row.basisLabel}</span>`;
+
+            return `
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="py-3 px-3 sm:px-4 font-bold text-cyan-300 whitespace-nowrap">${row.roundLabel}</td>
+                <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
+                  <span class="text-sm sm:text-base font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg">
+                    ${predMultStr}
+                  </span>
+                </td>
+                <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-white">${gt105Str}</span>
+                    <div class="hidden sm:block w-16 h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        class="h-full rounded-full bg-cyan-400 transition-all duration-300"
+                        style="width: ${Math.max(4, Math.min(100, row.gt105Pct))}%"
+                      ></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 sm:px-4 text-slate-400 hidden md:table-cell whitespace-nowrap">${rangeStr}</td>
+                <td class="py-3 px-3 sm:px-4">${basisBadge}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      } catch (err) {
+        console.error('Error rendering intelligence tables:', err);
+        setStatusMessage('Unable to compute predictions for the current input.', 'error');
+      }
+    }
+
+    // Event Listeners
+    els.btnApplySeq.addEventListener('click', () => {
+      const { values, invalidTokens } = parseMultiplierString(els.sequenceInput.value);
+      if (invalidTokens.length > 0) {
+        setStatusMessage(
+          `Ignored invalid entries (${invalidTokens.join(', ')}). Multipliers must be numbers ≥ 1.00.`,
+          'error'
+        );
+      } else if (values.length === 0) {
+        setStatusMessage('Please enter at least one valid multiplier ≥ 1.00.', 'error');
+        return;
+      } else {
+        setStatusMessage(`Updated sequence with ${values.length} multipliers.`, 'success');
+      }
+      state.sequence = values;
+      syncInputFromSequence();
+      renderAll();
+    });
+
+    els.sequenceInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        els.btnApplySeq.click();
+      }
+    });
+
+    els.btnQuickAdd.addEventListener('click', () => {
+      const raw = Number(els.quickAddInput.value);
+      if (!Number.isFinite(raw) || raw < 1.0) {
+        setStatusMessage('Enter a valid multiplier ≥ 1.00 to append.', 'error');
+        return;
+      }
+      state.sequence.push(Math.round(raw * 100) / 100);
+      els.quickAddInput.value = '';
+      syncInputFromSequence();
+      setStatusMessage(`Appended ${raw.toFixed(2)}x to sequence.`, 'success');
+      renderAll();
+    });
+
+    els.quickAddInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        els.btnQuickAdd.click();
+      }
+    });
+
+    els.btnUndo.addEventListener('click', () => {
+      if (state.sequence.length === 0) {
+        setStatusMessage('Sequence is already empty.', 'info');
+        return;
+      }
+      const removed = state.sequence.pop();
+      syncInputFromSequence();
+      setStatusMessage(`Removed ${removed.toFixed(2)}x.`, 'info');
+      renderAll();
+    });
+
+    els.btnSample.addEventListener('click', () => {
+      state.sequence = [...SAMPLE_SEQUENCE];
+      syncInputFromSequence();
+      setStatusMessage('Loaded sample recent sequence.', 'success');
+      renderAll();
+    });
+
+    els.btnClear.addEventListener('click', () => {
+      state.sequence = [];
+      syncInputFromSequence();
+      setStatusMessage('Cleared sequence; showing historical dataset baseline estimates.', 'info');
+      renderAll();
+    });
+
+    els.lookbackLength.addEventListener('input', (e) => {
+      state.lookback = Number(e.target.value);
+      renderAll();
+    });
+
+    els.matchMode.addEventListener('change', (e) => {
+      state.matchMode = e.target.value;
+      renderAll();
+    });
+
+    els.estimatorMode.addEventListener('change', (e) => {
+      state.estimatorMode = e.target.value;
+      renderAll();
+    });
+
+    els.datasetSlice.addEventListener('input', (e) => {
+      state.datasetSlice = Number(e.target.value);
+      renderAll();
+    });
+
+    // Initialize UI
+    syncInputFromSequence();
+    renderAll();
+  </script>
+</body>
+</html>
