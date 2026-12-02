@@ -3,284 +3,249 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aviator 1.05 · Next 5 Rounds Predictor</title>
+<title>Aviator 1.05 · Next Round Predictor</title>
 <style>
   :root {
-    --bg: #060d18;
-    --surface: #0d1726;
-    --surface-2: #132238;
-    --surface-3: #192c47;
-    --text: #f0f6ff;
-    --muted: #8ca0bc;
-    --border: #223550;
+    --bg: #070e1a;
+    --card: #0e192b;
+    --card-2: #14243d;
+    --text: #f1f6ff;
+    --muted: #8fa3bf;
+    --border: #233856;
     --cyan: #38bdf8;
-    --cyan-glow: rgba(56, 189, 248, 0.16);
     --green: #34d399;
-    --yellow: #fbbf24;
+    --amber: #fbbf24;
     --red: #fb7185;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: radial-gradient(circle at top right, #0f233c 0%, var(--bg) 55%);
+    background: radial-gradient(circle at top right, #102542 0%, var(--bg) 55%);
     color: var(--text);
-    font: 14px/1.55 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font: 14px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     min-height: 100vh;
   }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 18px 60px; }
-
-  /* Header */
-  .topbar {
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 14px; padding-bottom: 18px;
-    border-bottom: 1px solid var(--border); margin-bottom: 22px;
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 28px 18px 60px;
   }
-  .brand-wrap { display: flex; align-items: center; gap: 12px; }
-  .logo-dot {
-    width: 12px; height: 12px; border-radius: 50%;
-    background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
   }
-  .brand { font-weight: 800; letter-spacing: 0.04em; font-size: 19px; }
-  .brand span { color: var(--cyan); }
-  .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .badge {
-    background: var(--surface-2); border: 1px solid rgba(52, 211, 153, 0.35);
-    color: var(--green); border-radius: 99px; padding: 5px 13px;
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
   }
-
-  /* Layout */
-  .main-grid {
-    display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start;
+  h1 span { color: var(--cyan); }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 3px;
   }
-  .col { display: flex; flex-direction: column; gap: 20px; }
+  .pill-badge {
+    background: var(--card-2);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
   .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 20px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
   }
-  .card-head {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 8px; margin-bottom: 6px;
+  label {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 6px;
   }
-  h2 { font-size: 15.5px; font-weight: 700; margin: 0; color: #fff; }
-  .step-tag {
-    font-size: 11px; font-weight: 700; text-transform: uppercase;
-    color: var(--cyan); background: var(--cyan-glow);
-    padding: 2px 8px; border-radius: 6px; white-space: nowrap;
+  .hint {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin: 0 0 10px;
   }
-  .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
-
-  /* Inputs & Buttons */
-  textarea, input[type=number], select {
-    background: #08101d; border: 1px solid var(--border);
-    border-radius: 10px; color: var(--text);
-    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  textarea, select, input[type="number"] {
+    width: 100%;
+    background: #08101c;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
   }
-  textarea { width: 100%; min-height: 92px; resize: vertical; padding: 12px; }
-  textarea:focus, input:focus, select:focus {
-    border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-glow);
+  textarea { min-height: 82px; resize: vertical; }
+  textarea:focus, select:focus, input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
   }
-  select, input[type=number] { padding: 8px 10px; font-family: inherit; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-  button, .filebtn {
-    background: var(--surface-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 9px;
-    padding: 9px 14px; font-weight: 600; cursor: pointer;
-    font-size: 12.5px; transition: all 0.15s ease;
-    display: inline-flex; align-items: center; gap: 6px;
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
   }
-  button:hover, .filebtn:hover { background: var(--surface-3); border-color: #3a567d; }
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  select { width: auto; font-family: inherit; padding: 8px 12px; }
+  button {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { background: #1c3254; border-color: #3a5b8a; }
   button.primary {
     background: linear-gradient(135deg, #0284c7, #0ea5e9);
-    border-color: #38bdf8; color: #fff; font-weight: 700;
+    border-color: #38bdf8;
+    color: #fff;
   }
   button.primary:hover { filter: brightness(1.08); }
-  button.danger { color: var(--red); border-color: rgba(251, 113, 133, 0.3); }
-  button.danger:hover { background: rgba(251, 113, 133, 0.12); }
-  input[type=file] { display: none; }
 
-  /* Sequence Pills */
-  .pill-strip {
-    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;
-    min-height: 36px; padding: 8px; background: #08101d;
-    border-radius: 10px; border: 1px solid #18273c; align-items: center;
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    min-height: 32px;
+    align-items: center;
   }
-  .mpill {
-    font: 700 11.5px/1 ui-monospace, monospace;
-    padding: 4px 7px; border-radius: 6px;
+  .chip {
+    font: 700 12px/1 ui-monospace, monospace;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
   }
-  .mpill.active-win { box-shadow: inset 0 -2px 0 currentColor; }
-  .b-miss { background: rgba(251, 113, 133, 0.16); color: var(--red); border: 1px solid rgba(251, 113, 133, 0.35); }
-  .b-low  { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
-  .b-mid  { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.3); }
-  .b-high { background: rgba(251, 191, 36, 0.16); color: var(--yellow); border: 1px solid rgba(251, 191, 36, 0.35); }
+  .chip.low { background: rgba(251, 113, 133, 0.15); color: var(--red); border-color: rgba(251, 113, 133, 0.35); }
+  .chip.ok  { background: rgba(52, 211, 153, 0.15); color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+  .chip.active { outline: 2px solid var(--cyan); outline-offset: 1px; }
 
-  /* Next 5 Cards Grid */
-  .horizon-cards {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px;
+  .result-box {
+    text-align: center;
+    padding: 14px 10px 6px;
   }
-  .h-card {
-    background: linear-gradient(160deg, #0b2236 0%, #091322 100%);
-    border: 1px solid #1e4260; border-radius: 12px; padding: 14px 10px;
-    text-align: center; transition: transform 0.15s ease, border-color 0.15s ease;
+  .result-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
   }
-  .h-card.best {
-    border-color: var(--green);
-    box-shadow: 0 0 18px rgba(52, 211, 153, 0.18);
+  .result-pct {
+    font-size: 46px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin: 8px 0;
+    color: var(--green);
   }
-  .h-round { font-size: 11.5px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; }
-  .h-offset { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .h-pct { font-size: 25px; font-weight: 900; color: #fff; margin: 10px 0 5px; line-height: 1.1; }
-  .h-card.best .h-pct { color: var(--green); }
-  .h-sub { font-size: 11px; color: #b6cbe2; }
-  .h-bar { height: 5px; background: #1a2c44; border-radius: 99px; overflow: hidden; margin-top: 9px; }
-  .h-bar > div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); }
-
-  /* Summary Stats */
-  .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
-  .stat {
-    background: #08101d; border: 1px solid #1b2c44;
-    border-radius: 11px; padding: 11px 13px;
+  .result-sub {
+    color: var(--muted);
+    font-size: 13px;
   }
-  .stat .lbl { font-size: 11.5px; color: var(--muted); }
-  .stat .val { font-size: 17px; font-weight: 800; margin-top: 3px; color: #fff; }
-
-  /* Controls & Notices */
-  .ctrl-pair { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
-  .ctrl-pair label { font-size: 13px; color: #d6e4f5; }
-  .notice {
-    font-size: 12.5px; color: #c8d8eb; background: #08101d;
-    border-left: 3px solid var(--cyan); padding: 11px 13px;
-    border-radius: 8px; margin-top: 14px;
+  .bar-track {
+    height: 8px;
+    background: #08101c;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 14px auto 6px;
+    max-width: 420px;
   }
-  .notice.warn { border-left-color: var(--yellow); }
-  .status { font-size: 12px; color: var(--muted); margin-top: 9px; }
-
-  /* Collapsible Dataset Tools */
-  details.dataset-box summary {
-    cursor: pointer; font-weight: 700; font-size: 14px; color: #e2eeff;
-    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    transition: width 0.25s ease;
   }
-  details.dataset-box summary::-webkit-details-marker { display: none; }
-  details.dataset-box summary::after { content: '▸'; color: var(--cyan); font-size: 13px; }
-  details.dataset-box[open] summary::after { content: '▾'; }
-  details.dataset-box .inner { margin-top: 12px; padding-top: 12px; border-top: 1px solid #18273c; }
-
-  @media (max-width: 860px) {
-    .main-grid { grid-template-columns: 1fr; }
-    .horizon-cards { grid-template-columns: repeat(2, 1fr); }
+  .status {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="brand-wrap">
-      <div class="logo-dot"></div>
-      <div>
-        <div class="brand">AVIATOR <span>1.05 · NEXT 5 ROUNDS</span></div>
-        <div class="sub">Predicts the possibility of the next 5 rounds scoring higher than 1.05x</div>
-      </div>
+<div class="container">
+  <header>
+    <div>
+      <h1>Aviator <span>&gt; 1.05x</span> Next-Round Predictor</h1>
+      <div class="subtitle">Basic probability of the very next round scoring higher than 1.05x</div>
     </div>
-    <div class="badge" id="headerDbBadge">100 ROUNDS READY</div>
+    <div class="pill-badge" id="dsBadge">100 Rounds Loaded</div>
   </header>
 
-  <main class="main-grid">
-    <!-- LEFT COLUMN: INPUTS -->
-    <div class="col">
-      <section class="card">
-        <div class="card-head">
-          <h2>1. Enter Recent Rounds</h2>
-          <span class="step-tag">Input</span>
-        </div>
-        <p class="hint">Enter e.g. 10 rounds (oldest left → newest right) to see the chances for Rounds 11, 12, 13, 14, and 15.</p>
-        <textarea id="recent" placeholder="1.25, 1.80, 2.40, 1.12, 3.10, 1.45, 1.08, 2.05, 1.60, 1.32"></textarea>
-        <div class="pill-strip" id="pillStrip"><span style="color:var(--muted);font-size:12px">Your rounds will show here...</span></div>
+  <section class="card">
+    <label for="recentInput">Recent Rounds (oldest left → newest right)</label>
+    <p class="hint">Enter your recent multipliers separated by commas or spaces (e.g. 1.20, 1.02, 2.45, 1.30).</p>
+    <textarea id="recentInput" placeholder="1.20, 1.02, 2.45, 1.30, 1.85"></textarea>
+    <div class="chips" id="chipsBox"><span class="hint" style="margin:0">No rounds entered yet.</span></div>
 
-        <div class="ctrl-pair" style="margin-top:12px;">
-          <label for="window">Pattern match length</label>
-          <select id="window">
-            <option value="5">Last 5 rounds</option>
-            <option value="4" selected>Last 4 rounds</option>
-            <option value="3">Last 3 rounds</option>
-            <option value="2">Last 2 rounds</option>
-          </select>
-        </div>
-
-        <div class="btn-row">
-          <button class="primary" id="analyse">Predict Next 5 Rounds</button>
-          <button id="clearRecent">Clear</button>
-        </div>
-        <div id="recentStatus" class="status">Enter rounds above and click Predict Next 5 Rounds.</div>
-      </section>
-
-      <section class="card">
-        <details class="dataset-box">
-          <summary>Dataset Settings (100 Rounds)</summary>
-          <div class="inner">
-            <p class="hint">100 historical rounds are built in. You can import a CSV, export, or restore the default 100 rounds anytime.</p>
-            <div class="btn-row" style="margin-top:0;">
-              <label class="filebtn" for="file">Import CSV</label>
-              <input id="file" type="file" accept=".csv,.txt">
-              <button id="export">Export CSV</button>
-              <button id="resetTo100">Restore 100 Default</button>
-            </div>
-            <div id="dbStatus" class="status">100 historical rounds loaded.</div>
-          </div>
-        </details>
-      </section>
+    <div class="row-between">
+      <div class="row" style="margin-top:0;">
+        <label for="lookback" style="margin:0; font-weight:600; font-size:13px;">Match last:</label>
+        <select id="lookback">
+          <option value="1">1 round</option>
+          <option value="2" selected>2 rounds</option>
+          <option value="3">3 rounds</option>
+          <option value="4">4 rounds</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:0;">
+        <button class="primary" id="predictBtn">Predict Next Round</button>
+        <button id="clearBtn">Clear</button>
+      </div>
     </div>
+    <div class="status" id="inputStatus">Ready.</div>
+  </section>
 
-    <!-- RIGHT COLUMN: CLEAN NEXT-5 PREDICTIONS -->
-    <div class="col">
-      <section class="card">
-        <div class="card-head">
-          <h2>Next 5 Rounds Chance (&gt; 1.05x)</h2>
-          <span class="step-tag" id="horizonRangeTag">Rounds +1 to +5</span>
-        </div>
-        <p class="hint" id="horizonSub">Enter your recent rounds on the left to check the chance of each of the next 5 rounds scoring above 1.05x.</p>
-
-        <div class="horizon-cards" id="horizonCards">
-          <div class="h-card"><div class="h-round">Round +1</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
-          <div class="h-card"><div class="h-round">Round +2</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
-          <div class="h-card"><div class="h-round">Round +3</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
-          <div class="h-card"><div class="h-round">Round +4</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
-          <div class="h-card"><div class="h-round">Round +5</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
-        </div>
-
-        <div class="stat-grid-2">
-          <div class="stat"><div class="lbl">Matching Patterns Found</div><div class="val" id="matches">—</div></div>
-          <div class="stat"><div class="lbl">Overall 100-Round &gt;1.05x Rate</div><div class="val" id="baseRate">—</div></div>
-        </div>
-
-        <div id="assessmentNote" class="notice">
-          Enter your sequence and click <strong>Predict Next 5 Rounds</strong> to view the probabilities.
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Add Next Actual Result</h2>
-          <span class="step-tag">Live Step</span>
-        </div>
-        <p class="hint">After a round finishes, enter its score to automatically shift your forecast forward.</p>
-        <div class="btn-row" style="margin-top:0;">
-          <input id="actualNext" type="number" min="1" step="0.01" placeholder="e.g. 1.42" style="width: 170px;">
-          <button class="primary" id="recordNext">Add &amp; Update Forecast</button>
-        </div>
-        <div id="liveStatus" class="status">Ready for next live round.</div>
-      </section>
+  <section class="card">
+    <div class="result-box">
+      <div class="result-label" id="nextRoundTitle">Next Round Chance (&gt; 1.05x)</div>
+      <div class="result-pct" id="probValue">—</div>
+      <div class="result-sub" id="probDetail">Enter recent rounds above and click Predict Next Round.</div>
+      <div class="bar-track"><div class="bar-fill" id="probBar"></div></div>
     </div>
-  </main>
+  </section>
+
+  <section class="card">
+    <label for="nextActual">Record Next Round Result</label>
+    <p class="hint">Enter the actual outcome after the round finishes to append it and refresh the next-round prediction.</p>
+    <div class="row" style="margin-top:0;">
+      <input type="number" id="nextActual" min="1" step="0.01" placeholder="e.g. 1.45" style="max-width:160px;">
+      <button class="primary" id="addActualBtn">Add &amp; Predict Again</button>
+    </div>
+    <div class="status" id="liveStatus">Using built-in 100-round dataset.</div>
+  </section>
 </div>
 
 <script>
-/* ============================================================================
-   EMBEDDED REFERENCE DATASET (100 ROUNDS)
-   ============================================================================ */
-const EMBEDDED_DATASET = `
+const EMBEDDED_100_CSV = `
 timestamp,crash_multiplier,num_bets,total_bet_amount
 2026-02-23 15:34:42,9.12,1134/4186,0.0
 2026-02-23 15:35:02,1.9,3779/4347,0.0
@@ -384,321 +349,159 @@ timestamp,crash_multiplier,num_bets,total_bet_amount
 2026-02-23 16:08:31,1.15,3317/3368,0.00
 `;
 
-const KEY = 'aviator105_100ds_clean_v1';
-const META = 'aviator105_100ds_clean_meta_v1';
-const SYNC_KEY = 'aviator105_100ds_clean_sync_v1';
-
-let history = load(KEY, []);
-let historyMeta = load(META, []);
-
-if (historyMeta.length > history.length) historyMeta = historyMeta.slice(0, history.length);
-while (historyMeta.length < history.length) historyMeta.push({ timestamp: '', num_bets: '', total_bet_amount: '' });
-
-function setText(id, text) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
+function parse100Dataset(csvText) {
+  const lines = csvText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+  const rounds = [];
+  for (const line of lines) {
+    if (line.toLowerCase().startsWith('timestamp,')) continue;
+    const parts = line.split(',');
+    if (parts.length >= 2) {
+      const val = Number(parts[1].trim());
+      if (Number.isFinite(val) && val >= 1) {
+        rounds.push(val);
+      }
+    }
+  }
+  return rounds.slice(-100);
 }
 
-function load(k, f) {
-  try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch (e) { return f; }
+const dataset100 = parse100Dataset(EMBEDDED_100_CSV);
+
+// Simple 2-state grouping for 1.05x threshold:
+// 0 = at or below 1.05x, 1 = above 1.05x
+function state105(v) {
+  return v > 1.05 ? 1 : 0;
 }
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(history));
-  localStorage.setItem(META, JSON.stringify(historyMeta));
-  updateDb();
-}
-
-function parseValues(s) {
-  return s.split(/[\s,;]+/)
-    .map(x => x.trim().replace(/[xX]$/, ''))
+function parseRecent(text) {
+  return text
+    .split(/[\s,;]+/)
+    .map(s => s.trim().replace(/[xX]$/, ''))
     .filter(Boolean)
     .map(Number)
     .filter(v => Number.isFinite(v) && v >= 1 && v < 100000);
 }
 
-function csvCells(line) {
-  const out = []; let value = '', quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') {
-      if (quoted && line[i + 1] === '"') { value += '"'; i++; }
-      else quoted = !quoted;
-    } else if (c === ',' && !quoted) {
-      out.push(value.trim()); value = '';
-    } else value += c;
-  }
-  out.push(value.trim());
-  return out;
-}
-
-function parseHistoricalText(text) {
-  const lines = text.replace(/^﻿/, '').split(/
-?
-/).map(x => x.trim()).filter(Boolean);
-  if (!lines.length) return [];
-  const first = csvCells(lines[0]).map(x => x.toLowerCase().replace(/^"|"$/g, ''));
-  const multIndex = first.findIndex(x => ['crash_multiplier', 'multiplier', 'crash multiplier', 'result', 'coefficient'].includes(x));
-  const hasHeader = multIndex >= 0;
-  const ti = first.findIndex(x => ['timestamp', 'date', 'datetime'].includes(x));
-  const bi = first.findIndex(x => ['num_bets', 'number_of_bets'].includes(x));
-  const ai = first.findIndex(x => ['total_bet_amount', 'total_bets', 'bet_amount'].includes(x));
-  const rows = [];
-
-  for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
-    const cells = csvCells(lines[i]);
-    let v;
-    if (hasHeader) {
-      v = Number((cells[multIndex] || '').replace(/[xX]$/, ''));
-    } else if (cells.length > 1 && /^\d{4}-\d{2}-\d{2}/.test(cells[0])) {
-      v = Number((cells[1] || '').replace(/[xX]$/, ''));
-    } else {
-      const plain = parseValues(lines[i]);
-      for (const value of plain) rows.push({ multiplier: value, timestamp: '', num_bets: '', total_bet_amount: '' });
-      continue;
-    }
-    if (Number.isFinite(v) && v >= 1 && v < 100000) {
-      rows.push({
-        multiplier: v,
-        timestamp: ti >= 0 ? (cells[ti] || '') : (/^\d{4}-\d{2}-\d{2}/.test(cells[0] || '') ? cells[0] : ''),
-        num_bets: bi >= 0 ? (cells[bi] || '') : (cells.length > 2 ? cells[2] : ''),
-        total_bet_amount: ai >= 0 ? (cells[ai] || '') : (cells.length > 3 ? cells[3] : '')
-      });
-    }
-  }
-  return rows;
-}
-
-function appendRows(rows) {
-  for (const r of rows) {
-    history.push(r.multiplier);
-    historyMeta.push({
-      timestamp: r.timestamp || '',
-      num_bets: r.num_bets ?? '',
-      total_bet_amount: r.total_bet_amount ?? ''
-    });
-  }
-  save();
-}
-
-function initEmbeddedDataset(force = false) {
-  const codeRows = parseHistoricalText(EMBEDDED_DATASET);
-  if (!codeRows.length) return 0;
-  if (force || !localStorage.getItem(SYNC_KEY)) {
-    history = [];
-    historyMeta = [];
-    appendRows(codeRows);
-    localStorage.setItem(SYNC_KEY, '1');
-    return codeRows.length;
-  }
-  return 0;
-}
-
-function band(v) {
-  if (v <= 1.05) return 0;
-  if (v < 1.5) return 1;
-  if (v < 2) return 2;
-  if (v < 5) return 3;
-  return 4;
-}
-
-function pillClass(v) {
-  if (v <= 1.05) return 'b-miss';
-  if (v < 1.5) return 'b-low';
-  if (v < 5) return 'b-mid';
-  return 'b-high';
-}
-
-function renderRecentPills() {
-  const vals = parseValues(document.getElementById('recent').value);
-  const w = Number(document.getElementById('window').value);
-  const strip = document.getElementById('pillStrip');
+function renderChips() {
+  const vals = parseRecent(document.getElementById('recentInput').value);
+  const w = Number(document.getElementById('lookback').value);
+  const box = document.getElementById('chipsBox');
   if (!vals.length) {
-    strip.innerHTML = '<span style="color:var(--muted);font-size:12px">Your rounds will show here...</span>';
+    box.innerHTML = '<span class="hint" style="margin:0">No rounds entered yet.</span>';
     return;
   }
-  const winStart = Math.max(0, vals.length - w);
-  strip.innerHTML = vals.map((v, idx) => {
-    const inWin = idx >= winStart ? ' active-win' : '';
-    return `<span class="mpill ${pillClass(v)}${inWin}" title="Round ${idx + 1}">${v.toFixed(2)}x</span>`;
+  const startActive = Math.max(0, vals.length - w);
+  box.innerHTML = vals.map((v, idx) => {
+    const cls = v > 1.05 ? 'ok' : 'low';
+    const act = idx >= startActive ? ' active' : '';
+    return `<span class="chip ${cls}${act}" title="Round ${idx + 1}">${v.toFixed(2)}x</span>`;
   }).join('');
 }
 
-function pct(x) { return (100 * x).toFixed(1) + '%'; }
-
-function updateDb() {
-  const count = history.length.toLocaleString();
-  setText('dbStatus', `${count} historical rounds loaded.`);
-  setText('headerDbBadge', `${count} ROUNDS READY`);
-  if (history.length > 0) {
-    const baseHits = history.filter(v => v > 1.05).length;
-    setText('baseRate', pct(baseHits / history.length));
-  } else {
-    setText('baseRate', '—');
-  }
+function setResult(pctText, detailText, barPercent, roundLabel) {
+  document.getElementById('nextRoundTitle').textContent = roundLabel || 'Next Round Chance (> 1.05x)';
+  document.getElementById('probValue').textContent = pctText;
+  document.getElementById('probDetail').textContent = detailText;
+  document.getElementById('probBar').style.width = `${Math.max(0, Math.min(100, barPercent))}%`;
 }
 
-function resetCards() {
-  document.getElementById('horizonCards').innerHTML = [1, 2, 3, 4, 5].map(i => `
-    <div class="h-card">
-      <div class="h-round">Round +${i}</div>
-      <div class="h-pct">—</div>
-      <div class="h-sub">Waiting</div>
-    </div>`).join('');
-}
+function predictNext() {
+  const recent = parseRecent(document.getElementById('recentInput').value);
+  const w = Number(document.getElementById('lookback').value);
 
-function analyse() {
-  const recent = parseValues(document.getElementById('recent').value);
-  const n = recent.length;
-  const w = Number(document.getElementById('window').value);
-
-  if (n < w) {
-    setText('recentStatus', `Please enter at least ${w} rounds (currently ${n}).`);
-    resetCards();
+  if (dataset100.length < w + 1) {
+    setResult('—', 'Not enough rounds in the 100-round dataset.', 0);
     return;
   }
 
-  setText('recentStatus', `Loaded ${n} rounds (1–${n}) · Showing chances for Rounds ${n + 1} to ${n + 5}`);
-  setText('horizonRangeTag', `Rounds ${n + 1} to ${n + 5}`);
-  setText('horizonSub', `Possibility that Round ${n + 1}, ${n + 2}, ${n + 3}, ${n + 4}, and ${n + 5} will score higher than 1.05x:`);
-
-  const neededHistory = w + 5;
-  if (history.length < neededHistory) {
-    resetCards();
+  if (recent.length < w) {
+    document.getElementById('inputStatus').textContent = `Enter at least ${w} round(s) to match the last ${w} round(s).`;
+    setResult('—', `Need at least ${w} recent round(s) to run pattern match.`, 0);
     return;
   }
 
-  const target = recent.slice(-w).map(band);
+  const targetSeq = recent.slice(-w).map(state105);
   let matches = 0;
-  const followHits = [0, 0, 0, 0, 0];
+  let above105Count = 0;
 
-  for (let i = 0; i <= history.length - w - 5; i++) {
-    let same = true;
+  for (let i = 0; i <= dataset100.length - w - 1; i++) {
+    let matched = true;
     for (let j = 0; j < w; j++) {
-      if (band(history[i + j]) !== target[j]) {
-        same = false;
+      if (state105(dataset100[i + j]) !== targetSeq[j]) {
+        matched = false;
         break;
       }
     }
-    if (same) {
+    if (matched) {
       matches++;
-      for (let k = 0; k < 5; k++) {
-        if (history[i + w + k] > 1.05) followHits[k]++;
+      if (dataset100[i + w] > 1.05) {
+        above105Count++;
       }
     }
   }
 
-  setText('matches', matches.toLocaleString());
+  const nextRoundNum = recent.length + 1;
+  const label = `Round ${nextRoundNum} Chance (> 1.05x)`;
+  document.getElementById('inputStatus').textContent = `${recent.length} rounds entered · Predicting Round ${nextRoundNum}`;
 
-  if (!matches) {
-    resetCards();
-    const noteEl = document.getElementById('assessmentNote');
-    noteEl.textContent = `No exact ${w}-round matches found in the 100-round dataset. Try changing "Pattern match length" to 2 or 3 rounds.`;
-    noteEl.className = 'notice warn';
+  if (matches === 0) {
+    const overallHits = dataset100.filter(v => v > 1.05).length;
+    const baseProb = (overallHits / dataset100.length) * 100;
+    setResult(
+      `${baseProb.toFixed(1)}%`,
+      `0 exact matches for last ${w} round(s) in the 100-round dataset. Showing overall 100-round >1.05x rate (${overallHits}/100).`,
+      baseProb,
+      label
+    );
     return;
   }
 
-  const rows = followHits.map((h, i) => ({
-    offset: i + 1,
-    roundNum: n + i + 1,
-    hits: h,
-    p: h / matches
-  }));
-
-  const maxP = Math.max(...rows.map(r => r.p));
-  const best = [...rows].sort((a, b) => b.p - a.p)[0];
-
-  document.getElementById('horizonCards').innerHTML = rows.map(r => {
-    const isBest = r.p === maxP && maxP > 0;
-    return `
-      <div class="h-card ${isBest ? 'best' : ''}">
-        <div class="h-round">Round ${r.roundNum}</div>
-        <div class="h-offset">Next +${r.offset}</div>
-        <div class="h-pct">${pct(r.p)}</div>
-        <div class="h-sub">${r.hits} / ${matches} hits</div>
-        <div class="h-bar"><div style="width:${Math.round(r.p * 100)}%"></div></div>
-      </div>`;
-  }).join('');
-
-  const noteEl = document.getElementById('assessmentNote');
-  noteEl.textContent = `Based on ${matches} matching sequences, Round ${best.roundNum} (+${best.offset}) has the highest chance at ${pct(best.p)} (${best.hits} out of ${matches} scored > 1.05x).`;
-  noteEl.className = matches >= 4 ? 'notice' : 'notice warn';
+  const prob = (above105Count / matches) * 100;
+  setResult(
+    `${prob.toFixed(1)}%`,
+    `${above105Count} of ${matches} matching historical spots scored > 1.05x on the very next round.`,
+    prob,
+    label
+  );
 }
 
-/* Event Listeners */
-document.getElementById('recent').addEventListener('input', renderRecentPills);
-document.getElementById('window').addEventListener('change', () => {
-  renderRecentPills();
-  if (parseValues(document.getElementById('recent').value).length > 0) analyse();
+document.getElementById('recentInput').addEventListener('input', renderChips);
+document.getElementById('lookback').addEventListener('change', () => {
+  renderChips();
+  if (parseRecent(document.getElementById('recentInput').value).length > 0) {
+    predictNext();
+  }
 });
-document.getElementById('analyse').onclick = analyse;
+document.getElementById('predictBtn').addEventListener('click', predictNext);
 
-document.getElementById('clearRecent').onclick = () => {
-  document.getElementById('recent').value = '';
-  renderRecentPills();
-  setText('recentStatus', 'Input cleared.');
-  setText('matches', '—');
-  setText('horizonRangeTag', 'Rounds +1 to +5');
-  setText('horizonSub', 'Enter your recent rounds on the left to check the chance of each of the next 5 rounds scoring above 1.05x.');
-  resetCards();
-};
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('recentInput').value = '';
+  document.getElementById('inputStatus').textContent = 'Cleared.';
+  renderChips();
+  setResult('—', 'Enter recent rounds above and click Predict Next Round.', 0, 'Next Round Chance (> 1.05x)');
+});
 
-document.getElementById('file').onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  const rows = parseHistoricalText(await f.text());
-  if (!rows.length) { alert('No valid multipliers found in file.'); e.target.value = ''; return; }
-  history = []; historyMeta = [];
-  appendRows(rows);
-  setText('dbStatus', `Loaded ${rows.length.toLocaleString()} rounds from CSV.`);
-  if (parseValues(document.getElementById('recent').value).length > 0) analyse();
-  e.target.value = '';
-};
-
-document.getElementById('resetTo100').onclick = () => {
-  const count = initEmbeddedDataset(true);
-  setText('dbStatus', `Restored default ${count} rounds.`);
-  if (parseValues(document.getElementById('recent').value).length > 0) analyse();
-};
-
-document.getElementById('export').onclick = () => {
-  const lines = ['timestamp,crash_multiplier,num_bets,total_bet_amount'];
-  history.forEach((v, i) => {
-    const m = historyMeta[i] || {};
-    lines.push([m.timestamp || '', v, m.num_bets ?? '', m.total_bet_amount ?? ''].join(','));
-  });
-  const blob = new Blob([lines.join('
-')], { type: 'text/csv' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'aviator_100_dataset.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-document.getElementById('recordNext').onclick = () => {
-  const v = Number(document.getElementById('actualNext').value);
-  if (!Number.isFinite(v) || v < 1) {
-    setText('liveStatus', 'Enter a valid multiplier (1.00 or higher).');
+document.getElementById('addActualBtn').addEventListener('click', () => {
+  const actual = Number(document.getElementById('nextActual').value);
+  if (!Number.isFinite(actual) || actual < 1) {
+    document.getElementById('liveStatus').textContent = 'Please enter a valid multiplier (1.00 or higher).';
     return;
   }
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  appendRows([{ multiplier: v, timestamp: now, num_bets: '', total_bet_amount: '' }]);
+  const inputEl = document.getElementById('recentInput');
+  const current = parseRecent(inputEl.value);
+  current.push(actual);
+  inputEl.value = current.map(v => v.toFixed(2)).join(', ');
+  document.getElementById('nextActual').value = '';
+  renderChips();
+  predictNext();
+  document.getElementById('liveStatus').textContent = `Added ${actual.toFixed(2)}x as Round ${current.length}. Updated prediction for Round ${current.length + 1}.`;
+});
 
-  const recentEl = document.getElementById('recent');
-  const currentVals = parseValues(recentEl.value);
-  const nextVals = [...currentVals, v];
-  recentEl.value = nextVals.map(x => x.toFixed(2)).join(', ');
-  document.getElementById('actualNext').value = '';
-  renderRecentPills();
-  analyse();
-  setText('liveStatus', `Added ${v.toFixed(2)}x as Round ${nextVals.length} · Now forecasting Rounds ${nextVals.length + 1}–${nextVals.length + 5}.`);
-};
-
-/* Boot */
-initEmbeddedDataset(false);
-updateDb();
-renderRecentPills();
+// Init badge
+document.getElementById('dsBadge').textContent = `${dataset100.length} Rounds Loaded`;
+renderChips();
 </script>
 </body>
-</html>
+  </html>
