@@ -29,7 +29,7 @@
     min-height: 100vh;
   }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 60px; }
-  
+
   /* Header */
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
@@ -136,7 +136,6 @@
 
   /* Stat Grids */
   .stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
-  .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
   .stat {
     background: #08101d; border: 1px solid #1b2c44;
     border-radius: 11px; padding: 11px 13px;
@@ -203,7 +202,7 @@
           <h2>Latest Rounds Sequence</h2>
           <span class="step-tag">Step 1</span>
         </div>
-        <p class="hint">Enter at least 10 multipliers (oldest on left, newest on right).</p>
+        <p class="hint">Enter multipliers (oldest on left, newest on right). Must be at least the lookback window length.</p>
         <textarea id="recent" placeholder="1.12, 1.45, 2.30, 1.08, 1.65, 3.20, 1.22, 1.09, 2.10, 1.35"></textarea>
         <div class="pill-strip" id="pillStrip"><span style="color:var(--muted);font-size:12px">Sequence preview will appear here...</span></div>
         <div class="btn-row">
@@ -223,10 +222,10 @@
         <div class="ctrl-pair">
           <label for="window">Sequence lookback window</label>
           <select id="window">
-            <option value="10" selected>Last 10 rounds</option>
+            <option value="10">Last 10 rounds</option>
             <option value="8">Last 8 rounds</option>
             <option value="6">Last 6 rounds</option>
-            <option value="5">Last 5 rounds</option>
+            <option value="5" selected>Last 5 rounds</option>
             <option value="4">Last 4 rounds</option>
           </select>
         </div>
@@ -292,7 +291,7 @@
         </div>
 
         <div id="assessmentNote" class="notice">
-          A reliable assessment requires a large historical dataset. Past sequence frequencies are descriptive and cannot guarantee future random outcomes.
+          A reliable assessment requires a large historical dataset. Past sequence frequencies are descriptive and cannot guarantee future independent outcomes.
         </div>
       </section>
 
@@ -361,9 +360,9 @@
 /* ============================================================================
    PROVISION: PASTE OR EXPAND YOUR HISTORICAL DATASET BELOW
    ----------------------------------------------------------------------------
-   Paste your CSV rows (with or without headers) or space/comma-separated 
+   Paste your CSV rows (with or without headers) or space/comma-separated
    multipliers inside the backticks (` `) below, oldest first.
-   When you add more rows here and reload the page, the app automatically 
+   When you add more rows here and reload the page, the app automatically
    detects the new lines and appends them to your browser database.
    ============================================================================ */
 const EMBEDDED_DATASET = `
@@ -389,6 +388,11 @@ let lastEstimate = null;
 if (historyMeta.length > history.length) historyMeta = historyMeta.slice(0, history.length);
 while (historyMeta.length < history.length) historyMeta.push({ timestamp: '', num_bets: '', total_bet_amount: '' });
 
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
 function load(k, f) {
   try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch (e) { return f; }
 }
@@ -402,4 +406,392 @@ function save() {
 }
 
 function parseValues(s) {
-  return s.split
+  return s.split(/[\s,;]+/)
+    .map(x => x.trim().replace(/[xX]$/, ''))
+    .filter(Boolean)
+    .map(Number)
+    .filter(v => Number.isFinite(v) && v >= 1 && v < 100000);
+}
+
+function csvCells(line) {
+  const out = []; let value = '', quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (quoted && line[i + 1] === '"') { value += '"'; i++; }
+      else quoted = !quoted;
+    } else if (c === ',' && !quoted) {
+      out.push(value.trim()); value = '';
+    } else value += c;
+  }
+  out.push(value.trim());
+  return out;
+}
+
+function parseHistoricalText(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const first = csvCells(lines[0]).map(x => x.toLowerCase().replace(/^"|"$/g, ''));
+  const multIndex = first.findIndex(x => ['crash_multiplier', 'multiplier', 'crash multiplier', 'result', 'coefficient'].includes(x));
+  const hasHeader = multIndex >= 0;
+  const ti = first.findIndex(x => ['timestamp', 'date', 'datetime'].includes(x));
+  const bi = first.findIndex(x => ['num_bets', 'number_of_bets'].includes(x));
+  const ai = first.findIndex(x => ['total_bet_amount', 'total_bets', 'bet_amount'].includes(x));
+  const rows = [];
+
+  for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
+    const cells = csvCells(lines[i]);
+    let v;
+    if (hasHeader) {
+      v = Number((cells[multIndex] || '').replace(/[xX]$/, ''));
+    } else if (cells.length > 1 && /^\d{4}-\d{2}-\d{2}/.test(cells[0])) {
+      v = Number((cells[1] || '').replace(/[xX]$/, ''));
+    } else {
+      const plain = parseValues(lines[i]);
+      for (const value of plain) rows.push({ multiplier: value, timestamp: '', num_bets: '', total_bet_amount: '' });
+      continue;
+    }
+    if (Number.isFinite(v) && v >= 1 && v < 100000) {
+      rows.push({
+        multiplier: v,
+        timestamp: ti >= 0 ? (cells[ti] || '') : (/^\d{4}-\d{2}-\d{2}/.test(cells[0] || '') ? cells[0] : ''),
+        num_bets: bi >= 0 ? (cells[bi] || '') : (cells.length > 2 ? cells[2] : ''),
+        total_bet_amount: ai >= 0 ? (cells[ai] || '') : (cells.length > 3 ? cells[3] : '')
+      });
+    }
+  }
+  return rows;
+}
+
+function appendRows(rows) {
+  for (const r of rows) {
+    history.push(r.multiplier);
+    historyMeta.push({
+      timestamp: r.timestamp || '',
+      num_bets: r.num_bets ?? '',
+      total_bet_amount: r.total_bet_amount ?? ''
+    });
+  }
+  save();
+}
+
+function syncEmbeddedDataset(force = false) {
+  const codeRows = parseHistoricalText(EMBEDDED_DATASET);
+  if (!codeRows.length) return 0;
+  const previouslySynced = force ? 0 : Number(localStorage.getItem(CODE_SYNC_KEY) || 0);
+  if (codeRows.length > previouslySynced) {
+    const newSlice = codeRows.slice(previouslySynced);
+    appendRows(newSlice);
+    localStorage.setItem(CODE_SYNC_KEY, String(codeRows.length));
+    return newSlice.length;
+  }
+  return 0;
+}
+
+function band(v) {
+  if (v < 1.05) return 0;
+  if (v < 1.5) return 1;
+  if (v < 2) return 2;
+  if (v < 5) return 3;
+  if (v < 10) return 4;
+  return 5;
+}
+
+function pillClass(v) {
+  if (v < 1.05) return 'b-miss';
+  if (v < 1.5) return 'b-low';
+  if (v < 5) return 'b-mid';
+  return 'b-high';
+}
+
+function renderRecentPills() {
+  const vals = parseValues(document.getElementById('recent').value);
+  const strip = document.getElementById('pillStrip');
+  if (!vals.length) {
+    strip.innerHTML = '<span style="color:var(--muted);font-size:12px">Sequence preview will appear here...</span>';
+    return;
+  }
+  strip.innerHTML = vals.map(v => `<span class="mpill ${pillClass(v)}">${v.toFixed(2)}x</span>`).join('');
+}
+
+function pct(x) { return (100 * x).toFixed(1) + '%'; }
+
+function wilson(success, n) {
+  if (!n) return [0, 1];
+  const z = 1.96, p = success / n, den = 1 + z * z / n;
+  const mid = (p + z * z / (2 * n)) / den;
+  const half = z * Math.sqrt((p * (1 - p) + z * z / (4 * n)) / n) / den;
+  return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
+function updateDb() {
+  const count = history.length.toLocaleString();
+  setText('dbStatus', `${count} historical results stored in browser.`);
+  setText('headerDbBadge', `${count} RECORDS LOADED`);
+}
+
+function renderLog() {
+  const body = document.getElementById('logBody');
+  body.innerHTML = logs.length
+    ? logs.slice().reverse().slice(0, 20).map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.estimate == null ? 'N/A' : r.estimate.toFixed(1) + '%'}</td>
+        <td>${r.matches}</td>
+        <td>${r.actual == null ? '—' : r.actual.toFixed(2) + 'x'}</td>
+        <td class="${r.actual == null ? '' : (r.actual >= 1.05 ? 'tag-ok' : 'tag-no')}">${r.outcome || 'Pending'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--muted);">No scored rounds yet.</td></tr>';
+}
+
+function analyse() {
+  const recent = parseValues(document.getElementById('recent').value);
+  const n = recent.length;
+  const w = Number(document.getElementById('window').value);
+  const min = Math.max(5, Number(document.getElementById('minMatches').value) || 30);
+
+  if (n < w) {
+    setText('recentStatus', `Enter at least ${w} valid multipliers (currently ${n}) for the selected lookback window.`);
+    clearForecast(`Enter at least ${w} rounds in Step 1 to generate the 5-round forecast.`);
+    return;
+  }
+
+  const hit = recent.filter(v => v >= 1.05).length;
+  const rateText = `${pct(hit / n)} (${hit}/${n})`;
+  setText('recentRate', rateText);
+  setText('recentStatus', `Analysed ${n} rounds · Hit rate: ${rateText} · Latest: ${recent[n - 1].toFixed(2)}x`);
+
+  const neededHistory = w + 5;
+  if (history.length < neededHistory) {
+    resetEstimate(
+      `Need at least ${neededHistory} historical rounds in the database to check 5 follow-up rounds (currently ${history.length}).`
+    );
+    clearForecast(`Add at least ${neededHistory} historical rounds to calculate the 5-round percentages.`);
+    return;
+  }
+
+  const target = recent.slice(-w).map(band);
+  let matches = 0;
+  const followHits = [0, 0, 0, 0, 0];
+
+  for (let i = 0; i <= history.length - w - 5; i++) {
+    let same = true;
+    for (let j = 0; j < w; j++) {
+      if (band(history[i + j]) !== target[j]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) {
+      matches++;
+      for (let k = 0; k < 5; k++) {
+        if (history[i + w + k] >= 1.05) followHits[k]++;
+      }
+    }
+  }
+
+  const success = followHits[0];
+  const baseN = history.length - 1;
+  const baseHits = history.slice(1).filter(v => v >= 1.05).length;
+  const base = baseN ? baseHits / baseN : 0;
+
+  setText('matches', matches.toLocaleString());
+  setText('successes', matches ? `${success.toLocaleString()} / ${matches}` : '0');
+  setText('baseRate', baseN ? pct(base) : '—');
+
+  if (!matches) {
+    resetEstimate(
+      `0 matching sequences found for the last ${w} rounds. Lower the "Sequence lookback window" (e.g., to 4) or expand your historical dataset.`
+    );
+    clearForecast(`0 matches found for a ${w}-round pattern.`);
+    return;
+  }
+
+  const p = success / matches;
+  const ci = wilson(success, matches);
+  renderForecast(followHits, matches, n);
+
+  setText('estimate', pct(p));
+  setText('estimateLabel', `${success.toLocaleString()} of ${matches.toLocaleString()} historical follow-ups reached ≥ 1.05x.`);
+  document.getElementById('meterFill').style.width = (p * 100) + '%';
+  setText('confidence', `95% Wilson CI: ${pct(ci[0])} – ${pct(ci[1])}`);
+
+  const enough = matches >= min;
+  let note = enough
+    ? `Sample size (${matches}) meets your ${min}-match threshold. `
+    : `Small sample warning: only ${matches} matches found (below your ${min} threshold). `;
+  note += `Database baseline is ${pct(base)}. `;
+  note += Math.abs(p - base) < 0.03
+    ? 'Observed rate is close to baseline (minimal apparent lift).'
+    : 'Deviation from baseline is descriptive of past data, not a guarantee for independent future outcomes.';
+
+  const noteEl = document.getElementById('assessmentNote');
+  noteEl.textContent = note;
+  noteEl.className = 'notice ' + (enough ? '' : 'warn');
+
+  lastEstimate = { estimate: p * 100, matches, success, window: w };
+  logs.push({
+    date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    estimate: p * 100,
+    matches,
+    actual: null,
+    outcome: 'Pending'
+  });
+  save();
+}
+
+function clearForecast(msg) {
+  document.getElementById('forecastBody').innerHTML = `<tr><td colspan="5" style="color:var(--muted);">${msg}</td></tr>`;
+}
+
+function renderForecast(hits, n, inputLen) {
+  const rows = hits.map((h, i) => {
+    const ci = wilson(h, n);
+    return { offset: i + 1, roundNum: inputLen + i + 1, hits: h, p: h / n, lo: ci[0], hi: ci[1] };
+  });
+  const ranked = [...rows].sort((a, b) => b.p - a.p);
+  const best = ranked[0];
+
+  document.getElementById('forecastBody').innerHTML = ranked.map((r, i) => `
+    <tr>
+      <td><strong>#${i + 1}</strong></td>
+      <td>Next +${r.offset} <span style="color:var(--muted);font-size:11.5px;">(Round ${r.roundNum})</span></td>
+      <td>${r.hits} / ${n}</td>
+      <td>
+        <span class="bar-inline" style="width:${Math.round(r.p * 60)}px"></span>
+        <strong>${pct(r.p)}</strong>
+      </td>
+      <td>${pct(r.lo)} – ${pct(r.hi)}</td>
+    </tr>`).join('');
+
+  setText('forecastNote', `Strongest historical position: Next +${best.offset} at ${pct(best.p)} (${best.hits}/${n} matches).`);
+}
+
+function resetEstimate(msg) {
+  clearForecast('No forecast available.');
+  setText('estimate', '—');
+  setText('estimateLabel', 'Insufficient data for estimate.');
+  document.getElementById('meterFill').style.width = '0%';
+  setText('confidence', '95% Wilson CI: —');
+  const noteEl = document.getElementById('assessmentNote');
+  noteEl.textContent = msg;
+  noteEl.className = 'notice warn';
+  lastEstimate = null;
+}
+
+/* Event Listeners */
+document.getElementById('recent').addEventListener('input', renderRecentPills);
+document.getElementById('analyse').onclick = analyse;
+
+document.getElementById('clearRecent').onclick = () => {
+  document.getElementById('recent').value = '';
+  renderRecentPills();
+  setText('recentStatus', 'Input cleared.');
+};
+
+document.getElementById('pushRecentToDb').onclick = () => {
+  const vals = parseValues(document.getElementById('recent').value);
+  if (!vals.length) { alert('Enter valid multipliers first.'); return; }
+  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  appendRows(vals.map(v => ({ multiplier: v, timestamp: now, num_bets: '', total_bet_amount: '' })));
+  setText('recentStatus', `Appended ${vals.length} rounds to historical database.`);
+};
+
+document.getElementById('addHistory').onclick = () => {
+  const rows = parseHistoricalText(document.getElementById('historyPaste').value);
+  if (!rows.length) { alert('No valid multipliers found.'); return; }
+  appendRows(rows);
+  document.getElementById('historyPaste').value = '';
+  setText('dbStatus', `Added ${rows.length.toLocaleString()} new rows (${history.length.toLocaleString()} total).`);
+};
+
+document.getElementById('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rows = parseHistoricalText(await f.text());
+  if (!rows.length) { alert('No valid multiplier records found in file.'); e.target.value = ''; return; }
+  appendRows(rows);
+  setText('dbStatus', `Imported ${rows.length.toLocaleString()} rows (${history.length.toLocaleString()} total).`);
+  e.target.value = '';
+};
+
+document.getElementById('reloadCodeData').onclick = () => {
+  const added = syncEmbeddedDataset(false);
+  if (added > 0) {
+    setText('dbStatus', `Synced ${added.toLocaleString()} new rows from EMBEDDED_DATASET.`);
+  } else {
+    alert('All rows in EMBEDDED_DATASET are already synced. Paste new rows into EMBEDDED_DATASET in the HTML code and reload.');
+  }
+};
+
+document.getElementById('dedupeDb').onclick = () => {
+  if (!history.length) return;
+  const newH = [], newM = [];
+  let removed = 0;
+  for (let i = 0; i < history.length; i++) {
+    const ts = historyMeta[i]?.timestamp;
+    const prevTs = newM[newM.length - 1]?.timestamp;
+    if (ts && prevTs && ts === prevTs && history[i] === newH[newH.length - 1]) {
+      removed++;
+      continue;
+    }
+    newH.push(history[i]);
+    newM.push(historyMeta[i]);
+  }
+  history = newH; historyMeta = newM; save();
+  setText('dbStatus', `Removed ${removed} duplicate timestamped rows (${history.length.toLocaleString()} remaining).`);
+};
+
+document.getElementById('clearHistory').onclick = () => {
+  if (confirm('Delete all locally stored historical results? (Reloading will re-import EMBEDDED_DATASET)')) {
+    history = []; historyMeta = [];
+    localStorage.removeItem(CODE_SYNC_KEY);
+    save();
+    resetEstimate('Historical database cleared.');
+  }
+};
+
+document.getElementById('export').onclick = () => {
+  const lines = ['timestamp,crash_multiplier,num_bets,total_bet_amount'];
+  history.forEach((v, i) => {
+    const m = historyMeta[i] || {};
+    lines.push([m.timestamp || '', v, m.num_bets ?? '', m.total_bet_amount ?? ''].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aviator_historical_results.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+document.getElementById('score').onclick = () => {
+  const v = Number(document.getElementById('actualNext').value);
+  if (!Number.isFinite(v) || v < 1) {
+    setText('scoreStatus', 'Enter a valid multiplier (1.00x or higher).');
+    return;
+  }
+  const pending = [...logs].reverse().find(r => r.actual == null);
+  if (!pending) {
+    setText('scoreStatus', 'Run an analysis first to create a pending prediction.');
+    return;
+  }
+  pending.actual = v;
+  pending.outcome = v >= 1.05 ? 'Reached ≥1.05x' : 'Below 1.05x';
+  history.push(v);
+  historyMeta.push({ timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19), num_bets: '', total_bet_amount: '' });
+  document.getElementById('actualNext').value = '';
+  save();
+  setText('scoreStatus', `Scored ${v.toFixed(2)}x and appended it to the database.`);
+};
+
+/* Boot */
+const newlySynced = syncEmbeddedDataset(false);
+updateDb();
+renderLog();
+if (newlySynced > 0) {
+  document.getElementById('dbStatus').textContent += ` (+${newlySynced.toLocaleString()} loaded from code)`;
+}
+</script>
+</body>
+</html>
