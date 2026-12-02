@@ -52,7 +52,7 @@
         <div>
           <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 mb-2">
             <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            HISTORICAL PATTERN ENGINE • 6-ROUND HORIZON
+            NEWEST-TO-OLDEST ENGINE • 6-ROUND HORIZON
           </div>
           <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
             Aviator <span class="text-cyan-400">1.05</span> Intelligence Pro
@@ -86,9 +86,9 @@
 
     <!-- Two-Column Responsive Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left Column: Recent Sequence Input, Interactive Pills & Lookback Settings -->
+      <!-- Left Column: Recent Sequence Input, Active Sequence Display & Lookback Settings -->
       <section class="lg:col-span-5 space-y-6">
-        <!-- Sequence Input & Pills Card -->
+        <!-- Sequence Input & Active Sequence Card -->
         <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-5 shadow-lg shadow-black/30">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -124,7 +124,7 @@
           </div>
 
           <p class="text-xs text-slate-400 mb-3">
-            Enter multipliers separated by spaces or commas (<strong class="text-cyan-300 font-semibold">newest on left</strong>, <strong class="text-slate-300 font-semibold">oldest on right</strong>). Click any pill to remove it.
+            New numbers are placed <strong class="text-cyan-300 font-semibold">in front (on the left)</strong>, with oldest on the right. Both sequence and dataset are analyzed newest-to-oldest.
           </p>
 
           <!-- Input Row -->
@@ -132,7 +132,7 @@
             <input
               id="sequence-input"
               type="text"
-              placeholder="Newest → Oldest, e.g. 1.95, 1.48, 1.02, 2.41, 1.62, 1.03"
+              placeholder="Newest → Oldest, e.g. 1.23, 1.07, 2.17"
               class="w-full flex-1 rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition"
             />
             <button
@@ -151,7 +151,7 @@
               type="number"
               step="0.01"
               min="1.00"
-              placeholder="Add newest on left (e.g. 1.34)"
+              placeholder="Add new number on left (e.g. 1.23)"
               class="flex-1 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white placeholder-slate-500 outline-none transition"
             />
             <button
@@ -159,19 +159,27 @@
               type="button"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer shrink-0"
             >
-              + Add Newest
+              + Add Front
             </button>
           </div>
 
           <!-- Status / Validation Banner -->
           <div id="sequence-status" class="hidden rounded-xl px-3 py-2 text-xs font-medium mb-3"></div>
 
-          <!-- Sequence Pills Container -->
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3">
-            <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400 mb-2">
-              <span>Active Sequence Pills (Newest → Oldest)</span>
+          <!-- Active Sequence Box -->
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400">
+              <span>Active Sequence (Newest ← Left | Oldest → Right)</span>
               <span id="pill-count-label" class="font-mono text-cyan-300">0 items</span>
             </div>
+
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase text-cyan-400 shrink-0">Order:</span>
+              <div id="active-sequence-line" class="text-xs font-mono font-semibold text-slate-100 text-right break-all">
+                —
+              </div>
+            </div>
+
             <div id="sequence-pills" class="flex flex-wrap gap-1.5 min-h-[42px] items-center"></div>
           </div>
         </div>
@@ -237,7 +245,7 @@
             <!-- Recent Dataset Slice Control -->
             <div>
               <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
-                <label for="dataset-slice" class="text-slate-300 font-medium">Historical Sample Depth</label>
+                <label for="dataset-slice" class="text-slate-300 font-medium">Historical Sample Depth (Newest First)</label>
                 <span id="dataset-slice-val" class="font-mono font-bold text-slate-200">All (360)</span>
               </div>
               <input
@@ -325,7 +333,7 @@
           <!-- Explanatory Footnote -->
           <div class="mt-4 rounded-xl bg-slate-950/80 border border-slate-800/90 p-3 text-xs text-slate-400 leading-relaxed">
             <strong class="text-slate-200 font-semibold">Methodology Note:</strong>
-            Input multipliers are ordered <span class="text-cyan-300 font-mono">newest → oldest</span> (left to right), while the matcher evaluates the newest <span class="font-mono text-slate-200">k</span> rounds chronologically against historical windows to forecast the next <span class="font-mono text-cyan-300">6</span> rounds (<span class="font-mono text-slate-200">+1..+6</span>). When fewer than 3 exact matches occur at an offset, estimates blend with or fall back to the dataset baseline (<span class="text-amber-300 font-mono">Dataset Baseline Fallback</span>).
+            Both the input sequence and historical dataset are ordered <span class="text-cyan-300 font-mono">newest → oldest</span> (left to right). Windows of length <span class="font-mono text-slate-200">k</span> are matched directly in newest-to-oldest order, and forward offsets <span class="font-mono text-cyan-300">+1..+6</span> read subsequent rounds moving toward index <span class="font-mono text-slate-200">0</span> (<span class="font-mono text-slate-200">i - offset</span>).
           </div>
         </div>
       </section>
@@ -334,7 +342,7 @@
 
   <script>
     /**
-     * Embedded historical Aviator multiplier dataset (360 rounds, chronological oldest -> newest).
+     * Historical Aviator multiplier dataset ordered NEWEST -> OLDEST (index 0 = newest).
      */
     const HISTORICAL_DATASET = [
       1.42, 1.03, 2.18, 1.65, 1.01, 4.85, 1.22, 1.89, 1.04, 1.15,
@@ -375,13 +383,12 @@
       1.04, 1.91, 1.48, 1.01, 2.54, 1.77, 1.03, 1.15, 1.83, 3.67
     ];
 
-    // Stored newest -> oldest (leftmost index 0 is the most recent round)
-    const SAMPLE_SEQUENCE = [1.95, 1.48, 1.02, 2.41, 1.62, 1.03];
+    // Stored newest -> oldest (leftmost index 0 is newest)
+    const SAMPLE_SEQUENCE = [1.23, 1.07, 2.17, 2.41, 1.62, 1.03];
     const PREDICTION_HORIZON = 6;
     const MIN_EXACT_MATCHES_FOR_PATTERN = 3;
     const THRESHOLD_TARGET = 1.05;
 
-    // Application State
     const state = {
       sequence: [...SAMPLE_SEQUENCE],
       lookback: 4,
@@ -390,7 +397,6 @@
       datasetSlice: HISTORICAL_DATASET.length,
     };
 
-    // DOM References
     const els = {
       statDatasetCount: document.getElementById('stat-dataset-count'),
       statBaseRate: document.getElementById('stat-base-rate'),
@@ -404,6 +410,7 @@
       btnSample: document.getElementById('btn-sample'),
       btnClear: document.getElementById('btn-clear'),
       sequenceStatus: document.getElementById('sequence-status'),
+      activeSequenceLine: document.getElementById('active-sequence-line'),
       sequencePills: document.getElementById('sequence-pills'),
       pillCountLabel: document.getElementById('pill-count-label'),
       lookbackLength: document.getElementById('lookback-length'),
@@ -420,14 +427,9 @@
       predictedMultipliersBody: document.getElementById('predicted-multipliers-body'),
     };
 
-    /**
-     * Format positive integer into ordinal string (e.g., 1 -> "1st", 11 -> "11th", 12 -> "12th", 16 -> "16th").
-     */
     function getOrdinal(n) {
       const mod100 = n % 100;
-      if (mod100 >= 11 && mod100 <= 13) {
-        return `${n}th`;
-      }
+      if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
       switch (n % 10) {
         case 1:
           return `${n}st`;
@@ -440,9 +442,10 @@
       }
     }
 
-    /**
-     * Show a non-blocking status message in the left panel.
-     */
+    function formatMult(val) {
+      return Number(val).toFixed(2).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '.00');
+    }
+
     function setStatusMessage(message, type = 'info') {
       if (!message) {
         els.sequenceStatus.className = 'hidden';
@@ -458,10 +461,6 @@
       els.sequenceStatus.textContent = message;
     }
 
-    /**
-     * Parse comma/space/semicolon/newline-separated multiplier strings into validated numbers >= 1.00.
-     * Preserves newest -> oldest left-to-right order.
-     */
     function parseMultiplierString(rawText) {
       const tokens = rawText
         .split(/[\s,;|\n]+/)
@@ -484,24 +483,14 @@
       return { values, invalidTokens };
     }
 
-    /**
-     * Convert a multiplier value into a symbol/token according to the active matching mode.
-     */
     function encodeValue(val, mode) {
-      if (mode === 'threshold') {
-        return val >= THRESHOLD_TARGET ? 'GTE_105' : 'LT_105';
-      }
-      if (mode === 'numeric') {
-        return val;
-      }
+      if (mode === 'threshold') return val >= THRESHOLD_TARGET ? 'GTE_105' : 'LT_105';
+      if (mode === 'numeric') return val;
       if (val < THRESHOLD_TARGET) return 'BUST_LT_105';
       if (val < 2.0) return 'STEADY_105_199';
       return 'HIGH_GTE_200';
     }
 
-    /**
-     * Check whether a chronological historical window matches the chronological target pattern.
-     */
     function isWindowMatch(windowSlice, targetSlice, mode) {
       if (windowSlice.length !== targetSlice.length) return false;
       if (mode === 'numeric') {
@@ -511,32 +500,26 @@
       return windowSlice.every((v, idx) => encodeValue(v, mode) === encodeValue(targetSlice[idx], mode));
     }
 
-    /**
-     * Compute central tendency (median or mean) of an array of numbers.
-     */
     function computeCentralEstimate(values, mode) {
       if (!values || values.length === 0) return null;
       if (mode === 'mean') {
-        const sum = values.reduce((acc, v) => acc + v, 0);
-        return sum / values.length;
+        return values.reduce((acc, v) => acc + v, 0) / values.length;
       }
       const sorted = [...values].sort((a, b) => a - b);
       const mid = Math.floor(sorted.length / 2);
-      if (sorted.length % 2 === 0) {
-        return (sorted[mid - 1] + sorted[mid]) / 2;
-      }
-      return sorted[mid];
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
     }
 
     /**
-     * Compute offset baselines across the active dataset slice for Rounds +1..+6.
+     * Compute offset baselines in NEWEST -> OLDEST dataset order:
+     * Index `i` is a round; `i - offset` is `offset` rounds newer than index `i`.
      */
     function computeOffsetBaselines(datasetSlice, estimatorMode) {
       const baselines = {};
       for (let offset = 1; offset <= PREDICTION_HORIZON; offset++) {
         const vals = [];
-        for (let i = 0; i + offset < datasetSlice.length; i++) {
-          vals.push(datasetSlice[i + offset]);
+        for (let i = offset; i < datasetSlice.length; i++) {
+          vals.push(datasetSlice[i - offset]);
         }
         const gteCount = vals.filter((v) => v >= THRESHOLD_TARGET).length;
         const gtCount = vals.filter((v) => v > THRESHOLD_TARGET).length;
@@ -553,28 +536,29 @@
     }
 
     /**
-     * Analyze historical windows for offsets +1 through +6.
-     * `state.sequence` is stored newest -> oldest, so the `k` newest rounds are `state.sequence.slice(0, effectiveLookback)`.
-     * Reversing that slice converts it to chronological (oldest -> newest) order to match `HISTORICAL_DATASET`.
+     * Search & analyze in NEWEST -> OLDEST order:
+     * - `activeDataset` starts at index 0 (newest) up to `state.datasetSlice`.
+     * - `targetWindow` is the `k` newest multipliers (`state.sequence.slice(0, effectiveLookback)`), kept newest -> oldest.
+     * - A candidate window at index `i` (`i >= PREDICTION_HORIZON`) is `activeDataset.slice(i, i + effectiveLookback)`.
+     * - Follow-on rounds `+1..+6` after index `i` are at `i - offset` (moving newer toward index 0).
      */
     function computeHorizonPredictions() {
-      const activeDataset = HISTORICAL_DATASET.slice(-state.datasetSlice);
+      const activeDataset = HISTORICAL_DATASET.slice(0, state.datasetSlice);
       const baselines = computeOffsetBaselines(activeDataset, state.estimatorMode);
 
       const seqCount = state.sequence.length;
       const effectiveLookback = Math.min(Math.max(1, state.lookback), Math.max(1, seqCount));
       const hasSequence = seqCount > 0;
 
-      // Take the `k` newest rounds (from the left) and reverse to chronological order for matching
-      const chronologicalTargetWindow = hasSequence
-        ? state.sequence.slice(0, effectiveLookback).reverse()
+      const targetWindowNewestFirst = hasSequence
+        ? state.sequence.slice(0, effectiveLookback)
         : [];
 
       const matchedStartIndices = [];
       if (hasSequence && activeDataset.length >= effectiveLookback + PREDICTION_HORIZON) {
-        for (let i = 0; i <= activeDataset.length - effectiveLookback - PREDICTION_HORIZON; i++) {
+        for (let i = PREDICTION_HORIZON; i <= activeDataset.length - effectiveLookback; i++) {
           const candidateWindow = activeDataset.slice(i, i + effectiveLookback);
-          if (isWindowMatch(candidateWindow, chronologicalTargetWindow, state.matchMode)) {
+          if (isWindowMatch(candidateWindow, targetWindowNewestFirst, state.matchMode)) {
             matchedStartIndices.push(i);
           }
         }
@@ -588,17 +572,13 @@
         const absoluteRoundNum = seqCount + offset;
         const ordinalRound = getOrdinal(absoluteRoundNum);
 
-        const followValues = matchedStartIndices.map(
-          (startIdx) => activeDataset[startIdx + effectiveLookback + (offset - 1)]
-        );
+        const followValues = matchedStartIndices.map((startIdx) => activeDataset[startIdx - offset]);
         const matchCount = followValues.length;
         const isFallback = matchCount < MIN_EXACT_MATCHES_FOR_PATTERN;
 
-        // ≥ 1.05x percentage for Table 1
         const gte105Count = followValues.filter((v) => v >= THRESHOLD_TARGET).length;
         const gte105Pct = matchCount > 0 ? (gte105Count / matchCount) * 100 : baselines[offset].gte105Pct;
 
-        // > 1.05x percentage for Table 2
         const gt105Count = followValues.filter((v) => v > THRESHOLD_TARGET).length;
         let gt105Pct;
         if (matchCount >= MIN_EXACT_MATCHES_FOR_PATTERN) {
@@ -611,7 +591,6 @@
           gt105Pct = baselines[offset].gt105Pct;
         }
 
-        // Predicted multiplier value
         let predictedMultiplier;
         let rangeMin;
         let rangeMax;
@@ -663,18 +642,25 @@
       };
     }
 
-    /**
-     * Render sequence pills in newest -> oldest (left -> right) order.
-     */
     function renderSequencePills() {
       const total = state.sequence.length;
       els.pillCountLabel.textContent = `${total} ${total === 1 ? 'item' : 'items'}`;
       els.statSeqLen.textContent = String(total);
 
       if (total === 0) {
-        els.sequencePills.innerHTML = `<span class="text-xs text-slate-500 italic">No multipliers in sequence. Add or load a sample to match patterns.</span>`;
+        els.activeSequenceLine.textContent = 'Empty';
+        els.sequencePills.innerHTML = `<span class="text-xs text-slate-500 italic">No multipliers in active sequence. Add or load a sample.</span>`;
         return;
       }
+
+      els.activeSequenceLine.innerHTML = state.sequence
+        .map((val, idx) => {
+          const formatted = formatMult(val);
+          return idx === 0
+            ? `<span class="text-cyan-300 font-bold">${formatted}</span>`
+            : `<span class="text-slate-200">${formatted}</span>`;
+        })
+        .join('<span class="text-slate-500">, </span>');
 
       els.sequencePills.innerHTML = state.sequence
         .map((val, idx) => {
@@ -683,7 +669,6 @@
             ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
             : 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30 hover:bg-cyan-500/25';
 
-          // The leftmost `k` items are the newest rounds used for pattern matching
           const isActiveLookback = idx < state.lookback;
           const lookbackRing = isActiveLookback ? 'ring-1 ring-cyan-400/60' : 'opacity-80';
           const roundOrderNum = total - idx;
@@ -696,11 +681,11 @@
             <button
               type="button"
               data-index="${idx}"
-              title="Round #${roundOrderNum} (${idx === 0 ? 'Newest' : idx === total - 1 ? 'Oldest' : `${idx + 1}th most recent`}) — Click to remove ${val.toFixed(2)}x"
+              title="Round #${roundOrderNum} (${idx === 0 ? 'Newest — Leftmost' : idx === total - 1 ? 'Oldest — Rightmost' : `${idx + 1}th from left`}) — Click to remove ${formatMult(val)}x"
               class="seq-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border ${pillTone} ${lookbackRing} transition cursor-pointer"
             >
               ${newestTag}
-              <span>${val.toFixed(2)}x</span>
+              <span>${formatMult(val)}x</span>
               <span class="text-[10px] opacity-70">×</span>
             </button>
           `;
@@ -720,16 +705,10 @@
       });
     }
 
-    /**
-     * Sync text input value with current state.sequence (newest on left -> oldest on right).
-     */
     function syncInputFromSequence() {
-      els.sequenceInput.value = state.sequence.map((v) => v.toFixed(2)).join(', ');
+      els.sequenceInput.value = state.sequence.map((v) => formatMult(v)).join(', ');
     }
 
-    /**
-     * Get signal pill markup based on probability percentage.
-     */
     function getSignalBadge(pct) {
       if (pct >= 75) {
         return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">High</span>`;
@@ -740,9 +719,6 @@
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Caution</span>`;
     }
 
-    /**
-     * Render both 6-round forecast tables with ordinal numbering (e.g., 11th to 16th Round when 10 inputs exist).
-     */
     function renderAll() {
       try {
         renderSequencePills();
@@ -772,7 +748,6 @@
         const estLabel = state.estimatorMode === 'mean' ? 'Mean' : 'Median';
         els.estimatorBadge.textContent = `${estLabel} • ${firstPredOrdinal}–${lastPredOrdinal} Round`;
 
-        // 1. Render Horizon Table (Next 6 Rounds ≥ 1.05x)
         els.horizonTableBody.innerHTML = analysis.horizons
           .map((row) => {
             const pctStr = `${row.gte105Pct.toFixed(1)}%`;
@@ -801,7 +776,6 @@
           })
           .join('');
 
-        // 2. Render Predicted Next 6 Multipliers & > 1.05x Percentage Table
         els.predictedMultipliersBody.innerHTML = analysis.horizons
           .map((row) => {
             const predMultStr = `${row.predictedMultiplier.toFixed(2)}x`;
@@ -845,7 +819,6 @@
       }
     }
 
-    // Event Listeners
     els.btnApplySeq.addEventListener('click', () => {
       const { values, invalidTokens } = parseMultiplierString(els.sequenceInput.value);
       if (invalidTokens.length > 0) {
@@ -856,13 +829,19 @@
       } else if (values.length === 0) {
         setStatusMessage('Please enter at least one valid multiplier ≥ 1.00.', 'error');
         return;
+      }
+
+      if (values.length === 1 && state.sequence.length > 0 && state.sequence[0] !== values[0]) {
+        state.sequence.unshift(values[0]);
+        setStatusMessage(`Placed ${formatMult(values[0])} in front (newest on left).`, 'success');
       } else {
+        state.sequence = values;
         setStatusMessage(
-          `Updated sequence (${values.length} multipliers, newest on left → oldest on right).`,
+          `Active sequence updated: ${values.map(formatMult).join(', ')} (newest on left).`,
           'success'
         );
       }
-      state.sequence = values;
+
       syncInputFromSequence();
       renderAll();
     });
@@ -874,18 +853,20 @@
       }
     });
 
-    // Prepend new multiplier to the left (newest position)
     els.btnQuickAdd.addEventListener('click', () => {
       const raw = Number(els.quickAddInput.value);
       if (!Number.isFinite(raw) || raw < 1.0) {
-        setStatusMessage('Enter a valid multiplier ≥ 1.00 to add as newest.', 'error');
+        setStatusMessage('Enter a valid multiplier ≥ 1.00 to place in front.', 'error');
         return;
       }
       const rounded = Math.round(raw * 100) / 100;
       state.sequence.unshift(rounded);
       els.quickAddInput.value = '';
       syncInputFromSequence();
-      setStatusMessage(`Added ${rounded.toFixed(2)}x as newest (leftmost) multiplier.`, 'success');
+      setStatusMessage(
+        `Placed ${formatMult(rounded)} in front → ${state.sequence.map(formatMult).join(', ')}`,
+        'success'
+      );
       renderAll();
     });
 
@@ -896,7 +877,6 @@
       }
     });
 
-    // Undo removes the newest (leftmost) multiplier
     els.btnUndo.addEventListener('click', () => {
       if (state.sequence.length === 0) {
         setStatusMessage('Sequence is already empty.', 'info');
@@ -904,14 +884,14 @@
       }
       const removed = state.sequence.shift();
       syncInputFromSequence();
-      setStatusMessage(`Removed newest multiplier (${removed.toFixed(2)}x).`, 'info');
+      setStatusMessage(`Removed front multiplier (${formatMult(removed)}).`, 'info');
       renderAll();
     });
 
     els.btnSample.addEventListener('click', () => {
       state.sequence = [...SAMPLE_SEQUENCE];
       syncInputFromSequence();
-      setStatusMessage('Loaded sample recent sequence (newest on left → oldest on right).', 'success');
+      setStatusMessage('Loaded sample sequence (newest on left → oldest on right).', 'success');
       renderAll();
     });
 
@@ -942,7 +922,6 @@
       renderAll();
     });
 
-    // Initialize UI
     syncInputFromSequence();
     renderAll();
   </script>
