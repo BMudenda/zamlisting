@@ -3,277 +3,403 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aviator 1.05 Intelligence</title>
+<title>Aviator 1.05 Intelligence · Pro</title>
 <style>
-:root{--bg:#08111f;--panel:#111e30;--panel2:#17263b;--text:#eef4ff;--muted:#9aacc4;--line:#293b54;--cyan:#4dd7e5;--green:#42d392;--yellow:#f4c45e;--red:#ff737e}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07101d,#0c1a2c 55%,#08111f);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial}
-.wrap{max-width:1120px;margin:auto;padding:24px 16px 50px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
-.brand{font-weight:850;letter-spacing:.06em;font-size:22px}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:13px}
-.badge{border:1px solid #356078;color:#8cebf0;border-radius:99px;padding:6px 11px;font-size:12px}
-.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{background:rgba(17,30,48,.96);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 32px #0002}
-h2{font-size:17px;margin:0 0 5px}h3{font-size:14px;margin:0 0 12px;color:#d9e6f8}.hint{color:var(--muted);font-size:13px;margin:0 0 14px}
-textarea{width:100%;min-height:105px;resize:vertical;background:#091525;border:1px solid #344961;border-radius:10px;color:var(--text);padding:12px;font:14px/1.6 ui-monospace,monospace;outline:none}
-textarea:focus,input:focus,select:focus{border-color:var(--cyan)}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px}
-button,.filebtn{background:#1c3850;color:#eaf8ff;border:1px solid #3a637d;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13px}
-button.primary{background:#087f91;border-color:#1bb3c2;color:white}button:hover,.filebtn:hover{filter:brightness(1.15)}
-input[type=file]{display:none}input[type=number],select{background:#091525;border:1px solid #344961;border-radius:8px;color:var(--text);padding:9px}
-.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
-.stat{background:#0b1929;border:1px solid #263b53;border-radius:11px;padding:12px}.stat .label{font-size:12px;color:var(--muted)}.stat .value{font-size:23px;font-weight:800;margin-top:3px}
-.big{background:linear-gradient(120deg,#0b3441,#123149);border:1px solid #236678;border-radius:14px;padding:16px;margin-top:14px}
-.big .pct{font-size:38px;font-weight:900;color:var(--cyan);line-height:1.15}.big small{color:#b7dce4}
-.meter{height:9px;background:#24364a;border-radius:9px;overflow:hidden;margin:10px 0}.meter>div{height:100%;width:0;background:linear-gradient(90deg,#f4c45e,#42d392);transition:width .3s}
-.notice{font-size:12px;color:#b8c8db;background:#0b1929;border-left:3px solid var(--yellow);padding:10px 12px;border-radius:6px;margin-top:12px}
-.status{font-size:13px;color:var(--muted);margin-top:8px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
-.good{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
-.full{grid-column:1/-1}.footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
-@media(max-width:780px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.stat .value{font-size:20px}}
+  :root {
+    --bg: #060d18;
+    --surface: #0d1726;
+    --surface-2: #132238;
+    --surface-3: #192c47;
+    --text: #f0f6ff;
+    --muted: #8ca0bc;
+    --border: #223550;
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.16);
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #fb7185;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #0f233c 0%, var(--bg) 55%);
+    color: var(--text);
+    font: 14px/1.55 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 60px; }
+  
+  /* Header */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 16px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border); margin-bottom: 24px;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 12px; }
+  .logo-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
+  }
+  .brand { font-weight: 800; letter-spacing: 0.05em; font-size: 20px; }
+  .brand span { color: var(--cyan); }
+  .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .pills-header { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--cyan); border-radius: 99px; padding: 5px 12px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em;
+  }
+  .badge.green { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+
+  /* Layout Grid */
+  .main-grid {
+    display: grid; grid-template-columns: 420px 1fr; gap: 20px; align-items: start;
+  }
+  .col { display: flex; flex-direction: column; gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  h2 { font-size: 15.5px; font-weight: 700; margin: 0; color: #fff; }
+  .step-tag {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    color: var(--cyan); background: var(--cyan-glow);
+    padding: 2px 8px; border-radius: 6px;
+  }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+
+  /* Inputs & Buttons */
+  textarea, input[type=number], select {
+    background: #08101d; border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  textarea { width: 100%; min-height: 96px; resize: vertical; padding: 12px; }
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-glow);
+  }
+  input[type=number], select { padding: 8px 10px; font-family: inherit; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button, .filebtn {
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 9px 14px; font-weight: 600; cursor: pointer;
+    font-size: 12.5px; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .filebtn:hover { background: var(--surface-3); border-color: #3a567d; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    border-color: #38bdf8; color: #fff; font-weight: 700;
+  }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--red); border-color: rgba(251, 113, 133, 0.3); }
+  button.danger:hover { background: rgba(251, 113, 133, 0.12); }
+  input[type=file] { display: none; }
+
+  /* Multiplier Pills Visualizer */
+  .pill-strip {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;
+    min-height: 28px; padding: 8px; background: #08101d;
+    border-radius: 10px; border: 1px solid #18273c;
+  }
+  .mpill {
+    font: 700 11.5px/1 ui-monospace, monospace;
+    padding: 4px 7px; border-radius: 6px;
+  }
+  .b-miss { background: rgba(251, 113, 133, 0.16); color: var(--red); border: 1px solid rgba(251, 113, 133, 0.35); }
+  .b-low  { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+  .b-mid  { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.3); }
+  .b-high { background: rgba(251, 191, 36, 0.16); color: var(--yellow); border: 1px solid rgba(251, 191, 36, 0.35); }
+
+  /* Hero Estimate Box */
+  .hero-box {
+    background: linear-gradient(135deg, #0b253a 0%, #101e33 100%);
+    border: 1px solid #1e4e6e; border-radius: 14px; padding: 20px;
+    position: relative; overflow: hidden;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+  .hero-pct { font-size: 44px; font-weight: 900; color: var(--cyan); line-height: 1.05; letter-spacing: -0.02em; }
+  .hero-sub { color: #b9d5ea; font-size: 13px; margin-top: 4px; }
+  .meter { height: 10px; background: #1c2e45; border-radius: 99px; overflow: hidden; margin: 14px 0 10px; }
+  .meter > div {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--yellow), var(--green));
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Stat Grids */
+  .stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+  .stat {
+    background: #08101d; border: 1px solid #1b2c44;
+    border-radius: 11px; padding: 11px 13px;
+  }
+  .stat .lbl { font-size: 11.5px; color: var(--muted); }
+  .stat .val { font-size: 19px; font-weight: 800; margin-top: 3px; color: #fff; }
+
+  /* Notices & Status */
+  .notice {
+    font-size: 12px; color: #b8cae0; background: #08101d;
+    border-left: 3px solid var(--cyan); padding: 10px 12px;
+    border-radius: 8px; margin-top: 14px;
+  }
+  .notice.warn { border-left-color: var(--yellow); }
+  .status { font-size: 12px; color: var(--muted); margin-top: 9px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #08101d; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #18273c; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; background: #0b1524; }
+  tr:last-child td { border-bottom: none; }
+  .bar-inline {
+    display: inline-block; height: 6px; border-radius: 4px;
+    background: var(--green); vertical-align: middle; margin-right: 8px;
+  }
+  .tag-ok { color: var(--green); font-weight: 700; }
+  .tag-no { color: var(--red); font-weight: 700; }
+
+  /* Control Row */
+  .ctrl-pair { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #162438; }
+  .ctrl-pair:last-of-type { border-bottom: none; }
+  .ctrl-pair label { font-size: 13px; color: #d6e4f5; }
+
+  .footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stat-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div><div class="brand">AVIATOR <span>1.05 INTELLIGENCE</span></div><div class="sub">Historical sequence analysis · target: reach 1.05x</div></div>
-    <div class="badge">LOCAL HTML APP · DATA STAYS IN THIS BROWSER</div>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="logo-dot"></div>
+      <div>
+        <div class="brand">AVIATOR <span>1.05 INTELLIGENCE</span></div>
+        <div class="sub">Historical band-sequence engine · Target threshold: 1.05x</div>
+      </div>
+    </div>
+    <div class="pills-header">
+      <div class="badge green" id="headerDbBadge">0 RECORDS LOADED</div>
+      <div class="badge">OFFLINE · BROWSER STORAGE</div>
+    </div>
   </header>
 
-  <main class="grid">
-    <section class="panel">
-      <h2>1. Enter the latest rounds</h2>
-      <p class="hint">Enter at least 10 multipliers, oldest first. Separate values with commas, spaces or new lines.</p>
-      <textarea id="recent" placeholder="1.12, 1.45, 2.30, 1.08, 1.65, 3.20, 1.22, 1.09, 2.10, 1.35"></textarea>
-      <div class="row">
-        <button class="primary" id="analyse">Analyse latest rounds</button>
-        <button id="clearRecent">Clear input</button>
-      </div>
-      <div id="recentStatus" class="status">No recent rounds analysed yet.</div>
-    </section>
+  <main class="main-grid">
+    <!-- LEFT COLUMN: INPUTS & DATABASE -->
+    <div class="col">
+      <!-- 1. Latest Rounds -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Latest Rounds Sequence</h2>
+          <span class="step-tag">Step 1</span>
+        </div>
+        <p class="hint">Enter at least 10 multipliers (oldest on left, newest on right).</p>
+        <textarea id="recent" placeholder="1.12, 1.45, 2.30, 1.08, 1.65, 3.20, 1.22, 1.09, 2.10, 1.35"></textarea>
+        <div class="pill-strip" id="pillStrip"><span style="color:var(--muted);font-size:12px">Sequence preview will appear here...</span></div>
+        <div class="btn-row">
+          <button class="primary" id="analyse">Analyse Sequence</button>
+          <button id="pushRecentToDb" title="Append these rounds to the historical database">+ Save to DB</button>
+          <button id="clearRecent">Clear</button>
+        </div>
+        <div id="recentStatus" class="status">Waiting for sequence input.</div>
+      </section>
 
-    <section class="panel">
-      <h2>2. Historical results database</h2>
-      <p class="hint">Paste the complete CSV dataset (including its header) or just multipliers. You can add more rows later. Keep records in chronological order, oldest first.</p>
-      <textarea id="historyPaste" style="min-height:150px" placeholder="timestamp,crash_multiplier,num_bets,total_bet_amount&#10;2026-01-27 20:48:56,1.25,507,3000.0&#10;2026-01-27 21:05:57,4.47,2980,0.0&#10;2026-01-27 21:06:07,3.34,1494,0.0&#10;... or paste multipliers only"></textarea>
-      <div class="row">
-        <button class="primary" id="addHistory">Add pasted dataset / results</button>
-        <label class="filebtn" for="file">Import CSV/TXT</label><input id="file" type="file" accept=".csv,.txt">
-        <button id="export">Export database</button>
-        <button id="clearHistory">Clear database</button>
-      </div>
-      <div id="dbStatus" class="status">0 historical results stored on this device.</div>
-      <div class="notice">The app stores the multiplier and, when supplied, its timestamp, number of bets and total bet amount. Pasted or imported data stays in this browser. You can append additional batches later; do not paste the same batch twice unless you want duplicate records.</div>
-    </section>
+      <!-- 2. Settings -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Pattern Matching Settings</h2>
+          <span class="step-tag">Step 2</span>
+        </div>
+        <div class="ctrl-pair">
+          <label for="window">Sequence lookback window</label>
+          <select id="window">
+            <option value="10" selected>Last 10 rounds</option>
+            <option value="8">Last 8 rounds</option>
+            <option value="6">Last 6 rounds</option>
+            <option value="5">Last 5 rounds</option>
+            <option value="4">Last 4 rounds</option>
+          </select>
+        </div>
+        <div class="ctrl-pair">
+          <label for="minMatches">Minimum sample warning threshold</label>
+          <input id="minMatches" type="number" min="5" max="1000" value="30" style="width: 90px;">
+        </div>
+        <div class="notice">
+          <strong>Bands:</strong> &lt;1.05x (Miss) · 1.05–1.49x · 1.50–1.99x · 2.00–4.99x · 5.00–9.99x · 10x+. Matches compare band order, not exact decimals.
+        </div>
+      </section>
 
-    <section class="panel">
-      <h2>3. Prediction settings</h2>
-      <p class="hint">The engine compares the latest sequence with earlier sequences in your database.</p>
-      <div class="row"><label for="window">Sequence length</label>
-        <select id="window"><option>10</option><option>8</option><option>6</option><option>5</option></select>
-        <label for="minMatches">Minimum matches</label><input id="minMatches" type="number" min="5" max="500" value="30" style="width:82px">
-      </div>
-      <div class="notice">A pattern match is based on multiplier bands, not exact decimal equality. The app only reports what happened after comparable historical sequences. It cannot know or guarantee the next crash.</div>
-    </section>
+      <!-- 3. Historical Database -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Historical Dataset Manager</h2>
+          <span class="step-tag">Database</span>
+        </div>
+        <p class="hint">Paste CSV rows or raw multipliers to expand your browser database, or edit <code>EMBEDDED_DATASET</code> directly inside this HTML file.</p>
+        <textarea id="historyPaste" style="min-height: 110px;" placeholder="timestamp,crash_multiplier,num_bets,total_bet_amount&#10;2026-01-27 20:48:56,1.25,507,3000.0&#10;2026-01-27 21:05:57,4.47,2980,0.0&#10;...or paste raw multipliers"></textarea>
+        <div class="btn-row">
+          <button class="primary" id="addHistory">Append Data</button>
+          <label class="filebtn" for="file">Import CSV/TXT</label>
+          <input id="file" type="file" accept=".csv,.txt">
+          <button id="export">Export CSV</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="reloadCodeData" title="Re-sync rows from EMBEDDED_DATASET in the source code">Sync Code Dataset</button>
+          <button id="dedupeDb" title="Remove exact consecutive duplicate timestamps">Deduplicate</button>
+          <button class="danger" id="clearHistory">Reset DB</button>
+        </div>
+        <div id="dbStatus" class="status">0 historical results stored.</div>
+      </section>
+    </div>
 
-    <section class="panel">
-      <h2>4. Latest sequence profile</h2>
-      <div class="statgrid">
-        <div class="stat"><div class="label">Rounds entered</div><div class="value" id="nRecent">—</div></div>
-        <div class="stat"><div class="label">Reached 1.05x</div><div class="value" id="recentHit">—</div></div>
-        <div class="stat"><div class="label">Below 1.05x</div><div class="value" id="recentMiss">—</div></div>
-        <div class="stat"><div class="label">Recent hit rate</div><div class="value" id="recentRate">—</div></div>
-      </div>
-    </section>
+    <!-- RIGHT COLUMN: ANALYTICS & FORECAST -->
+    <div class="col">
+      <!-- 4. Next Round Assessment -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Next-Round Historical Assessment (Round +1)</h2>
+          <span class="step-tag">Output</span>
+        </div>
+        <div class="hero-box">
+          <div class="hero-top">
+            <div>
+              <div class="sub" style="color:#8cc8e8;font-weight:600;">OBSERVED ≥ 1.05x FREQUENCY AFTER MATCH</div>
+              <div class="hero-pct" id="estimate">—</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="sub" id="confidence">95% Wilson CI: —</div>
+            </div>
+          </div>
+          <div class="hero-sub" id="estimateLabel">Enter recent rounds and click "Analyse Sequence".</div>
+          <div class="meter"><div id="meterFill"></div></div>
+        </div>
 
-    <section class="panel full">
-      <h2>5. Next-round historical assessment</h2>
-      <p class="hint">The main estimate is for the next round (Round 11). The five-round table below separately estimates each of Rounds 11–15 from the same matched historical sequences.</p>
-      <div class="big">
-        <div class="sub">Observed success rate after similar sequences</div>
-        <div class="pct" id="estimate">—</div>
-        <small id="estimateLabel">Enter recent rounds and load a historical dataset to calculate.</small>
-        <div class="meter"><div id="meterFill"></div></div>
-        <div class="sub" id="confidence">No estimate yet.</div>
-      </div>
-      <div class="statgrid">
-        <div class="stat"><div class="label">Comparable sequences found</div><div class="value" id="matches">—</div></div>
-        <div class="stat"><div class="label">Follow-ups reaching 1.05x</div><div class="value" id="successes">—</div></div>
-        <div class="stat"><div class="label">Whole-database hit rate</div><div class="value" id="baseRate">—</div></div>
-        <div class="stat"><div class="label">95% Wilson interval</div><div class="value" id="interval" style="font-size:17px">—</div></div>
-      </div>
-      <div id="assessmentNote" class="notice">A reliable assessment needs a substantial historical dataset. Ten recent rounds alone are not enough to establish a 97% chance.</div>
-    </section>
+        <div class="stat-grid-4">
+          <div class="stat"><div class="lbl">Matched Patterns</div><div class="val" id="matches">—</div></div>
+          <div class="stat"><div class="lbl">Next Hit ≥ 1.05x</div><div class="val" id="successes">—</div></div>
+          <div class="stat"><div class="lbl">DB Baseline Rate</div><div class="val" id="baseRate">—</div></div>
+          <div class="stat"><div class="lbl">Input Hit Rate</div><div class="val" id="recentRate">—</div></div>
+        </div>
 
-    <section class="panel full">
-      <h2>6. Next 5 rounds forecast</h2>
-      <p class="hint">Each row estimates the historical frequency of reaching 1.05x at that position after a matching input sequence. Rows are ranked from highest to lowest observed frequency.</p>
-      <div class="tablewrap"><table>
-        <thead><tr><th>Rank</th><th>Upcoming round</th><th>Reached 1.05x</th><th>Historical frequency</th><th>95% interval</th></tr></thead>
-        <tbody id="forecastBody"><tr><td colspan="5">Analyse your latest rounds with a historical database to generate the forecast.</td></tr></tbody>
-      </table></div>
-      <div id="forecastNote" class="notice">The highest-ranked round is only the strongest historical candidate. It is not a guarantee that it will reach 1.05x.</div>
-    </section>
+        <div id="assessmentNote" class="notice">
+          A reliable assessment requires a large historical dataset. Past sequence frequencies are descriptive and cannot guarantee future random outcomes.
+        </div>
+      </section>
 
-    <section class="panel full">
-      <h2>7. Prediction record</h2>
-      <p class="hint">Each time you analyse, the estimate and its sample size are saved locally. After the next actual result, enter it below to score the previous assessment.</p>
-      <div class="row">
-        <label for="actualNext">Actual next result (x)</label><input id="actualNext" type="number" min="1" step="0.01" placeholder="e.g. 1.24">
-        <button id="score">Score last assessment</button>
-      </div>
-      <div id="scoreStatus" class="status">No pending assessment.</div>
-      <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date/time</th><th>Estimate</th><th>Matches</th><th>Actual result</th><th>Outcome</th></tr></thead><tbody id="logBody"><tr><td colspan="5">No prediction records yet.</td></tr></tbody></table></div>
-    </section>
+      <!-- 5. 5-Round Forecast -->
+      <section class="card">
+        <div class="card-head">
+          <h2>5-Round Forward Horizon (Ranked)</h2>
+          <span class="step-tag">Horizon</span>
+        </div>
+        <p class="hint">Historical ≥ 1.05x frequency for each of the next 5 positions following matched sequences.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Position</th>
+                <th>Hits / Sample</th>
+                <th>Historical Freq</th>
+                <th>95% Wilson CI</th>
+              </tr>
+            </thead>
+            <tbody id="forecastBody">
+              <tr><td colspan="5" style="color:var(--muted);">Run an analysis to populate the 5-round horizon.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="forecastNote" class="notice">Ranks compare historical follow-up positions only.</div>
+      </section>
+
+      <!-- 6. Prediction Tracker -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Live Session Scorer</h2>
+          <span class="step-tag">Log</span>
+        </div>
+        <p class="hint">Record the actual multiplier after analysing to score the prediction and auto-expand your database.</p>
+        <div class="btn-row" style="margin-top:0;">
+          <input id="actualNext" type="number" min="1" step="0.01" placeholder="Actual result (e.g. 1.34)" style="width: 190px;">
+          <button class="primary" id="score">Score & Append to DB</button>
+        </div>
+        <div id="scoreStatus" class="status">No pending assessment.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Estimate</th>
+                <th>Matches</th>
+                <th>Actual</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr><td colspan="5" style="color:var(--muted);">No scored rounds yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
-  <div class="footer">Aviator 1.05 Intelligence · For statistical exploration only, not betting advice. No external connection or automatic game scraping.</div>
-</div>
-<script>
-const KEY='aviator105_history_v1', META='aviator105_metadata_v1', LOG='aviator105_log_v1';
-let history=load(KEY,[]), historyMeta=load(META,[]), logs=load(LOG,[]), lastEstimate=null;
-// Keep metadata aligned with the multiplier array, including data saved by older app versions.
-if(historyMeta.length>history.length) historyMeta=historyMeta.slice(0,history.length);
-while(historyMeta.length<history.length) historyMeta.push({timestamp:'',num_bets:'',total_bet_amount:''});
-function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}}
-function save(){localStorage.setItem(KEY,JSON.stringify(history));localStorage.setItem(META,JSON.stringify(historyMeta));localStorage.setItem(LOG,JSON.stringify(logs));updateDb();renderLog()}
-function parseValues(s){
-  return s.split(/[\s,;]+/).map(x=>x.trim().replace(/[xX]$/,'')).filter(Boolean).map(Number).filter(v=>Number.isFinite(v)&&v>=1&&v<100000);
-}
-function csvCells(line){
-  const out=[];let value='',quoted=false;
-  for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(quoted&&line[i+1]==='"'){value+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){out.push(value.trim());value='';}else value+=c;}
-  out.push(value.trim());return out;
-}
-function parseHistoricalText(text){
-  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  if(!lines.length)return [];
-  const first=csvCells(lines[0]).map(x=>x.toLowerCase().replace(/^"|"$/g,''));
-  const multIndex=first.findIndex(x=>['crash_multiplier','multiplier','crash multiplier','result','coefficient'].includes(x));
-  const hasHeader=multIndex>=0;
-  const ti=first.findIndex(x=>x==='timestamp'||x==='date'||x==='datetime');
-  const bi=first.findIndex(x=>x==='num_bets'||x==='number_of_bets');
-  const ai=first.findIndex(x=>x==='total_bet_amount'||x==='total_bets'||x==='bet_amount');
-  const rows=[];
-  for(let i=hasHeader?1:0;i<lines.length;i++){
-    const cells=csvCells(lines[i]);let v;
-    if(hasHeader){v=Number((cells[multIndex]||'').replace(/[xX]$/,''));}
-    else if(cells.length>1 && /^\d{4}-\d{2}-\d{2}/.test(cells[0])){v=Number((cells[1]||'').replace(/[xX]$/,''));}
-    else if(/^\d{4}-\d{2}-\d{2}/.test(cells[0]||'')){v=Number((cells[1]||'').replace(/[xX]$/,''));}
-    else {
-      // Plain multiplier lists may contain several comma-, space- or semicolon-separated values per line.
-      const plain=parseValues(lines[i]);
-      for(const value of plain) rows.push({multiplier:value,timestamp:'',num_bets:'',total_bet_amount:''});
-      continue;
-    }
-    if(Number.isFinite(v)&&v>=1&&v<100000){
-      rows.push({multiplier:v,timestamp:ti>=0?(cells[ti]||''):(/^\d{4}-\d{2}-\d{2}/.test(cells[0]||'')?cells[0]:''),num_bets:bi>=0?(cells[bi]||''):(cells.length>2?cells[2]:''),total_bet_amount:ai>=0?(cells[ai]||''):(cells.length>3?cells[3]:'')});
-    }
-  }
-  return rows;
-}
-function appendRows(rows){for(const r of rows){history.push(r.multiplier);historyMeta.push({timestamp:r.timestamp||'',num_bets:r.num_bets??'',total_bet_amount:r.total_bet_amount??''});}save();}
 
-function band(v){if(v<1.05)return 0;if(v<1.5)return 1;if(v<2)return 2;if(v<5)return 3;if(v<10)return 4;return 5}
-function pct(x){return (100*x).toFixed(1)+'%'}
-function wilson(success,n){
- if(!n)return [0,1];const z=1.96,p=success/n,den=1+z*z/n,mid=(p+z*z/(2*n))/den,half=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/den;return [Math.max(0,mid-half),Math.min(1,mid+half)]
+  <div class="footer">Aviator 1.05 Intelligence · Statistical pattern explorer only · Not financial or betting advice.</div>
+</div>
+
+<script>
+/* ============================================================================
+   PROVISION: PASTE OR EXPAND YOUR HISTORICAL DATASET BELOW
+   ----------------------------------------------------------------------------
+   Paste your CSV rows (with or without headers) or space/comma-separated 
+   multipliers inside the backticks (` `) below, oldest first.
+   When you add more rows here and reload the page, the app automatically 
+   detects the new lines and appends them to your browser database.
+   ============================================================================ */
+const EMBEDDED_DATASET = `
+timestamp,crash_multiplier,num_bets,total_bet_amount
+2026-01-27 20:48:56,1.25,507,3000.0
+2026-01-27 21:05:57,4.47,2980,0.0
+2026-01-27 21:06:07,3.34,1494,0.0
+`;
+
+/* ============================================================================
+   CORE APPLICATION ENGINE
+   ============================================================================ */
+const KEY = 'aviator105_history_v2';
+const META = 'aviator105_metadata_v2';
+const LOG = 'aviator105_log_v2';
+const CODE_SYNC_KEY = 'aviator105_code_synced_count_v2';
+
+let history = load(KEY, []);
+let historyMeta = load(META, []);
+let logs = load(LOG, []);
+let lastEstimate = null;
+
+if (historyMeta.length > history.length) historyMeta = historyMeta.slice(0, history.length);
+while (historyMeta.length < history.length) historyMeta.push({ timestamp: '', num_bets: '', total_bet_amount: '' });
+
+function load(k, f) {
+  try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch (e) { return f; }
 }
-function updateDb(){document.getElementById('dbStatus').textContent=history.length.toLocaleString()+' historical results stored on this device.'}
-function renderLog(){
- const body=document.getElementById('logBody');
- body.innerHTML=logs.length?logs.slice().reverse().slice(0,20).map(r=>`<tr><td>${r.date}</td><td>${r.estimate==null?'N/A':r.estimate.toFixed(1)+'%'}</td><td>${r.matches}</td><td>${r.actual==null?'—':r.actual.toFixed(2)+'x'}</td><td>${r.outcome||'Pending'}</td></tr>`).join(''):'<tr><td colspan="5">No prediction records yet.</td></tr>';
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(history));
+  localStorage.setItem(META, JSON.stringify(historyMeta));
+  localStorage.setItem(LOG, JSON.stringify(logs));
+  updateDb();
+  renderLog();
 }
-function analyse(){
- const recent=parseValues(document.getElementById('recent').value);
- const n=recent.length;
- if(n<10){document.getElementById('recentStatus').textContent='Please enter at least 10 valid multipliers (minimum 1.00x).';return}
- const hit=recent.filter(v=>v>=1.05).length,miss=n-hit;
- document.getElementById('nRecent').textContent=n;document.getElementById('recentHit').textContent=hit;document.getElementById('recentMiss').textContent=miss;document.getElementById('recentRate').textContent=pct(hit/n);
- document.getElementById('recentStatus').textContent='Analysed '+n+' rounds. Latest value: '+recent[n-1].toFixed(2)+'x.';
- const w=Number(document.getElementById('window').value), min=Math.max(5,Number(document.getElementById('minMatches').value)||30);
- if(n<w){document.getElementById('assessmentNote').textContent='Enter at least '+w+' rounds for the selected sequence length.';return}
- if(history.length<w+5){resetEstimate('Import more historical results. At least '+(w+5)+' historical values are needed to assess five follow-up rounds.');clearForecast('Not enough historical data for a five-round forecast.');return}
- const target=recent.slice(-w).map(band);
- let matches=0,success=0;
- const followHits=[0,0,0,0,0];
- // Each matching historical sequence must have five recorded outcomes after it.
- for(let i=0;i<=history.length-w-5;i++){
-   let same=true;
-   for(let j=0;j<w;j++){if(band(history[i+j])!==target[j]){same=false;break}}
-   if(same){
-     matches++;
-     for(let k=0;k<5;k++) if(history[i+w+k]>=1.05) followHits[k]++;
-   }
- }
- success=followHits[0];
- const baseN=history.length-1,baseHits=history.slice(1).filter(v=>v>=1.05).length,base=baseN?baseHits/baseN:0;
- document.getElementById('matches').textContent=matches.toLocaleString();
- document.getElementById('successes').textContent=matches?success.toLocaleString()+' / '+matches:'—';
- document.getElementById('baseRate').textContent=baseN?pct(base):'—';
- if(!matches){resetEstimate('No historical sequence with the same multiplier-band pattern was found. Try a shorter sequence length or add more data.');return}
- const p=success/matches,ci=wilson(success,matches);
- renderForecast(followHits,matches);
- document.getElementById('estimate').textContent=pct(p);
- document.getElementById('estimateLabel').textContent=success+' of '+matches+' historical follow-up rounds reached 1.05x or higher.';
- document.getElementById('meterFill').style.width=(p*100)+'%';
- document.getElementById('confidence').textContent='95% Wilson interval: '+pct(ci[0])+' to '+pct(ci[1]);
- document.getElementById('interval').textContent=pct(ci[0])+'–'+pct(ci[1]);
- const enough=matches>=min;
- let note=enough?'Match count meets your minimum of '+min+'. ':'Only '+matches+' matches; your minimum is '+min+'. ';
- note+='Compare with the whole-database rate of '+pct(base)+'. ';
- if(matches<30)note+='This sample is small and highly uncertain. ';
- if(Math.abs(p-base)<0.03)note+='The matched-sequence rate is close to the baseline, so this pattern shows little apparent lift.';
- else note+='A difference from baseline is descriptive, not proof that the pattern predicts independent future rounds.';
- document.getElementById('assessmentNote').textContent=note;
- document.getElementById('assessmentNote').className='notice '+(enough?'':'warn');
- lastEstimate={estimate:p*100,matches,success,window:w,base:base*100,ci:[ci[0]*100,ci[1]*100]};
- logs.push({date:new Date().toLocaleString(),estimate:p*100,matches,actual:null,outcome:'Pending'});save();
-}
-function clearForecast(msg){
- document.getElementById('forecastBody').innerHTML='<tr><td colspan="5">'+msg+'</td></tr>';
- document.getElementById('forecastNote').textContent='A five-round estimate needs historical matches with all five subsequent outcomes recorded.';
-}
-function renderForecast(hits,n){
- const rows=hits.map((h,i)=>{const ci=wilson(h,n);return {round:i+11,hits:h,p:h/n,lo:ci[0],hi:ci[1]};});
- const ranked=[...rows].sort((a,b)=>b.p-a.p);
- const best=ranked[0];
- document.getElementById('forecastBody').innerHTML=ranked.map((r,i)=>
-   '<tr><td>'+(i+1)+'</td><td>Round '+r.round+'</td><td>'+r.hits+' / '+n+'</td><td><strong>'+pct(r.p)+'</strong></td><td>'+pct(r.lo)+'–'+pct(r.hi)+'</td></tr>'
- ).join('');
- document.getElementById('forecastNote').textContent='Highest historical candidate: Round '+best.round+' at '+pct(best.p)+' ('+best.hits+' of '+n+' matching sequences). This ranking is descriptive; overlapping sequences and independent crash generation mean it may not predict the next session.';
-}
-function resetEstimate(msg){
- clearForecast('No forecast available from the current data.');
- document.getElementById('estimate').textContent='Not enough evidence';document.getElementById('estimateLabel').textContent='No defensible estimate available.';
- document.getElementById('meterFill').style.width='0%';document.getElementById('confidence').textContent='—';document.getElementById('interval').textContent='—';
- document.getElementById('assessmentNote').textContent=msg;lastEstimate=null;
-}
-document.getElementById('analyse').onclick=analyse;
-document.getElementById('clearRecent').onclick=()=>{document.getElementById('recent').value='';document.getElementById('recentStatus').textContent='Input cleared.'};
-document.getElementById('addHistory').onclick=()=>{
- const rows=parseHistoricalText(document.getElementById('historyPaste').value);
- if(!rows.length){alert('No valid multipliers found. Paste the CSV with a crash_multiplier column, or paste multipliers only.');return;}
- appendRows(rows);document.getElementById('historyPaste').value='';
- document.getElementById('dbStatus').textContent=history.length.toLocaleString()+' historical results stored. Added '+rows.length.toLocaleString()+' new rows.';
-};
-document.getElementById('file').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;const rows=parseHistoricalText(await f.text());
- if(!rows.length){alert('No valid multiplier records found.');e.target.value='';return;}
- appendRows(rows);document.getElementById('dbStatus').textContent=history.length.toLocaleString()+' historical results stored. Imported '+rows.length.toLocaleString()+' rows.';e.target.value='';
-};
-document.getElementById('clearHistory').onclick=()=>{if(confirm('Delete all locally stored historical results and metadata?')){history=[];historyMeta=[];save();resetEstimate('Historical database cleared.')}};
-document.getElementById('export').onclick=()=>{
- const lines=['timestamp,crash_multiplier,num_bets,total_bet_amount'];
- history.forEach((v,i)=>{const m=historyMeta[i]||{};lines.push([m.timestamp||'',v,m.num_bets??'',m.total_bet_amount??''].join(','));});
- const blob=new Blob([lines.join('\n')],{type:'text/csv'}),a=document.createElement('a');
- a.href=URL.createObjectURL(blob);a.download='aviator_historical_results.csv';a.click();URL.revokeObjectURL(a.href);
-};
-document.getElementById('score').onclick=()=>{
- const v=Number(document.getElementById('actualNext').value);
- if(!Number.isFinite(v)||v<1){document.getElementById('scoreStatus').textContent='Enter a valid actual multiplier (1.00x or higher).';return}
- const pending=[...logs].reverse().find(r=>r.actual==null);
- if(!pending){document.getElementById('scoreStatus').textContent='There is no pending prediction to score.';return}
- pending.actual=v;pending.outcome=v>=1.05?'Reached target':'Below target';history.push(v);historyMeta.push({timestamp:new Date().toISOString().replace('T',' ').slice(0,19),num_bets:'',total_bet_amount:''});document.getElementById('actualNext').value='';save();
- document.getElementById('scoreStatus').textContent='Recorded '+v.toFixed(2)+'x. It has also been appended to the historical database.';
-};
-updateDb();renderLog();
-</script>
-</body>
-</html>
+
+function parseValues(s) {
+  return s.split
