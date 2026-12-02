@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aviator 1.05 Intelligence · Pro v2.1</title>
+<title>Aviator 1.05 · Next-5-Rounds Predictor</title>
 <style>
   :root {
     --bg: #060d18;
@@ -18,7 +18,6 @@
     --green: #34d399;
     --yellow: #fbbf24;
     --red: #fb7185;
-    --purple: #a78bfa;
   }
   * { box-sizing: border-box; }
   body {
@@ -28,34 +27,31 @@
     font: 14px/1.55 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     min-height: 100vh;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 18px 64px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
 
   /* Header */
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 16px; padding-bottom: 20px;
-    border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    flex-wrap: wrap; gap: 14px; padding-bottom: 18px;
+    border-bottom: 1px solid var(--border); margin-bottom: 22px;
   }
   .brand-wrap { display: flex; align-items: center; gap: 12px; }
   .logo-dot {
     width: 12px; height: 12px; border-radius: 50%;
     background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
   }
-  .brand { font-weight: 800; letter-spacing: 0.05em; font-size: 20px; }
+  .brand { font-weight: 800; letter-spacing: 0.04em; font-size: 19px; }
   .brand span { color: var(--cyan); }
   .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .pills-header { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .badge {
-    background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--cyan); border-radius: 99px; padding: 5px 12px;
-    font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em;
+    background: var(--surface-2); border: 1px solid rgba(52, 211, 153, 0.35);
+    color: var(--green); border-radius: 99px; padding: 5px 13px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
   }
-  .badge.green { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
-  .badge.purple { color: var(--purple); border-color: rgba(167, 139, 250, 0.35); }
 
-  /* Layout Grid */
+  /* Layout */
   .main-grid {
-    display: grid; grid-template-columns: 420px 1fr; gap: 20px; align-items: start;
+    display: grid; grid-template-columns: 390px 1fr; gap: 20px; align-items: start;
   }
   .col { display: flex; flex-direction: column; gap: 20px; }
   .card {
@@ -73,7 +69,7 @@
     color: var(--cyan); background: var(--cyan-glow);
     padding: 2px 8px; border-radius: 6px; white-space: nowrap;
   }
-  .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
 
   /* Inputs & Buttons */
   textarea, input[type=number], select {
@@ -82,11 +78,11 @@
     font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
     outline: none; transition: border-color 0.2s, box-shadow 0.2s;
   }
-  textarea { width: 100%; min-height: 96px; resize: vertical; padding: 12px; }
+  textarea { width: 100%; min-height: 92px; resize: vertical; padding: 12px; }
   textarea:focus, input:focus, select:focus {
     border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-glow);
   }
-  input[type=number], select { padding: 8px 10px; font-family: inherit; }
+  select, input[type=number] { padding: 8px 10px; font-family: inherit; }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
   button, .filebtn {
     background: var(--surface-2); color: var(--text);
@@ -105,10 +101,10 @@
   button.danger:hover { background: rgba(251, 113, 133, 0.12); }
   input[type=file] { display: none; }
 
-  /* Multiplier Pills Visualizer */
+  /* Sequence Pills */
   .pill-strip {
     display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;
-    min-height: 34px; padding: 8px; background: #08101d;
+    min-height: 36px; padding: 8px; background: #08101d;
     border-radius: 10px; border: 1px solid #18273c; align-items: center;
   }
   .mpill {
@@ -121,54 +117,38 @@
   .b-mid  { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.3); }
   .b-high { background: rgba(251, 191, 36, 0.16); color: var(--yellow); border: 1px solid rgba(251, 191, 36, 0.35); }
 
-  /* Hero Estimate Box */
-  .hero-box {
-    background: linear-gradient(135deg, #0b253a 0%, #101e33 100%);
-    border: 1px solid #1e4e6e; border-radius: 14px; padding: 20px;
-    position: relative; overflow: hidden;
+  /* Next 5 Cards Grid */
+  .horizon-cards {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px;
   }
-  .hero-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-  .hero-pct { font-size: 44px; font-weight: 900; color: var(--cyan); line-height: 1.05; letter-spacing: -0.02em; }
-  .hero-sub { color: #b9d5ea; font-size: 13px; margin-top: 4px; }
-  .meter { height: 10px; background: #1c2e45; border-radius: 99px; overflow: hidden; margin: 14px 0 10px; }
-  .meter > div {
-    height: 100%; width: 0%;
-    background: linear-gradient(90deg, var(--yellow), var(--green));
-    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  .h-card {
+    background: linear-gradient(160deg, #0b2236 0%, #091322 100%);
+    border: 1px solid #1e4260; border-radius: 12px; padding: 13px 10px;
+    text-align: center; transition: transform 0.15s ease, border-color 0.15s ease;
   }
+  .h-card.best {
+    border-color: var(--green);
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.16);
+  }
+  .h-round { font-size: 11px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; }
+  .h-offset { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .h-pct { font-size: 24px; font-weight: 900; color: #fff; margin: 8px 0 4px; line-height: 1.1; }
+  .h-card.best .h-pct { color: var(--green); }
+  .h-sub { font-size: 11px; color: #b6cbe2; }
+  .h-bar { height: 5px; background: #1a2c44; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .h-bar > div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); }
 
-  /* Stat Grids */
-  .stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
-  .stat-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  /* Summary Stats */
+  .stat-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
   .stat {
     background: #08101d; border: 1px solid #1b2c44;
     border-radius: 11px; padding: 11px 13px;
   }
   .stat .lbl { font-size: 11.5px; color: var(--muted); }
-  .stat .val { font-size: 19px; font-weight: 800; margin-top: 3px; color: #fff; }
-  .stat.compact { padding: 8px 10px; }
-  .stat.compact .val { font-size: 14px; }
-
-  /* Band breakdown mini-bars */
-  .band-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px;
-    margin-top: 10px; padding: 10px; background: #08101d;
-    border: 1px solid #18273c; border-radius: 10px; font-size: 12px;
-  }
-  .band-row { display: flex; justify-content: space-between; gap: 8px; color: #c9d8ec; }
-  .band-row span:last-child { font-family: ui-monospace, monospace; color: var(--muted); }
-
-  /* Notices & Status */
-  .notice {
-    font-size: 12px; color: #b8cae0; background: #08101d;
-    border-left: 3px solid var(--cyan); padding: 10px 12px;
-    border-radius: 8px; margin-top: 14px;
-  }
-  .notice.warn { border-left-color: var(--yellow); }
-  .status { font-size: 12px; color: var(--muted); margin-top: 9px; }
+  .stat .val { font-size: 18px; font-weight: 800; margin-top: 3px; color: #fff; }
 
   /* Tables */
-  .table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; background: #08101d; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #18273c; }
   th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; background: #0b1524; }
@@ -177,21 +157,22 @@
     display: inline-block; height: 6px; border-radius: 4px;
     background: var(--green); vertical-align: middle; margin-right: 8px;
   }
-  .tag-ok { color: var(--green); font-weight: 700; }
-  .tag-no { color: var(--red); font-weight: 700; }
-  .mono-sm { font-family: ui-monospace, monospace; font-size: 12px; color: #b9d5ea; }
 
-  /* Control Row */
-  .ctrl-pair { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #162438; }
-  .ctrl-pair:last-of-type { border-bottom: none; }
+  /* Controls & Notices */
+  .ctrl-pair { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
   .ctrl-pair label { font-size: 13px; color: #d6e4f5; }
-  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: #c5d6ea; cursor: pointer; }
+  .notice {
+    font-size: 12px; color: #b8cae0; background: #08101d;
+    border-left: 3px solid var(--cyan); padding: 10px 12px;
+    border-radius: 8px; margin-top: 14px;
+  }
+  .notice.warn { border-left-color: var(--yellow); }
+  .status { font-size: 12px; color: var(--muted); margin-top: 9px; }
+  .footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 26px; }
 
-  .footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
-  @media (max-width: 960px) {
+  @media (max-width: 920px) {
     .main-grid { grid-template-columns: 1fr; }
-    .stat-grid-4 { grid-template-columns: repeat(2, 1fr); }
-    .band-grid { grid-template-columns: 1fr; }
+    .horizon-cards { grid-template-columns: repeat(2, 1fr); }
   }
 </style>
 </head>
@@ -201,2340 +182,240 @@
     <div class="brand-wrap">
       <div class="logo-dot"></div>
       <div>
-        <div class="brand">AVIATOR <span>1.05 INTELLIGENCE</span></div>
-        <div class="sub">Historical band-sequence engine · Target threshold: 1.05x</div>
+        <div class="brand">AVIATOR <span>1.05 · NEXT 5 ROUNDS</span></div>
+        <div class="sub">Predicts the historical probability of the next 5 rounds exceeding 1.05x</div>
       </div>
     </div>
-    <div class="pills-header">
-      <div class="badge green" id="headerDbBadge">0 RECORDS LOADED</div>
-      <div class="badge purple" id="headerSpanBadge">SPAN: —</div>
-      <div class="badge">OFFLINE · BROWSER STORAGE</div>
-    </div>
+    <div class="badge" id="headerDbBadge">100 ROUNDS LOADED</div>
   </header>
 
   <main class="main-grid">
-    <!-- LEFT COLUMN: INPUTS & DATABASE -->
+    <!-- LEFT COLUMN: INPUTS & 100-ROW DATASET -->
     <div class="col">
-      <!-- 1. Latest Rounds -->
       <section class="card">
         <div class="card-head">
-          <h2>Latest Rounds Sequence</h2>
-          <span class="step-tag">Step 1</span>
+          <h2>1. Enter Recent Rounds</h2>
+          <span class="step-tag">Input</span>
         </div>
-        <p class="hint">Enter multipliers (oldest on left, newest on right). Underlined pills mark the active lookback window.</p>
-        <textarea id="recent" placeholder="1.12, 1.45, 2.30, 1.08, 1.65, 3.20, 1.22, 1.09, 2.10, 1.35"></textarea>
+        <p class="hint">Paste e.g. 10 rounds (oldest left → newest right) to forecast Rounds 11, 12, 13, 14, and 15.</p>
+        <textarea id="recent" placeholder="1.25, 1.80, 2.40, 1.12, 3.10, 1.45, 1.08, 2.05, 1.60, 1.32"></textarea>
         <div class="pill-strip" id="pillStrip"><span style="color:var(--muted);font-size:12px">Sequence preview will appear here...</span></div>
-        <div class="btn-row">
-          <button class="primary" id="analyse">Analyse Sequence</button>
-          <button id="pushRecentToDb" title="Append these rounds to the historical database">+ Save to DB</button>
-          <button id="clearRecent">Clear</button>
-        </div>
-        <div id="recentStatus" class="status">Waiting for sequence input.</div>
-      </section>
 
-      <!-- 2. Settings -->
-      <section class="card">
-        <div class="card-head">
-          <h2>Pattern Matching Settings</h2>
-          <span class="step-tag">Step 2</span>
-        </div>
-        <div class="ctrl-pair">
-          <label for="window">Sequence lookback window</label>
+        <div class="ctrl-pair" style="margin-top:12px;">
+          <label for="window">Pattern match length</label>
           <select id="window">
-            <option value="10">Last 10 rounds</option>
-            <option value="8">Last 8 rounds</option>
-            <option value="6">Last 6 rounds</option>
-            <option value="5" selected>Last 5 rounds</option>
-            <option value="4">Last 4 rounds</option>
+            <option value="5">Last 5 rounds</option>
+            <option value="4" selected>Last 4 rounds</option>
+            <option value="3">Last 3 rounds</option>
+            <option value="2">Last 2 rounds</option>
           </select>
         </div>
-        <div class="ctrl-pair">
-          <label for="minMatches">Minimum sample warning threshold</label>
-          <input id="minMatches" type="number" min="5" max="1000" value="30" style="width: 90px;">
+
+        <div class="btn-row">
+          <button class="primary" id="analyse">Predict Next 5 Rounds</button>
+          <button id="clearRecent">Clear</button>
         </div>
-        <div class="notice">
-          <strong>Bands:</strong> &lt;1.05x (Miss) · 1.05–1.49x · 1.50–1.99x · 2.00–4.99x · 5.00–9.99x · 10x+. Matches compare band order, not exact decimals.
-        </div>
+        <div id="recentStatus" class="status">Enter rounds above and click Predict Next 5 Rounds.</div>
       </section>
 
-      <!-- 3. Historical Database -->
       <section class="card">
         <div class="card-head">
-          <h2>Historical Dataset Manager</h2>
-          <span class="step-tag">Database</span>
+          <h2>2. Reference Dataset (100 Rounds)</h2>
+          <span class="step-tag">Dataset</span>
         </div>
-        <p class="hint">Paste CSV rows or raw multipliers to expand your browser database, or edit <code>EMBEDDED_DATASET</code> inside this HTML file.</p>
-        <div class="stat-grid-3">
-          <div class="stat compact"><div class="lbl">DB Baseline</div><div class="val" id="dbSummaryRate">—</div></div>
-          <div class="stat compact"><div class="lbl">Min / Max</div><div class="val" id="dbSummaryMinMax">—</div></div>
-          <div class="stat compact"><div class="lbl">Date Range</div><div class="val" id="dbSummaryDates">—</div></div>
-        </div>
-        <div class="band-grid" id="bandBreakdown">
-          <div class="band-row"><span>&lt;1.05x (Miss)</span><span>—</span></div>
-          <div class="band-row"><span>1.05–1.49x</span><span>—</span></div>
-          <div class="band-row"><span>1.50–1.99x</span><span>—</span></div>
-          <div class="band-row"><span>2.00–4.99x</span><span>—</span></div>
-          <div class="band-row"><span>5.00–9.99x</span><span>—</span></div>
-          <div class="band-row"><span>10.00x+</span><span>—</span></div>
-        </div>
-        <textarea id="historyPaste" style="min-height: 100px; margin-top: 12px;" placeholder="timestamp,crash_multiplier,num_bets,total_bet_amount&#10;2026-01-27 20:48:56,1.25,507,3000.0&#10;...or paste raw multipliers"></textarea>
+        <p class="hint">Uses your 100-round reference dataset. You can also append new rounds or replace it via CSV.</p>
+        <textarea id="historyPaste" style="min-height: 76px;" placeholder="Paste additional multipliers or CSV rows here..."></textarea>
         <div class="btn-row">
-          <button class="primary" id="addHistory">Append Data</button>
-          <label class="filebtn" for="file">Import CSV/TXT</label>
+          <button class="primary" id="addHistory">Append Rounds</button>
+          <label class="filebtn" for="file">Import CSV</label>
           <input id="file" type="file" accept=".csv,.txt">
           <button id="export">Export CSV</button>
         </div>
         <div class="btn-row" style="margin-top:8px;">
-          <button id="reloadCodeData" title="Sync new rows from EMBEDDED_DATASET">Sync Code Dataset</button>
-          <button id="forceCodeData" title="Re-sync all rows from EMBEDDED_DATASET">Force Re-Sync</button>
-          <button id="dedupeDb" title="Remove exact consecutive duplicate timestamp + multiplier rows">Deduplicate</button>
-          <button class="danger" id="clearHistory">Reset DB</button>
+          <button id="resetTo100">Restore 100-Row Default</button>
+          <button class="danger" id="clearHistory">Clear DB</button>
         </div>
-        <div id="dbStatus" class="status">0 historical results stored.</div>
+        <div id="dbStatus" class="status">100 historical results stored.</div>
       </section>
     </div>
 
-    <!-- RIGHT COLUMN: ANALYTICS & FORECAST -->
+    <!-- RIGHT COLUMN: NEXT 5 ROUNDS PREDICTION -->
     <div class="col">
-      <!-- 4. Next Round Assessment -->
       <section class="card">
         <div class="card-head">
-          <h2>Next-Round Historical Assessment (Round +1)</h2>
-          <span class="step-tag">Output</span>
+          <h2>Next 5 Rounds Probability (&gt; 1.05x)</h2>
+          <span class="step-tag" id="horizonRangeTag">Rounds +1 to +5</span>
         </div>
-        <div class="hero-box">
-          <div class="hero-top">
-            <div>
-              <div class="sub" style="color:#8cc8e8;font-weight:600;">OBSERVED ≥ 1.05x FREQUENCY AFTER MATCH</div>
-              <div class="hero-pct" id="estimate">—</div>
-            </div>
-            <div style="text-align:right;">
-              <div class="sub" id="confidence">95% Wilson CI: —</div>
-              <div class="sub" id="liftBadge" style="color:var(--green);font-weight:600;">Lift vs DB: —</div>
-            </div>
-          </div>
-          <div class="hero-sub" id="estimateLabel">Enter recent rounds and click "Analyse Sequence".</div>
-          <div class="meter"><div id="meterFill"></div></div>
+        <p class="hint" id="horizonSub">Enter your recent rounds on the left to see the historical probability for each of the next 5 rounds.</p>
+
+        <div class="horizon-cards" id="horizonCards">
+          <div class="h-card"><div class="h-round">Round +1</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
+          <div class="h-card"><div class="h-round">Round +2</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
+          <div class="h-card"><div class="h-round">Round +3</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
+          <div class="h-card"><div class="h-round">Round +4</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
+          <div class="h-card"><div class="h-round">Round +5</div><div class="h-pct">—</div><div class="h-sub">Waiting</div></div>
         </div>
 
-        <div class="stat-grid-4">
+        <div class="stat-grid-3">
           <div class="stat"><div class="lbl">Matched Patterns</div><div class="val" id="matches">—</div></div>
-          <div class="stat"><div class="lbl">Next Hit ≥ 1.05x</div><div class="val" id="successes">—</div></div>
-          <div class="stat"><div class="lbl">DB Baseline Rate</div><div class="val" id="baseRate">—</div></div>
-          <div class="stat"><div class="lbl">Input Hit Rate</div><div class="val" id="recentRate">—</div></div>
+          <div class="stat"><div class="lbl">Dataset &gt;1.05x Rate</div><div class="val" id="baseRate">—</div></div>
+          <div class="stat"><div class="lbl">Your Input &gt;1.05x Rate</div><div class="val" id="recentRate">—</div></div>
         </div>
 
-        <div id="assessmentNote" class="notice">
-          A reliable assessment requires a large historical dataset. Past sequence frequencies are descriptive and cannot guarantee future independent outcomes.
-        </div>
-      </section>
-
-      <!-- 5. 5-Round Forecast -->
-      <section class="card">
-        <div class="card-head">
-          <h2>5-Round Forward Horizon (Ranked)</h2>
-          <span class="step-tag">Horizon</span>
-        </div>
-        <p class="hint">Historical ≥ 1.05x frequency for each of the next 5 positions following matched sequences.</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th>Next Round</th>
                 <th>Rank</th>
-                <th>Position</th>
-                <th>Hits / Sample</th>
-                <th>Historical Freq</th>
-                <th>vs DB</th>
-                <th>95% Wilson CI</th>
+                <th>Hits / Matches</th>
+                <th>Probability (&gt; 1.05x)</th>
+                <th>95% Confidence</th>
               </tr>
             </thead>
             <tbody id="forecastBody">
-              <tr><td colspan="6" style="color:var(--muted);">Run an analysis to populate the 5-round horizon.</td></tr>
+              <tr><td colspan="5" style="color:var(--muted);">Click "Predict Next 5 Rounds" to calculate probabilities.</td></tr>
             </tbody>
           </table>
         </div>
-        <div id="forecastNote" class="notice">Ranks compare historical follow-up positions only.</div>
-      </section>
 
-      <!-- 6. Matched Historical Examples -->
-      <section class="card">
-        <div class="card-head">
-          <h2>Matched Historical Sequences (Sample)</h2>
-          <span class="step-tag">Evidence</span>
-        </div>
-        <p class="hint">Most recent historical windows matching your current band pattern and their next 5 rounds (<code>✓</code> ≥1.05x, <code>✕</code> &lt;1.05x).</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Matched Pattern</th>
-                <th>Next +1</th>
-                <th>Follow-up (+1..+5)</th>
-              </tr>
-            </thead>
-            <tbody id="evidenceBody">
-              <tr><td colspan="4" style="color:var(--muted);">No matched sequences displayed yet.</td></tr>
-            </tbody>
-          </table>
+        <div id="assessmentNote" class="notice">
+          Tip: With a 100-round reference dataset, a 3-round or 4-round pattern match length typically yields the best balance of pattern specificity and match count.
         </div>
       </section>
 
-      <!-- 7. Prediction Tracker -->
       <section class="card">
         <div class="card-head">
-          <h2>Live Session Scorer</h2>
-          <span class="step-tag" id="scorerStatsBadge">0/0 Scored</span>
+          <h2>Record Actual Result (Live Step)</h2>
+          <span class="step-tag">Live Update</span>
         </div>
-        <p class="hint">Record the actual multiplier after analysing to score the prediction and auto-expand your database.</p>
+        <p class="hint">Enter the actual outcome of the next round to add it to your sequence and dataset automatically.</p>
         <div class="btn-row" style="margin-top:0;">
-          <input id="actualNext" type="number" min="1" step="0.01" placeholder="Actual result (e.g. 1.34)" style="width: 190px;">
-          <button class="primary" id="score">Score & Append to DB</button>
-          <button id="clearLog">Clear Log</button>
+          <input id="actualNext" type="number" min="1" step="0.01" placeholder="e.g. 1.42" style="width: 170px;">
+          <button class="primary" id="recordNext">Add Round &amp; Re-Predict</button>
         </div>
-        <label class="check-row">
-          <input type="checkbox" id="autoAdvance" checked>
-          <span>Auto-append actual multiplier to Step 1 sequence and re-analyse</span>
-        </label>
-        <div id="scoreStatus" class="status">No pending assessment.</div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Estimate</th>
-                <th>Matches</th>
-                <th>Actual</th>
-                <th>Outcome</th>
-              </tr>
-            </thead>
-            <tbody id="logBody">
-              <tr><td colspan="5" style="color:var(--muted);">No scored rounds yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <div id="liveStatus" class="status">Ready for next live round.</div>
       </section>
     </div>
   </main>
 
-  <div class="footer">Aviator 1.05 Intelligence · Statistical pattern explorer only · Not financial or betting advice.</div>
+  <div class="footer">Aviator 1.05 Next-5-Rounds Predictor · Historical pattern analysis only.</div>
 </div>
 
 <script>
 /* ============================================================================
-   PROVISION: PASTE OR EXPAND YOUR HISTORICAL DATASET BELOW
-   ----------------------------------------------------------------------------
-   Paste your CSV rows (with or without headers) or space/comma-separated
-   multipliers inside the backticks (` `) below, oldest first.
-   When you add more rows here and reload the page, the app automatically
-   detects the new lines and appends them to your browser database.
+   EMBEDDED REFERENCE DATASET (100 ROUNDS)
    ============================================================================ */
 const EMBEDDED_DATASET = `
 timestamp,crash_multiplier,num_bets,total_bet_amount
-2026-01-27 20:48:56,1.25,507,3000.0
-2026-01-27 21:05:57,4.47,2980,0.0
-2026-01-27 21:06:07,3.34,1494,0.0
-2026-01-27 21:06:31,3.8,1367,0.0
-2026-01-27 21:06:59,4.22,1266,0.0
-2026-01-27 21:07:23,3.06,1994,0.0
-2026-01-27 21:07:47,2.68,2123,0.0
-2026-01-27 21:08:09,2.44,2203,0.0
-2026-01-27 21:08:39,6.29,1080,0.0
-2026-01-27 21:09:04,2.83,2447,0.0
-2026-01-27 21:09:51,20.41,562,0.0
-2026-01-27 21:10:03,1.01,4225,0.0
-2026-01-27 21:10:18,1.34,3265,0.0
-2026-01-27 21:10:37,2.65,1887,0.0
-2026-01-27 21:11:02,3.07,1925,0.0
-2026-01-27 21:11:14,1.0,4214,0.0
-2026-01-27 21:11:57,18.09,519,0.0
-2026-01-27 21:12:12,1.26,4243,0.0
-2026-01-27 21:12:40,4.07,1748,0.0
-2026-01-27 21:13:10,6.17,1133,0.0
-2026-01-27 21:13:29,1.75,4111,0.0
-2026-01-27 21:13:47,1.47,4151,0.0
-2026-01-27 21:14:35,29.03,410,0.0
-2026-01-27 21:14:50,1.37,4486,0.0
-2026-01-27 21:15:09,1.6,3799,0.0
-2026-01-27 21:15:21,1.15,4612,0.0
-2026-01-27 21:15:39,2.24,2961,0.0
-2026-01-27 21:16:06,3.49,2022,0.0
-2026-01-27 21:16:24,2.2,3367,0.0
-2026-01-27 21:16:43,1.4,4438,0.0
-2026-01-27 21:17:07,1.18,3504,0.0
-2026-01-27 21:17:31,1.06,3529,0.0
-2026-01-27 21:17:40,1.1,2919,0.0
-2026-01-27 21:17:52,1.22,2541,0.0
-2026-01-27 21:18:23,4.85,1215,0.0
-2026-01-27 21:18:47,3.33,1693,0.0
-2026-01-27 21:19:35,20.02,490,0.0
-2026-01-27 21:20:15,3.01,1860,0.0
-2026-01-27 21:20:30,1.65,3468,0.0
-2026-01-27 21:20:45,1.17,3854,0.0
-2026-01-27 21:21:27,15.26,541,0.0
-2026-01-27 21:22:25,46.47,222,0.0
-2026-01-27 21:22:46,2.39,2829,0.0
-2026-01-27 21:23:07,2.27,2362,0.0
-2026-01-27 21:23:35,4.39,1457,0.0
-2026-01-27 21:24:11,7.16,1071,0.0
-2026-01-27 21:24:26,1.45,4397,0.0
-2026-01-27 21:24:51,2.93,2226,0.0
-2026-01-27 21:25:00,1.05,4481,0.0
-2026-01-27 21:25:18,1.68,3814,0.0
-2026-01-27 21:26:00,14.59,682,0.0
-2026-01-27 21:26:34,7.21,1361,0.0
-2026-01-27 21:26:46,1.04,4801,0.0
-2026-01-27 21:26:58,1.12,3788,0.0
-2026-01-27 21:27:25,1.11,3857,0.0
-2026-01-27 21:27:37,1.33,3349,0.0
-2026-01-27 21:28:11,6.65,1184,0.0
-2026-01-27 21:28:26,1.28,4815,0.0
-2026-01-27 21:28:53,5.04,1539,0.0
-2026-01-27 21:29:32,9.29,1008,0.0
-2026-01-27 21:29:48,1.27,4746,0.0
-2026-01-27 21:30:51,82.65,180,0.0
-2026-01-27 21:31:18,3.94,2662,0.0
-2026-01-27 21:31:55,9.1,1171,0.0
-2026-01-27 21:32:19,2.8,3429,0.0
-2026-01-27 21:33:05,4.9,1825,0.0
-2026-01-27 21:33:50,5.84,1555,0.0
-2026-01-27 21:34:08,1.71,4467,0.0
-2026-01-27 21:34:26,2.15,4390,0.0
-2026-01-27 21:34:57,1.61,4900,0.0
-2026-01-27 21:35:09,1.19,4565,0.0
-2026-01-27 21:35:24,1.24,3930,0.0
-2026-01-27 21:35:51,1.88,3390,0.0
-2026-01-27 21:36:12,1.97,3386,0.0
-2026-01-27 21:36:34,2.98,2590,0.0
-2026-01-27 21:36:55,1.93,3947,0.0
-2026-01-27 21:37:28,1.63,3489,0.0
-2026-01-27 21:38:02,1.52,3062,0.0
-2026-01-27 21:38:20,1.91,2528,0.0
-2026-01-27 21:38:50,5.34,1273,0.0
-2026-01-27 21:39:14,3.36,1910,0.0
-2026-01-27 21:39:51,10.11,888,0.0
-2026-01-27 21:40:30,10.19,970,0.0
-2026-01-27 21:41:22,29.05,533,0.0
-2026-01-27 21:41:40,1.73,4438,0.0
-2026-01-27 21:42:22,5.36,1338,0.0
-2026-01-27 21:44:17,12.83,716,0.0
-2026-01-27 21:46:42,1.46,0,0.0
-2026-01-27 21:47:12,6.15,1604,0.0
-2026-01-27 21:47:39,3.74,2086,0.0
-2026-01-27 21:48:01,2.77,2718,0.0
-2026-01-27 21:48:19,1.36,4531,0.0
-2026-01-27 21:48:37,2.22,2953,0.0
-2026-01-27 21:49:22,6.49,1360,0.0
-2026-01-27 21:49:41,1.79,3924,0.0
-2026-01-27 21:50:20,3.95,1905,0.0
-2026-01-27 21:51:08,1.21,3877,0.0
-2026-01-27 21:51:39,2.01,2945,0.0
-2026-01-27 21:52:03,1.07,3261,0.0
-2026-01-27 21:52:18,1.5,2493,0.0
-2026-01-27 21:52:48,5.24,1156,0.0
-2026-01-27 21:53:19,6.02,985,0.0
-2026-01-27 21:54:01,5.32,1152,0.0
-2026-01-27 21:54:16,1.31,4019,0.0
-2026-01-27 21:54:50,2.62,2350,0.0
-2026-01-27 21:55:11,2.25,2510,0.0
-2026-01-27 21:56:02,5.33,1178,0.0
-2026-01-27 21:56:20,1.56,3808,0.0
-2026-01-27 21:57:03,4.89,1145,0.0
-2026-01-27 21:57:51,1.74,3180,0.0
-2026-01-27 21:58:10,1.94,2742,0.0
-2026-01-27 21:59:13,4.16,1213,0.0
-2026-01-27 21:59:22,1.03,3002,0.0
-2026-01-27 22:00:53,12.9,555,0.0
-2026-01-27 22:01:45,34.61,291,0.0
-2026-01-27 22:02:06,2.19,2571,0.0
-2026-01-27 22:02:30,1.2,2561,0.0
-2026-01-27 22:03:19,24.21,370,0.0
-2026-01-27 22:04:22,3.96,1491,0.0
-2026-01-27 22:04:43,2.46,2235,0.0
-2026-01-27 22:04:59,1.55,3386,0.0
-2026-01-27 22:05:23,3.47,1494,0.0
-2026-01-27 22:05:56,2.43,2291,0.0
-2026-01-27 22:06:36,12.19,634,0.0
-2026-01-27 22:07:06,1.82,3188,0.0
-2026-01-27 22:07:21,1.51,3450,0.0
-2026-01-27 22:07:45,3.2,1783,0.0
-2026-01-27 22:08:13,3.89,1579,0.0
-2026-01-27 22:09:50,145.22,80,0.0
-2026-01-27 22:10:05,1.25,3971,0.0
-2026-01-27 22:10:32,4.57,1418,0.0
-2026-01-27 22:11:11,3.69,1581,0.0
-2026-01-27 22:11:24,1.09,3423,0.0
-2026-01-27 22:11:45,2.57,2439,0.0
-2026-01-27 22:12:00,1.43,3212,0.0
-2026-01-27 22:12:45,6.19,1068,0.0
-2026-01-27 22:13:01,1.54,3580,0.0
-2026-01-27 22:13:52,3.25,1815,0.0
-2026-01-27 22:14:16,3.12,1660,0.0
-2026-01-27 22:14:44,1.85,2646,0.0
-2026-01-27 22:14:59,1.49,2987,0.0
-2026-01-27 22:15:53,4.94,1097,0.0
-2026-01-27 22:16:08,1.29,3105,0.0
-2026-01-27 22:18:00,37.5,242,0.0
-2026-01-27 22:18:31,1.95,1999,0.0
-2026-01-27 22:19:34,94.37,108,0.0
-2026-01-27 22:20:08,1.35,2686,0.0
-2026-01-27 22:20:38,4.5,1125,0.0
-2026-01-27 22:21:51,24.14,430,0.0
-2026-01-27 22:22:24,6.62,1159,0.0
-2026-01-27 22:22:51,4.34,1532,0.0
-2026-01-27 22:23:34,3.78,1592,0.0
-2026-01-27 22:24:07,5.9,1173,0.0
-2026-01-27 22:24:56,2.66,2372,0.0
-2026-01-27 22:25:50,49.34,253,0.0
-2026-01-27 22:26:20,1.32,3354,0.0
-2026-01-27 22:26:42,2.74,2400,0.0
-2026-01-27 22:27:00,1.76,4275,0.0
-2026-01-27 22:27:39,3.05,2215,0.0
-2026-01-27 22:28:10,5.17,1414,0.0
-2026-01-27 22:28:34,3.13,2376,0.0
-2026-01-27 22:29:07,2.12,2772,0.0
-2026-01-27 22:29:34,4.2,1661,0.0
-2026-01-27 22:30:17,1.64,3397,0.0
-2026-01-27 22:30:53,8.67,969,0.0
-2026-01-27 22:31:20,4.1,1910,0.0
-2026-01-27 22:31:39,2.09,3269,0.0
-2026-01-27 22:32:18,10.9,822,0.0
-2026-01-27 22:32:39,2.36,3046,0.0
-2026-01-27 22:33:04,1.02,3653,0.0
-2026-01-27 22:33:37,2.11,2600,0.0
-2026-01-27 22:33:55,2.16,2848,0.0
-2026-01-27 22:34:17,1.99,3429,0.0
-2026-01-27 22:34:59,19.68,541,0.0
-2026-01-27 22:35:54,30.81,397,0.0
-2026-01-27 22:36:06,1.23,4197,0.0
-2026-01-27 22:36:43,1.67,3454,0.0
-2026-01-27 22:37:10,4.31,1622,0.0
-2026-01-27 22:37:31,2.3,3127,0.0
-2026-01-27 22:38:05,6.26,1235,0.0
-2026-01-27 22:38:44,2.97,2297,0.0
-2026-01-27 22:39:09,3.19,2202,0.0
-2026-01-27 22:40:12,1.83,4195,0.0
-2026-01-27 22:40:49,1.3,3450,0.0
-2026-01-27 22:41:01,1.13,3457,0.0
-2026-01-27 22:42:23,18.69,594,0.0
-2026-01-27 22:42:44,1.89,3798,0.0
-2026-01-27 22:43:33,3.17,1886,0.0
-2026-01-27 22:44:58,5.67,1028,0.0
-2026-01-27 22:45:44,4.18,1404,0.0
-2026-01-27 22:46:55,23.15,406,0.0
-2026-01-27 22:48:11,4.14,1861,0.0
-2026-01-27 22:48:42,5.96,1175,0.0
-2026-01-27 22:49:04,2.54,2822,0.0
-2026-01-27 22:49:51,4.98,1321,0.0
-2026-01-27 22:50:10,1.92,3906,0.0
-2026-01-27 22:50:29,1.69,3911,0.0
-2026-01-27 22:52:25,29.02,366,0.0
-2026-01-27 22:53:26,1.14,3249,0.0
-2026-01-27 22:54:16,31.05,354,0.0
-2026-01-27 22:54:50,1.87,3558,0.0
-2026-01-27 22:55:06,1.59,3824,0.0
-2026-01-27 22:55:28,2.37,3133,0.0
-2026-01-27 22:55:47,1.66,4248,0.0
-2026-01-27 22:56:43,15.33,789,0.0
-2026-01-27 22:57:21,2.05,3077,0.0
-2026-01-27 22:58:04,6.85,1193,0.0
-2026-01-27 22:58:48,2.75,573,0.0
-2026-01-27 22:59:07,3.22,1923,0.0
-2026-01-27 22:59:33,3.93,1791,0.0
-2026-01-27 22:59:54,2.33,2945,0.0
-2026-01-27 23:00:35,2.9,2271,0.0
-2026-01-27 23:00:54,2.0,3806,0.0
-2026-01-27 23:01:13,1.96,3735,0.0
-2026-01-27 23:01:54,1.08,3743,0.0
-2026-01-27 23:02:28,3.42,1575,0.0
-2026-01-27 23:02:50,3.1,1739,0.0
-2026-01-27 23:03:59,1.48,3504,0.0
-2026-01-27 23:04:18,2.13,2150,0.0
-2026-01-27 23:05:32,2.52,1370,0.0
-2026-01-27 23:05:53,2.55,1375,0.0
-2026-01-27 23:06:15,1.62,1282,0.0
-2026-01-27 23:06:39,5.54,789,0.0
-2026-01-27 23:07:22,4.46,902,0.0
-2026-01-27 23:07:41,2.03,1933,0.0
-2026-01-27 23:08:08,4.77,923,0.0
-2026-01-27 23:09:34,6.53,655,0.0
-2026-01-27 23:10:08,5.93,727,0.0
-2026-01-27 23:10:48,12.62,488,0.0
-2026-01-27 23:11:49,2.76,1570,0.0
-2026-01-27 23:12:14,2.4,2349,0.0
-2026-01-27 23:12:51,3.32,1378,0.0
-2026-01-27 23:13:43,32.13,267,0.0
-2026-01-27 23:14:14,5.09,1366,0.0
-2026-01-27 23:14:57,18.4,514,0.0
-2026-01-27 23:15:34,7.6,1093,0.0
-2026-01-27 23:16:47,15.01,594,0.0
-2026-01-27 23:18:10,7.65,2931,0.0
-2026-01-27 23:18:29,5.65,3182,0.0
-2026-01-27 23:18:50,4.76,1613,0.0
-2026-01-27 23:19:21,5.68,1388,0.0
-2026-01-27 23:19:55,6.59,1311,0.0
-2026-01-27 23:20:56,74.88,201,0.0
-2026-01-27 23:21:31,3.26,2824,0.0
-2026-01-27 23:23:04,4.52,1935,0.0
-2026-01-27 23:24:59,19.4,619,0.0
-2026-01-27 23:25:40,4.19,2090,0.0
-2026-01-27 23:26:14,2.31,3462,0.0
-2026-01-27 23:29:19,2.06,621,0.0
-2026-01-27 23:30:09,7.97,1119,0.0
-2026-01-27 23:30:34,3.31,2028,0.0
-2026-01-27 23:31:46,26.27,410,0.0
-2026-01-27 23:32:30,16.48,641,0.0
-2026-01-27 23:35:56,258.75,50,0.0
-2026-01-27 23:36:48,8.07,1103,0.0
-2026-01-27 23:37:37,3.59,1748,0.0
-2026-01-27 23:38:29,2.91,2141,0.0
-2026-01-27 23:38:57,3.9,1548,0.0
-2026-01-27 23:41:43,9.2,834,0.0
-2026-01-27 23:42:10,1.16,2932,0.0
-2026-01-27 23:42:32,2.95,1821,0.0
-2026-01-27 23:43:00,3.43,1790,0.0
-2026-01-27 23:44:04,22.82,460,0.0
-2026-01-27 23:44:23,1.39,3885,0.0
-2026-01-27 23:44:56,2.86,1994,0.0
-2026-01-27 23:46:04,9.0,885,0.0
-2026-01-27 23:48:06,57.08,176,0.0
-2026-01-27 23:50:08,7.25,1136,0.0
-2026-01-27 23:50:27,1.57,3953,0.0
-2026-01-27 23:51:13,4.01,1693,0.0
-2026-01-27 23:52:05,5.91,1230,0.0
-2026-01-27 23:53:14,3.29,2055,0.0
-2026-01-27 23:54:24,11.32,871,0.0
-2026-01-27 23:55:43,13.77,687,0.0
-2026-01-27 23:56:08,3.03,2753,0.0
-2026-01-27 23:56:38,1.44,4329,0.0
-2026-01-27 23:57:51,4.37,1731,0.0
-2026-01-27 23:58:21,2.48,2817,0.0
-2026-01-27 23:59:01,9.84,936,0.0
-2026-01-27 23:59:25,2.73,3024,0.0
-2026-01-28 00:00:08,2.45,2724,0.0
-2026-01-28 00:00:29,2.79,2503,0.0
-2026-01-28 00:01:11,4.41,1668,0.0
-2026-01-28 00:01:27,1.53,4720,0.0
-2026-01-28 00:02:03,8.1,920,0.0
-2026-01-28 00:02:42,4.68,1697,0.0
-2026-01-28 00:03:28,3.45,2108,0.0
-2026-01-28 00:03:43,1.38,4098,0.0
-2026-01-28 00:04:50,15.77,565,0.0
-2026-01-28 00:05:26,10.16,840,0.0
-2026-01-28 00:06:06,1.98,3580,0.0
-2026-01-28 00:06:18,1.42,4273,0.0
-2026-01-28 00:07:16,7.0,1014,0.0
-2026-01-28 00:08:50,2.32,2990,0.0
-2026-01-28 00:09:30,9.98,749,0.0
-2026-01-28 00:10:52,5.18,1363,0.0
-2026-01-28 00:11:55,2.64,2145,0.0
-2026-01-28 00:12:32,8.01,779,0.0
-2026-01-28 00:13:20,22.95,393,0.0
-2026-01-28 00:14:03,1.58,3101,0.0
-2026-01-28 00:16:41,260.13,29,0.0
-2026-01-28 00:17:17,2.82,2362,0.0
-2026-01-28 00:17:39,2.28,2526,0.0
-2026-01-28 00:18:00,2.14,2988,0.0
-2026-01-28 00:18:52,6.4,1089,0.0
-2026-01-28 00:20:08,9.88,771,0.0
-2026-01-28 00:21:11,2.53,2618,0.0
-2026-01-28 00:21:38,3.75,1762,0.0
-2026-01-28 00:22:11,2.07,3416,0.0
-2026-01-28 00:23:24,7.79,857,0.0
-2026-01-28 00:24:03,10.55,662,0.0
-2026-01-28 00:24:52,2.7,2202,0.0
-2026-01-28 00:26:47,3.88,1361,0.0
-2026-01-28 00:27:32,2.08,2098,0.0
-2026-01-28 00:28:15,5.4,856,0.0
-2026-01-28 00:29:25,34.96,205,0.0
-2026-01-28 00:30:43,10.67,553,0.0
-2026-01-28 00:32:08,5.43,1013,0.0
-2026-01-28 00:32:39,4.96,1030,0.0
-2026-01-28 00:33:18,3.55,1353,0.0
-2026-01-28 00:34:43,5.78,870,0.0
-2026-01-28 00:36:05,378.5,11,0.0
-2026-01-28 00:36:56,4.67,1205,0.0
-2026-01-28 00:38:00,2.58,2004,0.0
-2026-01-28 00:38:33,8.55,742,0.0
-2026-01-28 00:38:57,2.59,2663,0.0
-2026-01-28 00:39:21,2.96,2087,0.0
-2026-01-28 00:40:52,2.67,1809,0.0
-2026-01-28 00:42:11,3.18,1438,0.0
-2026-01-28 00:43:21,5.22,846,0.0
-2026-01-28 00:44:15,5.79,743,0.0
-2026-01-28 00:44:58,12.78,505,0.0
-2026-01-28 00:45:25,4.25,1373,0.0
-2026-01-28 00:46:35,2.63,1803,0.0
-2026-01-28 00:47:11,1.86,2365,0.0
-2026-01-28 00:47:44,2.38,1771,0.0
-2026-01-28 00:48:18,7.66,663,0.0
-2026-01-28 00:49:06,5.35,796,0.0
-2026-01-28 00:49:52,3.84,1246,0.0
-2026-01-28 00:50:34,14.68,434,0.0
-2026-01-28 00:51:19,4.03,1353,0.0
-2026-01-28 00:54:09,3.08,1795,0.0
-2026-01-28 00:54:27,2.1,2718,0.0
-2026-01-28 00:54:45,1.78,3036,0.0
-2026-01-28 00:55:10,3.4,1280,0.0
-2026-01-28 00:56:47,181.18,42,0.0
-2026-01-28 00:57:23,9.14,727,0.0
-2026-01-28 00:58:24,2.89,1548,0.0
-2026-01-28 01:00:22,285.66,24,0.0
-2026-01-28 01:00:52,5.44,1159,0.0
-2026-01-28 01:01:59,4.61,1062,0.0
-2026-01-28 01:03:14,14.14,494,0.0
-2026-01-28 01:04:27,1.84,3292,0.0
-2026-01-28 01:05:07,4.93,1198,0.0
-2026-01-28 01:05:40,2.84,1965,0.0
-2026-01-28 01:06:50,20.28,388,0.0
-2026-01-28 01:07:44,13.3,547,0.0
-2026-01-28 01:09:00,6.56,971,0.0
-2026-01-28 01:10:34,8.08,743,0.0
-2026-01-28 01:12:23,21.57,336,0.0
-2026-01-28 01:13:14,24.96,323,0.0
-2026-01-28 01:15:03,18.25,432,0.0
-2026-01-28 01:15:40,7.15,1159,0.0
-2026-01-28 01:16:28,28.0,334,0.0
-2026-01-28 01:17:26,52.92,237,0.0
-2026-01-28 01:19:18,21.5,513,0.0
-2026-01-28 01:20:22,4.95,1774,0.0
-2026-01-28 01:21:37,20.48,516,0.0
-2026-01-28 01:22:29,1.9,3910,0.0
-2026-01-28 01:24:00,8.77,1132,0.0
-2026-01-28 01:24:30,4.65,1779,0.0
-2026-01-28 01:25:31,65.61,179,0.0
-2026-01-28 01:26:55,3.61,2021,0.0
-2026-01-28 01:27:17,2.49,2977,0.0
-2026-01-28 01:28:05,4.86,1628,0.0
-2026-01-28 01:31:12,7.71,1180,0.0
-2026-01-28 01:34:02,6.76,1003,0.0
-2026-01-28 01:35:31,13.2,688,0.0
-2026-01-28 01:36:17,1.77,3222,0.0
-2026-01-28 01:37:39,27.32,303,0.0
-2026-01-28 01:38:56,3.16,1820,0.0
-2026-01-28 01:39:29,2.69,2001,0.0
-2026-01-28 01:40:58,12.26,560,0.0
-2026-01-28 01:41:43,16.86,466,0.0
-2026-01-28 01:42:05,2.34,2432,0.0
-2026-01-28 01:45:02,1.41,2121,0.0
-2026-01-28 01:45:48,19.34,336,0.0
-2026-01-28 01:46:27,13.67,561,0.0
-2026-01-28 01:47:28,61.68,162,0.0
-2026-01-28 01:48:36,4.99,1126,0.0
-2026-01-28 01:50:01,28.91,292,0.0
-2026-01-28 01:50:50,1.7,2491,0.0
-2026-01-28 01:51:23,1.8,2713,0.0
-2026-01-28 01:53:44,22.13,370,0.0
-2026-01-28 01:54:24,4.81,1266,0.0
-2026-01-28 01:55:58,34.24,243,0.0
-2026-01-28 01:58:25,40.82,239,0.0
-2026-01-28 01:59:38,6.87,1095,0.0
-2026-01-28 02:02:04,11.16,754,0.0
-2026-01-28 02:03:24,8.56,904,0.0
-2026-01-28 02:04:43,3.56,1713,0.0
-2026-01-28 02:08:13,3.72,1298,0.0
-2026-01-28 02:09:33,4.33,1037,0.0
-2026-01-28 02:10:12,11.49,536,0.0
-2026-01-28 02:12:17,3.7,1261,0.0
-2026-01-28 02:12:48,6.9,810,0.0
-2026-01-28 02:13:55,3.44,1374,0.0
-2026-01-28 02:14:53,13.6,1846,0.0
-2026-01-28 02:15:24,7.87,767,0.0
-2026-01-28 02:16:13,4.15,1213,0.0
-2026-01-28 02:17:23,7.64,688,0.0
-2026-01-28 02:18:51,8.25,628,0.0
-2026-01-28 02:19:31,10.38,604,0.0
-2026-01-28 02:21:59,15.1,553,0.0
-2026-01-28 02:23:28,9.78,730,0.0
-2026-01-28 02:24:01,8.11,957,0.0
-2026-01-28 02:24:56,14.7,577,0.0
-2026-01-28 02:27:14,16.76,463,0.0
-2026-01-28 02:27:53,3.04,2177,0.0
-2026-01-28 02:28:30,8.53,904,0.0
-2026-01-28 02:29:49,23.71,307,0.0
-2026-01-28 02:31:00,6.42,1310,0.0
-2026-01-28 02:32:22,3.63,1826,0.0
-2026-01-28 02:33:44,2.21,2665,0.0
-2026-01-28 02:35:01,257.73,31,0.0
-2026-01-28 02:38:19,33.52,291,0.0
-2026-01-28 02:38:44,3.0,2613,0.0
-2026-01-28 02:39:35,8.32,960,0.0
-2026-01-28 02:40:46,3.81,1901,0.0
-2026-01-28 02:41:47,7.33,1155,0.0
-2026-01-28 02:42:23,6.5,1341,0.0
-2026-01-28 02:43:21,11.11,909,0.0
-2026-01-28 02:45:20,22.67,410,0.0
-2026-01-28 02:47:04,10.59,900,0.0
-2026-01-28 02:48:23,17.12,568,0.0
-2026-01-28 02:52:35,4.09,1672,0.0
-2026-01-28 02:54:55,3.92,1693,0.0
-2026-01-28 02:55:20,3.14,2163,0.0
-2026-01-28 02:56:45,8.43,932,0.0
-2026-01-28 02:57:22,9.52,897,0.0
-2026-01-28 02:58:17,5.38,1498,0.0
-2026-01-28 02:59:33,226.84,61,0.0
-2026-01-28 03:00:43,6.2,1198,0.0
-2026-01-28 03:01:08,2.61,3043,0.0
-2026-01-28 03:01:38,6.35,1321,0.0
-2026-01-28 03:02:27,6.96,1248,0.0
-2026-01-28 03:03:04,9.6,1088,0.0
-2026-01-28 03:03:56,8.62,1253,0.0
-2026-01-28 03:04:48,2.17,3712,0.0
-2026-01-28 03:08:58,25.37,433,0.0
-2026-01-28 03:09:41,15.82,648,0.0
-2026-01-28 03:10:57,191.62,72,0.0
-2026-01-28 03:12:04,16.99,579,0.0
-2026-01-28 03:14:36,4.38,1550,0.0
-2026-01-28 03:15:38,72.29,186,0.0
-2026-01-28 03:16:02,3.15,2654,0.0
-2026-01-28 03:16:51,3.68,1936,0.0
-2026-01-28 03:18:25,10.52,964,0.0
-2026-01-28 03:19:02,9.17,1185,0.0
-2026-01-28 03:20:43,33.46,452,0.0
-2026-01-28 03:21:16,6.3,1780,0.0
-2026-01-28 03:22:20,23.97,612,0.0
-2026-01-28 03:24:16,9.86,1122,0.0
-2026-01-28 03:25:42,13.59,897,0.0
-2026-01-28 03:28:02,677.37,27,0.0
-2026-01-28 03:28:24,2.41,3572,0.0
-2026-01-28 03:29:52,14.52,882,0.0
-2026-01-28 03:30:44,4.73,2042,0.0
-2026-01-28 03:31:36,14.05,876,0.0
-2026-01-28 03:32:28,25.97,619,0.0
-2026-01-28 03:33:53,4.62,2248,0.0
-2026-01-28 03:35:07,11.39,1149,0.0
-2026-01-28 03:37:09,26.47,550,0.0
-2026-01-28 03:38:04,13.76,1008,0.0
-2026-01-28 03:39:11,116.78,150,0.0
-2026-01-28 03:40:15,68.66,375,0.0
-2026-01-28 03:43:03,452.19,46,0.0
-2026-01-28 03:43:42,8.9,2035,0.0
-2026-01-28 03:44:37,2.78,3023,0.0
-2026-01-28 03:46:00,102.01,261,0.0
-2026-01-28 03:46:24,2.88,3938,0.0
-2026-01-28 03:49:18,39.64,616,0.0
-2026-01-28 03:49:55,1.81,4457,0.0
-2026-01-28 03:51:08,73.5,293,0.0
-2026-01-28 03:52:55,2.87,3520,0.0
-2026-01-28 03:54:26,769.88,27,0.0
-2026-01-28 03:56:56,5.48,2358,0.0
-2026-01-28 03:57:36,10.68,1732,0.0
-2026-01-28 03:58:37,3.48,2895,0.0
-2026-01-28 03:59:38,6.16,2164,0.0
-2026-01-28 04:01:03,16.58,1328,0.0
-2026-01-28 04:02:17,6.03,2123,0.0
-2026-01-28 04:04:58,6.34,2142,0.0
-2026-01-28 04:05:23,2.51,4424,0.0
-2026-01-28 04:06:33,3.24,3181,0.0
-2026-01-28 04:08:08,17.55,916,0.0
-2026-01-28 04:08:35,3.46,2737,0.0
-2026-01-28 04:09:30,5.28,1921,0.0
-2026-01-28 04:10:43,11.07,1219,0.0
-2026-01-28 04:11:41,3.51,2460,0.0
-2026-01-28 04:12:12,4.29,2227,0.0
-2026-01-28 04:12:39,4.0,2464,0.0
-2026-01-28 04:13:31,9.01,1397,0.0
-2026-01-28 04:14:32,6.99,1656,0.0
-2026-01-28 04:15:09,8.81,1523,0.0
-2026-01-28 04:15:40,4.4,2861,0.0
-2026-01-28 04:17:48,8.52,1356,0.0
-2026-01-28 04:18:46,5.57,1743,0.0
-2026-01-28 04:22:16,63.73,223,0.0
-2026-01-28 04:23:42,6.31,1381,0.0
-2026-01-28 04:25:10,5.71,1428,0.0
-2026-01-28 04:26:14,2.26,3178,0.0
-2026-01-28 04:27:09,11.29,903,0.0
-2026-01-28 04:28:01,9.36,1061,0.0
-2026-01-28 04:29:48,5.23,1638,0.0
-2026-01-28 04:30:22,8.22,1142,0.0
-2026-01-28 04:31:35,3.38,2128,0.0
-2026-01-28 04:33:13,11.92,739,0.0
-2026-01-28 04:35:15,1.72,3281,0.0
-2026-01-28 04:37:41,57.23,203,0.0
-2026-01-28 04:38:30,9.25,888,0.0
-2026-01-28 04:40:41,62.04,192,0.0
-2026-01-28 04:43:32,4.88,1410,0.0
-2026-01-28 04:44:24,3.28,1691,0.0
-2026-01-28 04:50:12,6.61,814,0.0
-2026-01-28 04:51:25,17.15,460,0.0
-2026-01-28 04:53:43,2.29,1470,0.0
-2026-01-28 04:55:02,6.48,701,0.0
-2026-01-28 04:57:53,7.53,666,0.0
-2026-01-28 04:59:37,8.99,596,0.0
-2026-01-28 05:00:50,5.63,852,0.0
-2026-01-28 05:03:41,46.83,196,0.0
-2026-01-28 05:05:52,2.99,1264,0.0
-2026-01-28 05:06:20,4.91,901,0.0
-2026-01-28 05:07:15,5.27,733,0.0
-2026-01-28 05:07:48,7.43,637,0.0
-2026-01-28 05:08:28,10.57,560,0.0
-2026-01-28 05:09:23,16.32,445,0.0
-2026-01-28 05:10:24,28.4,308,0.0
-2026-01-28 05:12:42,9.99,780,0.0
-2026-01-28 05:13:28,2.04,2731,0.0
-2026-01-28 05:13:58,2.42,2057,0.0
-2026-01-28 05:15:39,3.21,1444,0.0
-2026-01-28 05:16:52,4.11,1110,0.0
-2026-01-28 05:20:32,19.09,298,0.0
-2026-01-28 05:22:34,195.19,44,0.0
-2026-01-28 05:23:14,10.49,593,0.0
-2026-01-28 05:25:26,6.64,1837,0.0
-2026-01-28 05:29:27,2.02,1687,0.0
-2026-01-28 05:31:17,3.02,1163,0.0
-2026-01-28 05:33:59,2.81,1203,0.0
-2026-01-28 05:34:48,3.57,984,0.0
-2026-01-28 05:36:44,12.01,389,0.0
-2026-01-28 05:37:54,6.86,585,0.0
-2026-01-28 05:39:07,36.12,182,0.0
-2026-01-28 05:41:04,5.58,745,0.0
-2026-01-28 05:41:49,6.67,622,0.0
-2026-01-28 05:42:54,12.57,454,0.0
-2026-01-28 05:44:07,9.72,556,0.0
-2026-01-28 05:47:32,633.14,9,0.0
-2026-01-28 05:48:02,4.35,1254,0.0
-2026-01-28 05:50:56,2.18,1800,0.0
-2026-01-28 05:53:50,4.36,749,0.0
-2026-01-28 05:55:13,3.98,947,0.0
-2026-01-28 05:56:23,9.04,477,0.0
-2026-01-28 05:57:15,5.0,763,0.0
-2026-01-28 05:59:47,3.79,1186,0.0
-2026-01-28 06:01:10,5.74,682,0.0
-2026-01-28 06:03:55,2.6,905,0.0
-2026-01-28 06:04:25,6.41,465,0.0
-2026-01-28 06:05:14,28.22,191,0.0
-2026-01-28 06:06:00,17.54,330,0.0
-2026-01-28 06:06:55,16.78,317,0.0
-2026-01-28 06:07:50,13.65,399,0.0
-2026-01-28 06:08:14,3.39,1197,0.0
-2026-01-28 06:09:03,4.32,938,0.0
-2026-01-28 06:09:37,2.35,1583,0.0
-2026-01-28 06:13:47,4.54,832,0.0
-2026-01-28 06:14:12,3.09,1228,0.0
-2026-01-28 06:22:13,58.62,164,0.0
-2026-01-28 06:23:17,3.67,865,0.0
-2026-01-28 06:25:04,8.14,470,0.0
-2026-01-28 06:26:42,6.38,517,0.0
-2026-01-28 06:29:05,11.31,360,0.0
-2026-01-28 06:29:48,5.6,581,0.0
-2026-01-28 06:31:01,19.28,270,0.0
-2026-01-28 06:31:44,5.01,685,0.0
-2026-01-28 06:32:20,10.54,398,0.0
-2026-01-28 06:33:49,4.7,794,0.0
-2026-01-28 06:35:17,4.27,834,0.0
-2026-01-28 06:38:20,16.23,256,0.0
-2026-01-28 06:44:23,57.85,113,0.0
-2026-01-28 06:46:01,16.1,259,0.0
-2026-01-28 06:48:27,8.79,399,0.0
-2026-01-28 06:48:58,5.89,435,0.0
-2026-01-28 06:50:29,13.94,280,0.0
-2026-01-28 06:52:22,73.72,95,0.0
-2026-01-28 06:53:08,7.54,455,0.0
-2026-01-28 06:54:15,3.41,700,0.0
-2026-01-28 06:54:54,13.17,324,0.0
-2026-01-28 06:56:44,19.61,239,0.0
-2026-01-28 06:57:21,8.23,504,0.0
-2026-01-28 06:59:11,4.84,645,0.0
-2026-01-28 07:06:15,2.72,585,0.0
-2026-01-28 07:08:08,61.72,95,0.0
-2026-01-28 07:09:39,12.88,255,0.0
-2026-01-28 07:10:43,2.94,632,0.0
-2026-01-28 07:11:48,81.16,79,0.0
-2026-01-28 07:14:51,22.98,214,0.0
-2026-01-28 07:15:40,9.59,322,0.0
-2026-01-28 07:18:27,3.71,580,0.0
-2026-01-28 07:19:31,4.64,464,0.0
-2026-01-28 07:20:08,5.06,448,0.0
-2026-01-28 07:22:10,7.8,337,0.0
-2026-01-28 07:23:45,23.0,177,0.0
-2026-01-28 07:24:58,27.7,168,0.0
-2026-01-28 07:25:53,5.02,608,0.0
-2026-01-28 07:26:20,5.07,508,0.0
-2026-01-28 07:27:30,4.12,649,0.0
-2026-01-28 07:28:04,7.99,369,0.0
-2026-01-28 07:33:33,13.03,248,0.0
-2026-01-28 07:34:47,13.73,229,0.0
-2026-01-28 07:36:49,36.16,133,0.0
-2026-01-28 07:38:08,13.16,250,0.0
-2026-01-28 07:41:20,14.38,220,0.0
-2026-01-28 07:46:04,8.6,285,0.0
-2026-01-28 07:47:24,41.25,116,0.0
-2026-01-28 07:48:43,3.58,511,0.0
-2026-01-28 07:50:23,11.56,248,0.0
-2026-01-28 07:51:58,3.73,556,0.0
-2026-01-28 07:52:50,14.97,231,0.0
-2026-01-28 07:54:22,11.73,264,0.0
-2026-01-28 07:56:45,4.02,501,0.0
-2026-01-28 07:59:22,5.85,401,0.0
-2026-01-28 07:59:50,4.74,528,0.0
-2026-01-28 08:00:39,4.63,531,0.0
-2026-01-28 08:03:02,8.98,329,0.0
-2026-01-28 08:06:05,8.89,290,0.0
-2026-01-28 08:07:40,13.14,206,0.0
-2026-01-28 08:08:16,8.05,326,0.0
-2026-01-28 08:11:31,4.17,438,0.0
-2026-01-28 08:12:17,18.72,138,0.0
-2026-01-28 08:14:31,10.48,240,0.0
-2026-01-28 08:15:32,16.84,175,0.0
-2026-01-28 08:18:23,16.87,188,0.0
-2026-01-28 08:19:30,34.84,118,0.0
-2026-01-28 08:20:59,20.53,215,0.0
-2026-01-28 08:24:45,14.33,220,0.0
-2026-01-28 08:26:50,22.63,148,0.0
-2026-01-28 08:27:35,17.41,210,0.0
-2026-01-28 08:28:06,6.27,500,0.0
-2026-01-28 08:29:34,5.2,529,0.0
-2026-01-28 08:31:40,7.41,384,0.0
-2026-01-28 08:33:20,4.59,538,0.0
-2026-01-28 08:34:06,11.45,237,0.0
-2026-01-28 08:34:40,5.83,427,0.0
-2026-01-28 08:37:55,2.47,850,0.0
-2026-01-28 08:39:17,17.3,189,0.0
-2026-01-28 08:42:20,5.5,395,0.0
-2026-01-28 08:43:24,29.04,106,0.0
-2026-01-28 08:44:07,16.69,210,0.0
-2026-01-28 08:45:14,50.43,84,0.0
-2026-01-28 08:47:23,3.76,621,0.0
-2026-01-28 08:49:40,54.71,81,0.0
-2026-01-28 08:50:29,9.93,357,0.0
-2026-01-28 08:52:46,33.45,147,0.0
-2026-01-28 08:54:30,39.63,131,0.0
-2026-01-28 08:55:28,7.86,495,0.0
-2026-01-28 08:57:36,14.36,309,0.0
-2026-01-28 08:58:16,10.95,374,0.0
-2026-01-28 09:02:14,49.86,120,0.0
-2026-01-28 09:03:24,29.48,197,0.0
-2026-01-28 09:04:50,11.76,485,0.0
-2026-01-28 09:07:41,11.04,422,0.0
-2026-01-28 09:13:59,5.39,540,0.0
-2026-01-28 09:16:56,3.77,565,0.0
-2026-01-28 09:17:48,7.76,347,0.0
-2026-01-28 09:18:33,7.5,340,0.0
-2026-01-28 09:19:16,2.92,831,0.0
-2026-01-28 09:20:57,12.96,234,0.0
-2026-01-28 09:21:18,3.27,806,0.0
-2026-01-28 09:22:10,29.34,140,0.0
-2026-01-28 09:23:33,7.96,422,0.0
-2026-01-28 09:24:34,29.92,145,0.0
-2026-01-28 09:27:52,7.45,453,0.0
-2026-01-28 09:29:45,4.28,718,0.0
-2026-01-28 09:32:27,12.44,276,0.0
-2026-01-28 09:34:23,6.0,516,0.0
-2026-01-28 09:35:24,67.75,82,0.0
-2026-01-28 09:36:03,12.86,454,0.0
-2026-01-28 09:36:31,3.54,1172,0.0
-2026-01-28 09:37:59,21.46,207,0.0
-2026-01-28 09:38:30,6.14,735,0.0
-2026-01-28 09:39:22,10.36,419,0.0
-2026-01-28 09:40:44,7.36,541,0.0
-2026-01-28 09:41:27,5.37,772,0.0
-2026-01-28 09:45:16,6.51,648,0.0
-2026-01-28 09:46:44,3.99,1015,0.0
-2026-01-28 09:47:51,9.89,469,0.0
-2026-01-28 09:48:40,8.86,519,0.0
-2026-01-28 09:54:03,3.11,1158,0.0
-2026-01-28 09:54:52,3.53,1020,0.0
-2026-01-28 09:59:03,9.75,347,0.0
-2026-01-28 10:01:23,6.52,514,0.0
-2026-01-28 10:02:39,10.94,356,0.0
-2026-01-28 10:03:56,22.23,209,0.0
-2026-01-28 10:06:34,64.35,97,0.0
-2026-01-28 10:07:11,9.08,761,0.0
-2026-01-28 10:12:37,16.64,305,0.0
-2026-01-28 10:13:05,4.26,1037,0.0
-2026-01-28 10:14:03,57.13,107,0.0
-2026-01-28 10:17:52,6.24,572,0.0
-2026-01-28 10:19:05,11.94,377,0.0
-2026-01-28 10:19:48,4.69,868,0.0
-2026-01-28 10:20:43,43.3,136,0.0
-2026-01-28 10:24:50,11.17,397,0.0
-2026-01-28 10:25:24,2.71,1444,0.0
-2026-01-28 10:47:55,3.04,968,0.0
-2026-01-28 10:48:29,7.91,417,0.0
-2026-01-28 10:48:47,1.83,1643,0.0
-2026-01-28 10:48:59,1.12,1711,0.0
-2026-01-28 10:49:48,31.41,156,0.0
-2026-01-28 10:50:12,2.84,1271,0.0
-2026-01-28 10:50:40,5.14,669,0.0
-2026-01-28 10:51:22,14.78,302,0.0
-2026-01-28 10:51:50,4.34,895,0.0
-2026-01-28 10:52:05,1.25,2192,0.0
-2026-01-28 10:52:20,1.76,1571,0.0
-2026-01-28 10:52:29,1.03,1980,0.0
-2026-01-28 10:52:41,1.02,1835,0.0
-2026-01-28 10:53:15,7.06,490,0.0
-2026-01-28 10:53:39,4.0,1037,0.0
-2026-01-28 10:53:58,2.05,2109,0.0
-2026-01-28 10:54:13,1.35,2293,0.0
-2026-01-28 10:54:43,5.37,624,0.0
-2026-01-28 10:55:35,17.37,261,0.0
-2026-01-28 10:56:39,86.27,80,0.0
-2026-01-28 10:57:25,17.93,406,0.0
-2026-01-28 10:58:10,20.94,377,0.0
-2026-01-28 10:58:29,1.8,2547,0.0
-2026-01-28 10:58:59,5.08,928,0.0
-2026-01-28 10:59:08,1.16,2643,0.0
-2026-01-28 10:59:51,4.08,941,0.0
-2026-01-28 11:00:03,1.31,2450,0.0
-2026-01-28 11:00:21,1.84,1907,0.0
-2026-01-28 11:00:52,5.51,710,0.0
-2026-01-28 11:01:04,1.26,2300,0.0
-2026-01-28 11:01:43,4.98,869,0.0
-2026-01-28 11:02:05,2.43,1597,0.0
-2026-01-28 11:02:17,1.37,2425,0.0
-2026-01-28 11:02:54,7.86,533,0.0
-2026-01-28 11:03:21,4.3,1072,0.0
-2026-01-28 11:03:55,8.4,545,0.0
-2026-01-28 11:04:22,3.79,1356,0.0
-2026-01-28 11:04:43,2.85,1691,0.0
-2026-01-28 11:05:14,5.73,836,0.0
-2026-01-28 11:05:38,2.67,1889,0.0
-2026-01-28 11:05:59,3.11,1541,0.0
-2026-01-28 11:06:15,1.18,3053,0.0
-2026-01-28 11:06:30,1.67,2288,0.0
-2026-01-28 11:07:15,9.09,567,0.0
-2026-01-28 11:07:31,1.39,3433,0.0
-2026-01-28 11:07:46,1.54,2897,0.0
-2026-01-28 11:08:16,1.72,2898,0.0
-2026-01-28 11:08:56,10.53,528,0.0
-2026-01-28 11:09:11,1.45,3356,0.0
-2026-01-28 11:09:32,2.14,2350,0.0
-2026-01-28 11:10:12,12.08,433,0.0
-2026-01-28 11:10:24,1.09,3502,0.0
-2026-01-28 11:10:42,2.25,2268,0.0
-2026-01-28 11:10:58,1.23,3696,0.0
-2026-01-28 11:11:19,2.92,1946,0.0
-2026-01-28 11:11:31,1.04,3177,0.0
-2026-01-28 11:11:59,4.03,1370,0.0
-2026-01-28 11:12:08,1.0,3138,0.0
-2026-01-28 11:12:20,1.06,3776,0.0
-2026-01-28 11:12:44,3.26,1625,0.0
-2026-01-28 11:12:57,1.08,3339,0.0
-2026-01-28 11:13:46,25.7,229,0.0
-2026-01-28 11:13:58,1.14,3214,0.0
-2026-01-28 11:14:37,14.52,459,0.0
-2026-01-28 11:14:53,1.34,2805,0.0
-2026-01-28 11:15:32,5.36,1121,0.0
-2026-01-28 11:15:57,2.44,2279,0.0
-2026-01-28 11:16:21,3.27,1566,0.0
-2026-01-28 11:17:04,16.99,383,0.0
-2026-01-28 11:17:19,1.29,3647,0.0
-2026-01-28 11:17:46,3.94,1447,0.0
-2026-01-28 11:18:02,1.66,3650,0.0
-2026-01-28 11:18:29,4.67,1250,0.0
-2026-01-28 11:18:57,3.66,1498,0.0
-2026-01-28 11:19:09,1.01,4244,0.0
-2026-01-28 11:19:36,1.9,3424,0.0
-2026-01-28 11:19:55,1.58,3801,0.0
-2026-01-28 11:20:07,1.4,3496,0.0
-2026-01-28 11:20:22,1.19,3297,0.0
-2026-01-28 11:20:31,1.05,3111,0.0
-2026-01-28 11:21:53,37.88,215,0.0
-2026-01-28 11:22:09,1.22,3676,0.0
-2026-01-28 11:22:27,2.34,2487,0.0
-2026-01-28 11:23:13,1.64,2919,0.0
-2026-01-28 11:23:52,10.73,649,0.0
-2026-01-28 11:24:20,1.53,3148,0.0
-2026-01-28 11:24:38,2.15,2210,0.0
-2026-01-28 11:25:42,3.21,1606,0.0
-2026-01-28 11:26:21,2.8,1534,0.0
-2026-01-28 11:26:46,1.07,586,0.0
-2026-01-28 11:26:58,1.81,2301,0.0
-2026-01-28 11:27:25,1.71,2067,0.0
-2026-01-28 11:27:41,1.36,2136,0.0
-2026-01-28 11:27:59,2.09,1638,0.0
-2026-01-28 11:28:26,1.15,2133,0.0
-2026-01-28 11:29:15,1.52,1727,0.0
-2026-01-28 11:29:30,1.48,1670,0.0
-2026-01-28 11:29:55,3.43,976,0.0
-2026-01-28 11:30:13,2.2,1497,0.0
-2026-01-28 11:30:46,2.58,1151,0.0
-2026-01-28 11:30:56,1.13,2147,0.0
-2026-01-28 11:31:20,2.89,988,0.0
-2026-01-28 11:31:50,6.7,538,0.0
-2026-01-28 11:32:39,7.49,522,0.0
-2026-01-28 11:33:10,1.57,2467,0.0
-2026-01-28 11:33:34,3.98,1025,0.0
-2026-01-28 11:33:50,1.32,2516,0.0
-2026-01-28 11:34:02,1.5,2184,0.0
-2026-01-28 11:34:23,2.36,1620,0.0
-2026-01-28 11:34:51,3.95,877,0.0
-2026-01-28 11:35:30,2.16,1668,0.0
-2026-01-28 11:35:51,2.47,1356,0.0
-2026-01-28 11:36:37,10.19,402,0.0
-2026-01-28 11:37:02,1.1,2422,0.0
-2026-01-28 11:37:20,1.92,1898,0.0
-2026-01-28 11:37:47,1.7,1748,0.0
-2026-01-28 11:38:12,3.81,853,0.0
-2026-01-28 11:39:06,1.59,1542,0.0
-2026-01-28 11:39:43,1.89,1259,0.0
-2026-01-28 11:40:16,7.23,468,0.0
-2026-01-28 11:40:56,3.58,729,0.0
-2026-01-28 11:41:17,1.11,1840,0.0
-2026-01-28 11:42:18,67.03,108,0.0
-2026-01-28 11:43:07,23.72,258,0.0
-2026-01-28 11:44:50,65.4,108,0.0
-2026-01-28 11:45:51,1.44,2282,0.0
-2026-01-28 11:46:16,3.55,1093,0.0
-2026-01-28 11:46:28,1.17,2283,0.0
-2026-01-28 11:47:02,1.96,1977,0.0
-2026-01-28 11:47:32,5.19,816,0.0
-2026-01-28 11:48:12,11.7,464,0.0
-2026-01-28 11:49:22,4.93,942,0.0
-2026-01-28 11:49:58,3.8,1175,0.0
-2026-01-28 11:50:14,1.78,2245,0.0
-2026-01-28 11:50:53,1.63,2258,0.0
-2026-01-28 11:51:33,3.42,1066,0.0
-2026-01-28 11:52:24,37.13,194,0.0
-2026-01-28 11:53:13,3.17,1225,0.0
-2026-01-28 11:53:53,12.86,470,0.0
-2026-01-28 11:54:08,1.33,2430,0.0
-2026-01-28 11:54:57,25.62,277,0.0
-2026-01-28 11:55:09,1.24,2670,0.0
-2026-01-28 11:55:39,1.99,2329,0.0
-2026-01-28 11:56:06,5.18,1126,0.0
-2026-01-28 11:57:04,2.74,1692,0.0
-2026-01-28 11:57:47,4.13,1133,0.0
-2026-01-28 11:58:38,1.61,2421,0.0
-2026-01-28 11:59:48,5.24,952,0.0
-2026-01-28 12:00:15,3.51,1360,0.0
-2026-01-28 12:01:01,2.1,2371,0.0
-2026-01-28 12:01:44,13.41,465,0.0
-2026-01-28 12:02:02,2.11,2355,0.0
-2026-01-28 12:02:32,5.09,1085,0.0
-2026-01-28 12:02:57,3.61,1420,0.0
-2026-01-28 12:03:51,3.85,1230,0.0
-2026-01-28 12:04:40,1.82,3072,0.0
-2026-01-28 12:05:04,1.47,2911,0.0
-2026-01-28 12:05:17,1.28,2556,0.0
-2026-01-28 12:06:14,22.5,273,0.0
-2026-01-28 12:07:21,1.68,2573,0.0
-2026-01-28 12:07:49,4.11,1025,0.0
-2026-01-28 12:09:05,2.98,1366,0.0
-2026-01-28 12:09:32,4.05,1029,0.0
-2026-01-28 12:09:53,2.33,1873,0.0
-2026-01-28 12:10:39,2.77,1322,0.0
-2026-01-28 12:10:57,2.24,1677,0.0
-2026-01-28 12:11:25,4.17,936,0.0
-2026-01-28 12:13:02,6.96,544,0.0
-2026-01-28 12:14:00,17.21,289,0.0
-2026-01-28 12:14:54,3.52,1022,0.0
-2026-01-28 12:15:10,1.3,2637,0.0
-2026-01-28 12:15:28,2.06,2010,0.0
-2026-01-28 12:15:43,1.73,1984,0.0
-2026-01-28 12:16:29,17.53,229,0.0
-2026-01-28 12:51:27,2.05,677,0.0
-2026-01-28 12:51:46,2.61,2300,0.0
-2026-01-28 12:52:07,2.76,2212,0.0
-2026-01-28 12:52:38,5.47,1314,0.0
-2026-01-28 12:52:53,1.27,4074,0.0
-2026-01-28 12:53:45,35.7,298,0.0
-2026-01-28 12:54:22,8.37,1321,0.0
-2026-01-28 12:54:50,4.15,2081,0.0
-2026-01-28 12:55:36,20.38,600,0.0
-2026-01-28 12:55:54,1.68,4291,0.0
-2026-01-28 12:56:09,1.32,3966,0.0
-2026-01-28 12:56:25,1.89,2889,0.0
-2026-01-28 12:56:46,2.17,2501,0.0
-2026-01-28 12:57:01,1.46,3807,0.0
-2026-01-28 12:57:14,1.42,3133,0.0
-2026-01-28 12:57:29,1.61,2533,0.0
-2026-01-28 12:57:41,1.13,3031,0.0
-2026-01-28 12:57:53,1.18,2431,0.0
-2026-01-28 12:58:06,1.2,2233,0.0
-2026-01-28 12:58:18,1.16,2098,0.0
-2026-01-28 12:58:33,1.81,1790,0.0
-2026-01-28 12:59:03,1.9,1794,0.0
-2026-01-28 12:59:16,1.1,2288,0.0
-2026-01-28 12:59:25,1.12,1914,0.0
-2026-01-28 12:59:37,1.15,1684,0.0
-2026-01-28 13:00:35,18.61,440,0.0
-2026-01-28 13:01:36,83.5,150,0.0
-2026-01-28 13:02:12,7.52,1263,0.0
-2026-01-28 13:02:27,1.37,3400,0.0
-2026-01-28 13:02:37,1.05,2783,0.0
-2026-01-28 13:02:55,1.78,2127,0.0
-2026-01-28 13:03:07,1.31,2460,0.0
-2026-01-28 13:03:47,10.85,587,0.0
-2026-01-28 13:03:56,1.02,3532,0.0
-2026-01-28 13:04:14,1.85,2631,0.0
-2026-01-28 13:04:48,1.53,2532,0.0
-2026-01-28 13:05:15,4.56,1360,0.0
-2026-01-28 13:05:49,2.3,1799,0.0
-2026-01-28 13:06:16,4.3,1147,0.0
-2026-01-28 13:06:47,5.51,966,0.0
-2026-01-28 13:06:56,1.0,3241,0.0
-2026-01-28 13:07:26,6.09,954,0.0
-2026-01-28 13:08:09,5.08,1247,0.0
-2026-01-28 13:08:30,2.44,2023,0.0
-2026-01-28 13:08:55,4.29,1351,0.0
-2026-01-28 13:09:44,22.34,419,0.0
-2026-01-28 13:10:11,4.1,1834,0.0
-2026-01-28 13:10:26,1.33,3466,0.0
-2026-01-28 13:10:54,5.36,1139,0.0
-2026-01-28 13:11:15,2.21,2728,0.0
-2026-01-28 13:11:33,1.56,3508,0.0
-2026-01-28 13:11:52,2.01,2785,0.0
-2026-01-28 13:12:10,2.36,2230,0.0
-2026-01-28 13:12:34,2.93,1791,0.0
-2026-01-28 13:12:56,2.65,1979,0.0
-2026-01-28 13:13:14,1.69,3201,0.0
-2026-01-28 13:13:26,1.11,3244,0.0
-2026-01-28 13:13:38,1.28,2608,0.0
-2026-01-28 13:13:51,1.41,2298,0.0
-2026-01-28 13:14:21,2.13,1721,0.0
-2026-01-28 13:14:33,1.22,2868,0.0
-2026-01-28 13:14:49,1.49,2209,0.0
-2026-01-28 13:15:19,5.31,796,0.0
-2026-01-28 13:15:53,7.05,626,0.0
-2026-01-28 13:16:23,5.67,870,0.0
-2026-01-28 13:16:35,1.17,3171,0.0
-2026-01-28 13:17:03,4.79,1065,0.0
-2026-01-28 13:17:52,10.35,617,0.0
-2026-01-28 13:18:07,1.23,3006,0.0
-2026-01-28 13:18:37,2.32,1998,0.0
-2026-01-28 13:18:56,1.86,2712,0.0
-2026-01-28 13:19:14,2.07,2146,0.0
-2026-01-28 13:19:29,1.36,2608,0.0
-2026-01-28 13:19:38,1.04,2852,0.0
-2026-01-28 13:20:42,76.42,114,0.0
-2026-01-28 13:21:07,1.4,2311,0.0
-2026-01-28 13:21:25,1.75,2349,0.0
-2026-01-28 13:21:40,1.62,2242,0.0
-2026-01-28 13:22:47,1.96,1528,0.0
-2026-01-28 13:23:00,1.14,2105,0.0
-2026-01-28 13:23:12,1.35,1719,0.0
-2026-01-28 13:23:36,3.28,1061,0.0
-2026-01-28 13:24:04,1.47,1757,0.0
-2026-01-28 13:24:19,1.67,1462,0.0
-2026-01-28 13:25:11,2.08,1255,0.0
-2026-01-28 13:25:23,1.03,1685,0.0
-2026-01-28 13:25:32,1.06,1732,0.0
-2026-01-28 13:25:47,1.38,1400,0.0
-2026-01-28 13:26:02,1.93,1184,0.0
-2026-01-28 13:26:15,1.09,1472,0.0
-2026-01-28 13:26:36,2.63,880,0.0
-2026-01-28 13:26:51,1.64,1407,0.0
-2026-01-28 13:27:37,22.45,273,0.0
-2026-01-28 13:27:49,1.01,1830,0.0
-2026-01-28 13:27:58,1.08,1807,0.0
-2026-01-28 13:28:13,1.59,1370,0.0
-2026-01-28 13:28:35,2.71,960,0.0
-2026-01-28 13:28:47,1.21,1639,0.0
-2026-01-28 13:29:23,1.8,1352,0.0
-2026-01-28 13:29:45,2.09,1357,0.0
-2026-01-28 13:30:40,50.18,146,0.0
-2026-01-28 13:31:28,3.52,946,0.0
-2026-01-28 13:31:47,2.1,1625,0.0
-2026-01-28 13:32:14,1.92,1500,0.0
-2026-01-28 13:32:45,5.76,690,0.0
-2026-01-28 13:33:02,1.51,2241,0.0
-2026-01-28 13:33:33,6.1,636,0.0
-2026-01-28 13:34:06,2.41,1579,0.0
-2026-01-28 13:34:21,1.44,1884,0.0
-2026-01-28 13:34:45,1.39,1990,0.0
-2026-01-28 13:35:52,35.04,202,0.0
-2026-01-28 13:36:38,5.7,707,0.0
-2026-01-28 13:37:14,8.8,525,0.0
-2026-01-28 13:37:51,7.63,709,0.0
-2026-01-28 13:38:36,7.32,689,0.0
-2026-01-28 13:39:16,10.34,595,0.0
-2026-01-28 13:39:49,7.37,873,0.0
-2026-01-28 13:40:32,5.27,1076,0.0
-2026-01-28 13:41:29,6.03,833,0.0
-2026-01-28 13:42:18,4.22,1401,0.0
-2026-01-28 13:42:58,2.47,1686,0.0
-2026-01-28 13:43:25,1.7,2594,0.0
-2026-01-28 13:43:49,3.43,1283,0.0
-2026-01-28 13:44:14,3.24,1313,0.0
-2026-01-28 13:44:56,15.58,406,0.0
-2026-01-28 13:45:36,3.47,1304,0.0
-2026-01-28 13:46:09,1.54,2849,0.0
-2026-01-28 13:46:40,2.03,1957,0.0
-2026-01-28 13:47:16,2.22,1612,0.0
-2026-01-28 13:47:47,5.04,834,0.0
-2026-01-28 13:48:57,29.07,228,0.0
-2026-01-28 13:49:15,2.25,2085,0.0
-2026-01-28 13:49:42,1.29,2442,0.0
-2026-01-28 13:50:25,15.82,379,0.0
-2026-01-28 13:50:58,1.19,2844,0.0
-2026-01-28 13:51:19,2.82,1479,0.0
-2026-01-28 13:51:47,3.82,1307,0.0
-2026-01-28 13:52:11,3.57,1303,0.0
-2026-01-28 13:53:42,4.23,1001,0.0
-2026-01-28 13:54:09,4.74,889,0.0
-2026-01-28 13:54:24,1.25,3021,0.0
-2026-01-28 13:55:04,3.88,1069,0.0
-2026-01-28 13:55:34,6.02,708,0.0
-2026-01-28 13:56:11,8.78,586,0.0
-2026-01-28 13:57:05,1.97,2230,0.0
-2026-01-28 13:58:03,22.43,294,0.0
-2026-01-28 13:58:27,2.97,1950,0.0
-2026-01-28 13:59:19,12.92,443,0.0
-2026-01-28 14:00:28,28.2,255,0.0
-2026-01-28 14:01:05,10.08,741,0.0
-2026-01-28 14:01:32,3.6,1777,0.0
-2026-01-28 14:02:09,2.99,1773,0.0
-2026-01-28 14:02:57,6.27,943,0.0
-2026-01-28 14:04:10,6.54,817,0.0
-2026-01-28 14:04:46,9.22,654,0.0
-2026-01-28 14:07:00,2.2,2044,0.0
-2026-01-28 14:08:06,14.2,387,0.0
-2026-01-28 14:08:22,1.48,2900,0.0
-2026-01-28 14:09:19,55.3,130,0.0
-2026-01-28 14:10:02,3.77,1586,0.0
-2026-01-28 14:10:17,1.5,2586,0.0
-2026-01-28 14:11:21,2.79,1647,0.0
-2026-01-28 14:11:36,1.34,2410,0.0
-2026-01-28 14:11:54,2.37,1737,0.0
-2026-01-28 14:12:16,2.16,1674,0.0
-2026-01-28 14:13:04,2.39,1490,0.0
-2026-01-28 14:13:32,4.94,877,0.0
-2026-01-28 14:13:59,3.78,1080,0.0
-2026-01-28 14:15:03,99.54,80,0.0
-2026-01-28 14:15:37,2.55,1710,0.0
-2026-01-28 14:16:35,14.71,457,0.0
-2026-01-28 14:17:20,4.39,1310,0.0
-2026-01-28 14:18:15,1.58,2526,0.0
-2026-01-28 14:18:46,1.6,2216,0.0
-2026-01-28 14:19:22,10.05,587,0.0
-2026-01-28 14:19:53,1.84,2423,0.0
-2026-01-28 14:21:33,1.82,1836,0.0
-2026-01-28 14:22:40,1.91,1332,0.0
-2026-01-28 14:23:44,4.21,814,0.0
-2026-01-28 14:24:02,1.88,1725,0.0
-2026-01-28 14:24:33,5.97,689,0.0
-2026-01-28 14:25:06,6.25,662,0.0
-2026-01-28 14:25:31,3.07,1462,0.0
-2026-01-28 14:26:13,3.21,1161,0.0
-2026-01-28 14:28:27,21.1,286,0.0
-2026-01-28 14:28:52,3.19,1320,0.0
-2026-01-28 14:29:34,14.74,394,0.0
-2026-01-28 14:30:41,2.56,1609,0.0
-2026-01-28 14:30:50,1.07,2160,0.0
-2026-01-28 14:31:48,19.02,301,0.0
-2026-01-28 14:33:56,1.95,1555,0.0
-2026-01-28 14:35:00,89.12,93,0.0
-2026-01-28 14:35:52,1.3,1648,0.0
-2026-01-28 14:36:07,1.98,1366,0.0
-2026-01-28 14:36:55,10.06,593,0.0
-2026-01-28 14:37:20,2.6,1503,0.0
-2026-01-28 14:37:38,1.99,1840,0.0
-2026-01-28 14:38:36,2.54,1369,0.0
-2026-01-28 14:38:51,1.74,1893,0.0
-2026-01-28 14:39:25,7.81,578,0.0
-2026-01-28 14:41:02,24.28,263,0.0
-2026-01-28 14:41:45,4.87,859,0.0
-2026-01-28 14:42:21,8.68,552,0.0
-2026-01-28 14:42:55,1.77,2069,0.0
-2026-01-28 14:43:47,7.39,672,0.0
-2026-01-28 14:44:20,6.87,734,0.0
-2026-01-28 14:44:42,2.0,2352,0.0
-2026-01-28 14:46:10,19.6,386,0.0
-2026-01-28 14:46:28,1.52,2882,0.0
-2026-01-28 14:46:56,5.06,1106,0.0
-2026-01-28 14:48:00,3.03,1537,0.0
-2026-01-28 14:48:27,3.71,1278,0.0
-2026-01-28 14:48:46,2.11,2457,0.0
-2026-01-28 14:49:22,9.17,689,0.0
-2026-01-28 14:50:08,20.13,369,0.0
-2026-01-28 14:51:12,4.17,1250,0.0
-2026-01-28 14:51:55,2.95,1766,0.0
-2026-01-28 14:52:10,1.76,2701,0.0
-2026-01-28 14:53:02,1.94,2446,0.0
-2026-01-28 14:53:23,2.42,1918,0.0
-2026-01-28 14:54:00,2.62,1583,0.0
-2026-01-28 14:54:33,3.02,1404,0.0
-2026-01-28 14:56:05,10.37,513,0.0
-2026-01-28 14:56:17,1.24,2447,0.0
-2026-01-28 14:56:47,5.68,707,0.0
-2026-01-28 14:58:34,7.11,583,0.0
-2026-01-28 14:59:20,2.52,1157,0.0
-2026-01-28 15:00:18,74.51,104,0.0
-2026-01-28 15:01:04,16.42,413,0.0
-2026-01-28 15:03:00,1.55,1850,0.0
-2026-01-28 15:03:24,2.96,1218,0.0
-2026-01-28 15:04:19,2.91,1159,0.0
-2026-01-28 15:05:16,21.5,266,0.0
-2026-01-28 15:05:41,2.92,1436,0.0
-2026-01-28 15:06:26,2.27,1500,0.0
-2026-01-28 15:07:03,3.27,1063,0.0
-2026-01-28 15:07:21,2.23,1488,0.0
-2026-01-28 15:08:04,2.15,1418,0.0
-2026-01-28 15:09:14,11.5,380,0.0
-2026-01-28 15:10:05,10.27,430,0.0
-2026-01-28 15:10:42,3.94,1056,0.0
-2026-01-28 15:11:06,3.14,1107,0.0
-2026-01-28 15:11:31,3.26,1043,0.0
-2026-01-28 15:11:52,2.59,1509,0.0
-2026-01-28 15:12:25,6.2,717,0.0
-2026-01-28 15:13:26,4.84,936,0.0
-2026-01-28 15:13:44,1.63,2619,0.0
-2026-01-28 15:14:00,1.65,2490,0.0
-2026-01-28 15:14:15,1.45,2409,0.0
-2026-01-28 15:14:39,3.9,1006,0.0
-2026-01-28 15:14:54,1.26,2739,0.0
-2026-01-28 15:15:16,2.9,1303,0.0
-2026-01-28 15:16:18,2.83,1270,0.0
-2026-01-28 15:16:40,2.57,1276,0.0
-2026-01-28 15:17:05,1.79,1790,0.0
-2026-01-28 15:17:52,6.34,569,0.0
-2026-01-28 15:18:08,1.57,2326,0.0
-2026-01-28 15:18:33,1.43,1711,0.0
-2026-01-28 15:19:07,9.02,0,0.0
-2026-01-28 16:17:56,1.53,0,0.0
-2026-01-28 16:18:08,1.42,2854,0.0
-2026-01-28 16:18:20,1.0,2664,0.0
-2026-01-28 16:18:33,1.31,2449,0.0
-2026-01-28 16:18:42,1.07,2231,0.0
-2026-01-28 16:19:03,2.16,1485,0.0
-2026-01-28 16:19:13,1.06,2521,0.0
-2026-01-28 16:19:37,3.67,918,0.0
-2026-01-28 16:20:11,7.61,505,0.0
-2026-01-28 16:20:35,3.13,1436,0.0
-2026-01-28 16:20:47,1.1,2914,0.0
-2026-01-28 16:21:06,2.19,1767,0.0
-2026-01-28 16:21:18,1.2,2757,0.0
-2026-01-28 16:22:04,18.01,283,0.0
-2026-01-28 16:22:22,2.14,2120,0.0
-2026-01-28 16:22:44,2.78,1492,0.0
-2026-01-28 16:23:05,2.56,1599,0.0
-2026-01-28 16:23:30,2.64,1532,0.0
-2026-01-28 16:23:39,1.09,3177,0.0
-2026-01-28 16:24:31,4.75,921,0.0
-2026-01-28 16:24:52,2.58,1903,0.0
-2026-01-28 16:25:11,2.2,2048,0.0
-2026-01-28 16:25:29,1.93,2665,0.0
-2026-01-28 16:25:41,1.01,3226,0.0
-2026-01-28 16:26:21,5.08,822,0.0
-2026-01-28 16:26:36,1.78,3018,0.0
-2026-01-28 16:26:58,2.18,1930,0.0
-2026-01-28 16:27:41,16.16,307,0.0
-2026-01-28 16:27:56,1.66,3064,0.0
-2026-01-28 16:28:20,1.21,2699,0.0
-2026-01-28 16:29:00,12.15,385,0.0
-2026-01-28 16:29:19,1.98,2797,0.0
-2026-01-28 16:29:49,6.02,783,0.0
-2026-01-28 16:30:17,4.6,1045,0.0
-2026-01-28 16:30:35,1.55,3214,0.0
-2026-01-28 16:30:51,1.83,2691,0.0
-2026-01-28 16:31:27,9.92,564,0.0
-2026-01-28 16:31:49,2.08,3026,0.0
-2026-01-28 16:32:20,1.99,2398,0.0
-2026-01-28 16:33:05,1.22,2531,0.0
-2026-01-28 16:33:18,1.17,2159,0.0
-2026-01-28 16:33:33,1.64,1817,0.0
-2026-01-28 16:33:46,1.15,2114,0.0
-2026-01-28 16:34:13,5.76,747,0.0
-2026-01-28 16:34:25,1.16,2629,0.0
-2026-01-28 16:34:38,1.14,2195,0.0
-2026-01-28 16:34:50,1.25,1775,0.0
-2026-01-28 16:35:06,1.72,1430,0.0
-2026-01-28 16:35:45,5.33,627,0.0
-2026-01-28 16:36:19,2.1,1332,0.0
-2026-01-28 16:36:37,1.62,1658,0.0
-2026-01-28 16:37:20,17.06,272,0.0
-2026-01-28 16:38:06,1.5,1955,0.0
-2026-01-28 16:38:18,1.26,1948,0.0
-2026-01-28 16:38:34,1.61,1587,0.0
-2026-01-28 16:38:52,2.13,1286,0.0
-2026-01-28 16:39:04,1.23,1961,0.0
-2026-01-28 16:39:20,1.47,1571,0.0
-2026-01-28 16:40:03,2.83,968,0.0
-2026-01-28 16:40:55,14.37,312,0.0
-2026-01-28 16:41:19,3.51,1003,0.0
-2026-01-28 16:42:11,1.85,2005,0.0
-2026-01-28 16:42:51,11.39,359,0.0
-2026-01-28 16:43:01,1.02,2539,0.0
-2026-01-28 16:44:42,117.51,69,0.0
-2026-01-28 16:45:09,3.87,1159,0.0
-2026-01-28 16:45:58,23.99,267,0.0
-2026-01-28 16:46:23,1.12,2248,0.0
-2026-01-28 16:46:35,1.34,1914,0.0
-2026-01-28 16:46:57,2.36,1521,0.0
-2026-01-28 16:47:12,1.77,2476,0.0
-2026-01-28 16:47:24,1.28,2533,0.0
-2026-01-28 16:47:55,5.44,784,0.0
-2026-01-28 16:48:56,1.05,2682,0.0
-2026-01-28 16:49:24,5.56,740,0.0
-2026-01-28 16:49:51,4.45,915,0.0
-2026-01-28 16:50:22,4.52,903,0.0
-2026-01-28 16:50:56,2.65,1450,0.0
-2026-01-28 16:51:35,12.82,429,0.0
-2026-01-28 16:52:25,8.92,650,0.0
-2026-01-28 16:52:43,1.94,2903,0.0
-2026-01-28 16:53:11,4.29,1283,0.0
-2026-01-28 16:53:29,1.81,2691,0.0
-2026-01-28 16:53:57,4.78,1087,0.0
-2026-01-28 16:54:37,1.11,3287,0.0
-2026-01-28 16:55:35,20.73,331,0.0
-2026-01-28 16:56:12,9.03,755,0.0
-2026-01-28 16:56:24,1.19,3513,0.0
-2026-01-28 16:56:52,1.6,2582,0.0
-2026-01-28 16:57:17,3.84,1430,0.0
-2026-01-28 16:58:18,3.95,1252,0.0
-2026-01-28 16:58:40,2.76,1896,0.0
-2026-01-28 16:59:26,4.91,1015,0.0
-2026-01-28 16:59:47,2.34,2279,0.0
-2026-01-28 17:00:03,1.39,3396,0.0
-2026-01-28 17:00:45,17.31,384,0.0
-2026-01-28 17:01:13,4.11,1533,0.0
-2026-01-28 17:01:47,7.55,780,0.0
-2026-01-28 17:02:11,2.96,2168,0.0
-2026-01-28 17:02:24,1.18,3712,0.0
-2026-01-28 17:02:39,1.51,3054,0.0
-2026-01-28 17:02:51,1.3,2990,0.0
-2026-01-28 17:03:10,1.9,2546,0.0
-2026-01-28 17:03:28,1.97,2782,0.0
-2026-01-28 17:03:53,3.27,1666,0.0
-2026-01-28 17:04:54,25.36,245,0.0
-2026-01-28 17:05:28,2.8,2086,0.0
-2026-01-28 17:06:07,1.58,2761,0.0
-2026-01-28 17:06:41,6.26,804,0.0
-2026-01-28 17:06:53,1.27,3404,0.0
-2026-01-28 17:07:21,3.76,1269,0.0
-2026-01-28 17:07:48,4.22,1081,0.0
-2026-01-28 17:09:05,245.42,31,0.0
-2026-01-28 17:09:24,2.22,2647,0.0
-2026-01-28 17:10:25,5.16,955,0.0
-2026-01-28 17:11:08,1.44,3272,0.0
-2026-01-28 17:11:32,1.57,2813,0.0
-2026-01-28 17:11:51,2.28,1954,0.0
-2026-01-28 17:12:43,10.66,527,0.0
-2026-01-28 17:12:52,1.08,3016,0.0
-2026-01-28 17:13:08,1.32,2904,0.0
-2026-01-28 17:13:23,1.76,2371,0.0
-2026-01-28 17:14:31,5.11,935,0.0
-2026-01-28 17:15:13,3.92,1221,0.0
-2026-01-28 17:16:12,4.88,932,0.0
-2026-01-28 17:16:24,1.29,3011,0.0
-2026-01-28 17:17:01,3.16,1452,0.0
-2026-01-28 17:18:24,6.35,634,0.0
-2026-01-28 17:19:07,2.04,1787,0.0
-2026-01-28 17:19:37,2.41,1209,0.0
-2026-01-28 17:20:23,16.52,272,0.0
-2026-01-28 17:21:18,10.04,432,0.0
-2026-01-28 17:22:47,707.04,7,0.0
-2026-01-28 17:23:36,28.49,330,0.0
-2026-01-28 17:23:57,2.26,2501,0.0
-2026-01-28 17:25:54,16.67,382,0.0
-2026-01-28 17:26:09,1.4,3249,0.0
-2026-01-28 17:27:22,6.61,784,0.0
-2026-01-28 17:27:44,2.27,2016,0.0
-2026-01-28 17:28:42,8.48,658,0.0
-2026-01-28 17:29:01,1.82,2999,0.0
-2026-01-28 17:29:46,19.91,328,0.0
-2026-01-28 17:30:36,8.67,785,0.0
-2026-01-28 17:31:00,4.08,1492,0.0
-2026-01-28 17:31:58,2.77,2140,0.0
-2026-01-28 17:32:29,1.03,3878,0.0
-2026-01-28 17:32:44,1.74,3224,0.0
-2026-01-28 17:33:24,12.81,501,0.0
-2026-01-28 17:33:40,1.35,3881,0.0
-2026-01-28 17:34:04,3.23,1847,0.0
-2026-01-28 17:35:39,3.6,1743,0.0
-2026-01-28 17:36:07,4.24,1404,0.0
-2026-01-28 17:36:59,34.18,240,0.0
-2026-01-28 17:37:42,3.05,2138,0.0
-2026-01-28 17:38:16,5.79,1282,0.0
-2026-01-28 17:38:43,1.37,3697,0.0
-2026-01-28 17:39:23,5.23,1313,0.0
-2026-01-28 17:39:57,7.05,1025,0.0
-2026-01-28 17:40:31,2.62,2645,0.0
-2026-01-28 17:41:20,2.03,3435,0.0
-2026-01-28 17:41:54,6.6,1058,0.0
-2026-01-28 17:42:21,4.67,1621,0.0
-2026-01-28 17:43:01,4.15,1679,0.0
-2026-01-28 17:43:23,2.52,2985,0.0
-2026-01-28 17:43:47,3.11,2353,0.0
-2026-01-28 17:44:30,14.92,589,0.0
-2026-01-28 17:45:22,3.24,2070,0.0
-2026-01-28 17:45:59,1.52,4495,0.0
-2026-01-28 17:46:45,4.55,1477,0.0
-2026-01-28 17:47:00,1.68,4720,0.0
-2026-01-28 17:47:40,12.35,566,0.0
-2026-01-28 17:48:35,3.81,1814,0.0
-2026-01-28 17:49:40,33.71,210,0.0
-2026-01-28 17:50:01,2.45,2882,0.0
-2026-01-28 17:50:38,9.42,883,0.0
-2026-01-28 17:51:02,2.32,3284,0.0
-2026-01-28 17:51:21,2.33,2957,0.0
-2026-01-28 17:51:55,1.75,3790,0.0
-2026-01-28 17:53:24,28.68,287,0.0
-2026-01-28 17:53:42,2.01,3948,0.0
-2026-01-28 17:54:28,7.47,1062,0.0
-2026-01-28 17:55:48,4.13,1889,0.0
-2026-01-28 17:56:19,6.04,1171,0.0
-2026-01-28 17:56:37,1.73,4401,0.0
-2026-01-28 17:57:38,2.75,2520,0.0
-2026-01-28 17:57:54,1.24,4454,0.0
-2026-01-28 17:58:40,20.2,416,0.0
-2026-01-28 17:59:13,2.05,3347,0.0
-2026-01-28 17:59:38,3.66,1743,0.0
-2026-01-28 18:00:27,3.65,1820,0.0
-2026-01-28 18:01:13,6.05,1186,0.0
-2026-01-28 18:02:26,14.04,672,0.0
-2026-01-28 18:03:24,10.17,867,0.0
-2026-01-28 18:04:04,4.12,2117,0.0
-2026-01-28 18:04:19,1.33,4478,0.0
-2026-01-28 18:04:38,1.69,4856,0.0
-2026-01-28 18:05:02,2.99,2743,0.0
-2026-01-28 18:06:03,1.8,3240,0.0
-2026-01-28 18:06:21,2.31,2674,0.0
-2026-01-28 18:06:55,6.1,1169,0.0
-2026-01-28 18:07:47,4.21,1502,0.0
-2026-01-28 18:07:59,1.04,4306,0.0
-2026-01-28 18:08:36,3.77,1614,0.0
-2026-01-28 18:09:16,5.04,1155,0.0
-2026-01-28 18:09:43,3.69,1482,0.0
-2026-01-28 18:10:17,7.38,842,0.0
-2026-01-28 18:11:08,12.16,596,0.0
-2026-01-28 18:12:13,22.43,400,0.0
-2026-01-28 18:13:26,4.06,1852,0.0
-2026-01-28 18:13:41,1.49,4612,0.0
-2026-01-28 18:13:57,1.54,4500,0.0
-2026-01-28 18:15:43,653.28,10,0.0
-2026-01-28 18:19:23,3.62,1323,0.0
-2026-01-28 18:19:38,1.36,3232,0.0
-2026-01-28 18:20:12,3.52,1244,0.0
-2026-01-28 18:21:13,9.87,599,0.0
-2026-01-28 18:21:52,4.96,1043,0.0
-2026-01-28 18:22:17,1.13,3421,0.0
-2026-01-28 18:22:50,6.82,817,0.0
-2026-01-28 18:24:43,1.38,1869,0.0
-2026-01-28 18:25:23,1.7,1546,0.0
-2026-01-28 18:25:44,2.25,1371,0.0
-2026-01-28 18:26:58,25.27,296,0.0
-2026-01-28 18:27:40,5.87,849,0.0
-2026-01-28 18:29:39,90.89,86,0.0
-2026-01-28 18:30:22,14.95,571,0.0
-2026-01-28 18:30:59,2.12,2143,0.0
-2026-01-28 18:32:24,11.26,558,0.0
-2026-01-28 18:33:28,39.63,226,0.0
-2026-01-28 18:34:02,5.46,1371,0.0
-2026-01-28 18:34:38,10.15,806,0.0
-2026-01-28 18:35:21,12.42,740,0.0
-2026-01-28 18:35:52,1.89,3224,0.0
-2026-01-28 18:36:19,4.05,1761,0.0
-2026-01-28 18:37:42,5.02,1527,0.0
-2026-01-28 18:38:12,4.43,1719,0.0
-2026-01-28 18:39:16,2.61,2540,0.0
-2026-01-28 18:39:41,3.28,2070,0.0
-2026-01-28 18:40:23,5.51,1198,0.0
-2026-01-28 18:41:58,6.3,917,0.0
-2026-01-28 18:44:00,2.85,2067,0.0
-2026-01-28 18:45:20,2.0,2185,0.0
-2026-01-28 18:47:06,5.98,696,0.0
-2026-01-28 18:48:04,2.07,1773,0.0
-2026-01-28 18:48:29,3.26,1100,0.0
-2026-01-28 18:48:50,2.81,1343,0.0
-2026-01-28 18:49:24,2.94,1270,0.0
-2026-01-28 18:50:00,3.86,1007,0.0
-2026-01-28 18:50:46,1.92,1984,0.0
-2026-01-28 18:51:11,3.37,1032,0.0
-2026-01-28 18:51:32,2.48,1436,0.0
-2026-01-28 18:51:50,1.59,2384,0.0
-2026-01-28 18:52:45,4.42,788,0.0
-2026-01-28 18:53:34,29.9,242,0.0
-2026-01-28 18:54:50,2.43,1759,0.0
-2026-01-28 18:55:15,3.04,1362,0.0
-2026-01-28 18:55:33,1.88,2694,0.0
-2026-01-28 18:56:28,13.29,448,0.0
-2026-01-28 18:56:53,2.49,2114,0.0
-2026-01-28 18:57:05,1.41,2892,0.0
-2026-01-28 18:57:45,3.36,1312,0.0
-2026-01-28 18:58:28,6.92,782,0.0
-2026-01-28 18:59:29,6.38,833,0.0
-2026-01-28 18:59:44,1.43,3747,0.0
-2026-01-28 19:00:21,3.38,1593,0.0
-2026-01-28 19:01:00,12.33,560,0.0
-2026-01-28 19:01:58,1.45,4085,0.0
-2026-01-28 19:03:09,12.99,449,0.0
-2026-01-28 19:03:48,3.97,1482,0.0
-2026-01-28 19:04:34,17.73,420,0.0
-2026-01-28 19:05:14,4.39,1468,0.0
-2026-01-28 19:05:54,11.41,675,0.0
-2026-01-28 19:06:21,4.09,1847,0.0
-2026-01-28 19:07:04,5.3,1386,0.0
-2026-01-28 19:07:53,2.66,2806,0.0
-2026-01-28 19:09:18,181.36,61,0.0
-2026-01-28 19:09:49,5.34,1775,0.0
-2026-01-28 19:11:38,11.01,726,0.0
-2026-01-28 19:12:33,10.52,719,0.0
-2026-01-28 19:13:22,4.9,1831,0.0
-2026-01-28 19:13:44,2.44,2900,0.0
-2026-01-28 19:14:08,2.57,2773,0.0
-2026-01-28 19:15:00,8.86,935,0.0
-2026-01-28 19:15:28,3.33,2626,0.0
-2026-01-28 19:16:29,22.88,435,0.0
-2026-01-28 19:17:14,2.98,2569,0.0
-2026-01-28 19:18:12,16.99,609,0.0
-2026-01-28 19:19:04,4.01,2402,0.0
-2026-01-28 19:19:41,8.46,1236,0.0
-2026-01-28 19:20:27,3.03,2950,0.0
-2026-01-28 19:20:54,3.4,2547,0.0
-2026-01-28 19:21:40,17.0,706,0.0
-2026-01-28 19:23:02,3.47,2328,0.0
-2026-01-28 19:23:30,3.99,2228,0.0
-2026-01-28 19:25:08,7.95,1164,0.0
-2026-01-28 19:25:35,3.94,2428,0.0
-2026-01-28 19:26:24,4.32,1945,0.0
-2026-01-28 19:26:45,1.91,4961,0.0
-2026-01-28 19:27:19,1.86,3597,0.0
-2026-01-28 19:28:50,20.09,515,0.0
-2026-01-28 19:29:49,39.64,299,0.0
-2026-01-28 19:30:28,3.7,2207,0.0
-2026-01-28 19:30:53,3.44,2236,0.0
-2026-01-28 19:32:46,1.63,4865,0.0
-2026-01-28 19:34:05,12.94,751,0.0
-2026-01-28 19:34:26,1.56,5054,0.0
-2026-01-28 19:34:51,3.12,2565,0.0
-2026-01-28 19:37:11,36.74,320,0.0
-2026-01-28 19:38:03,3.49,2518,0.0
-2026-01-28 19:38:43,3.8,2018,0.0
-2026-01-28 19:40:17,3.15,2465,0.0
-2026-01-28 19:40:39,2.35,2977,0.0
-2026-01-28 19:42:13,2.89,2366,0.0
-2026-01-28 19:42:35,1.96,3833,0.0
-2026-01-28 19:43:11,10.44,876,0.0
-2026-01-28 19:44:06,33.66,263,0.0
-2026-01-28 19:44:40,2.82,2655,0.0
-2026-01-28 19:45:07,3.19,2120,0.0
-2026-01-28 19:46:18,2.11,4054,0.0
-2026-01-28 19:48:25,26.77,340,0.0
-2026-01-28 19:49:14,21.88,486,0.0
-2026-01-28 19:49:39,2.37,3743,0.0
-2026-01-28 19:51:22,1.48,4860,0.0
-2026-01-28 19:51:56,7.03,1149,0.0
-2026-01-28 19:53:18,2.88,2895,0.0
-2026-01-28 19:54:01,6.59,1339,0.0
-2026-01-28 19:55:20,4.23,2034,0.0
-2026-01-28 19:55:54,7.45,1198,0.0
-2026-01-28 19:56:43,25.79,440,0.0
-2026-01-28 19:58:02,5.6,1564,0.0
-2026-01-28 19:58:29,3.39,2912,0.0
-2026-01-28 19:59:12,3.22,2693,0.0
-2026-01-28 20:00:28,9.07,1139,0.0
-2026-01-28 20:00:59,4.93,2203,0.0
-2026-01-28 20:01:26,3.88,2367,0.0
-2026-01-28 20:03:55,2.47,3888,0.0
-2026-01-28 20:04:20,3.0,2758,0.0
-2026-01-28 20:04:57,8.17,1222,0.0
-2026-01-28 20:05:21,2.5,3801,0.0
-2026-01-28 20:07:48,6.31,1195,0.0
-2026-01-28 20:08:55,20.23,464,0.0
-2026-01-28 20:10:21,8.55,1008,0.0
-2026-01-28 20:11:31,15.51,607,0.0
-2026-01-28 20:12:58,16.06,585,0.0
-2026-01-28 20:13:38,12.0,877,0.0
-2026-01-28 20:14:30,3.01,2866,0.0
-2026-01-28 20:15:19,5.5,1488,0.0
-2026-01-28 20:15:52,6.67,1390,0.0
-2026-01-28 20:16:14,2.42,4301,0.0
-2026-01-28 20:16:50,8.05,1305,0.0
-2026-01-28 20:17:24,5.22,2172,0.0
-2026-01-28 20:19:01,15.79,730,0.0
-2026-01-28 20:20:30,4.54,2241,0.0
-2026-01-28 20:20:51,2.09,4736,0.0
-2026-01-28 20:21:13,2.7,3734,0.0
-2026-01-28 20:22:23,5.65,1626,0.0
-2026-01-28 20:22:53,3.46,2855,0.0
-2026-01-28 20:23:21,4.4,2074,0.0
-2026-01-28 20:25:29,2.51,3178,0.0
-2026-01-28 20:26:32,9.77,1001,0.0
-2026-01-28 20:27:24,2.38,3888,0.0
-2026-01-28 20:29:35,3.91,1966,0.0
-2026-01-28 20:30:36,2.29,2940,0.0
-2026-01-28 20:32:59,63.28,139,0.0
-2026-01-28 20:33:20,2.06,3860,0.0
-2026-01-28 20:35:53,2.79,1901,0.0
-2026-01-28 20:37:55,2.73,1969,0.0
-2026-01-28 20:39:42,35.04,228,0.0
-2026-01-28 20:41:44,16.18,515,0.0
-2026-01-28 20:42:57,59.63,175,0.0
-2026-01-28 20:44:04,6.11,1261,0.0
-2026-01-28 20:46:00,83.46,141,0.0
-2026-01-28 20:46:28,2.67,3121,0.0
-2026-01-28 20:47:35,136.06,110,0.0
-2026-01-28 20:48:03,3.09,3166,0.0
-2026-01-28 20:49:28,7.76,1257,0.0
-2026-01-28 20:50:05,8.35,1269,0.0
-2026-01-28 20:51:42,4.46,2049,0.0
-2026-01-28 20:52:28,5.59,1603,0.0
-2026-01-28 20:53:32,74.86,212,0.0
-2026-01-28 20:54:21,22.86,738,0.0
-2026-01-28 21:00:25,243.26,50,0.0
-2026-01-28 21:00:49,2.87,3394,0.0
-2026-01-28 21:01:10,2.46,2929,0.0
-2026-01-28 21:02:57,1.65,3093,0.0
-2026-01-28 21:03:28,5.12,1418,0.0
-2026-01-28 21:05:48,26.81,459,0.0
-2026-01-28 21:06:19,5.91,1527,0.0
-2026-01-28 21:07:14,2.02,2922,0.0
-2026-01-28 21:08:12,1.87,3290,0.0
-2026-01-28 21:08:43,4.92,1552,0.0
-2026-01-28 21:11:06,21.75,507,0.0
-2026-01-28 21:12:04,52.93,233,0.0
-2026-01-28 21:12:25,2.15,3630,0.0
-2026-01-28 21:14:09,7.02,1041,0.0
-2026-01-28 21:14:31,2.9,2952,0.0
-2026-01-28 21:17:10,20.52,584,0.0
-2026-01-28 21:17:52,3.82,1949,0.0
-2026-01-28 21:19:45,3.32,2167,0.0
-2026-01-28 21:20:25,12.59,972,0.0
-2026-01-28 21:22:09,2.53,2816,0.0
-2026-01-28 21:23:28,10.38,1008,0.0
-2026-01-28 21:24:05,8.41,1279,0.0
-2026-01-28 21:24:45,9.59,1089,0.0
-2026-01-28 21:25:34,7.4,1413,0.0
-2026-01-28 21:27:42,118.08,106,0.0
-2026-01-28 21:29:07,6.57,1535,0.0
-2026-01-28 21:31:52,2.24,3200,0.0
-2026-01-28 21:32:13,2.23,3077,0.0
-2026-01-28 21:32:38,3.42,2178,0.0
-2026-01-28 21:33:42,2.55,2569,0.0
-2026-01-28 21:36:08,1.46,3192,0.0
-2026-01-28 21:36:39,4.63,1287,0.0
-2026-01-28 21:37:49,9.35,762,0.0
-2026-01-28 21:38:44,36.66,297,0.0
-2026-01-28 21:40:10,4.36,1360,0.0
-2026-01-28 21:42:10,19.99,499,0.0
-2026-01-28 21:44:22,7.91,1006,0.0
-2026-01-28 21:46:18,2.54,2447,0.0
-2026-01-28 21:46:49,1.71,3214,0.0
-2026-01-28 21:47:38,8.81,824,0.0
-2026-01-28 21:48:45,1.95,2724,0.0
-2026-01-28 21:49:13,5.05,1155,0.0
-2026-01-28 21:51:28,8.29,722,0.0
-2026-01-28 21:52:44,4.07,1249,0.0
-2026-01-28 21:53:30,6.5,967,0.0
-2026-01-28 21:54:31,26.38,386,0.0
-2026-01-28 21:55:17,1.67,3283,0.0
-2026-01-28 21:56:42,7.8,907,0.0
-2026-01-28 21:58:08,80.34,135,0.0
-2026-01-28 21:58:38,5.4,1388,0.0
-2026-01-28 22:00:22,7.67,927,0.0
-2026-01-28 22:01:38,3.59,1580,0.0
-2026-01-28 22:02:48,6.09,976,0.0
-2026-01-28 22:04:02,14.2,628,0.0
-2026-01-28 22:04:23,2.59,2568,0.0
-2026-01-28 22:05:33,3.63,1677,0.0
-2026-01-28 22:07:20,3.2,2092,0.0
-2026-01-28 22:08:24,3.9,1810,0.0
-2026-01-28 22:11:00,4.98,1299,0.0
-2026-01-28 22:11:39,10.61,725,0.0
-2026-01-28 22:14:03,8.6,823,0.0
-2026-01-28 22:14:36,4.8,1457,0.0
-2026-01-28 22:15:28,37.88,302,0.0
-2026-01-28 22:19:14,3.72,1630,0.0
-2026-01-28 22:20:06,4.18,1492,0.0
-2026-01-28 22:20:45,3.14,2013,0.0
-2026-01-28 22:22:17,17.28,522,0.0
-2026-01-28 22:22:50,7.33,1009,0.0
-2026-01-28 22:23:58,15.13,501,0.0
-2026-01-28 22:24:40,4.71,1424,0.0
-2026-01-28 22:25:41,6.73,1020,0.0
-2026-01-28 22:26:15,6.88,1048,0.0
-2026-01-28 22:30:44,2.17,3908,0.0
-2026-01-28 22:30:59,2.84,2312,0.0
-2026-01-28 22:31:15,1.47,4494,0.0
-2026-01-28 22:31:46,5.97,1095,0.0
-2026-01-28 22:32:01,1.14,4732,0.0
-2026-01-28 22:32:26,3.41,1946,0.0
-2026-01-28 22:32:51,3.22,1912,0.0
-2026-01-28 22:33:06,1.43,4362,0.0
-2026-01-28 22:33:25,1.96,3913,0.0
-2026-01-28 22:33:43,1.59,4260,0.0
-2026-01-28 22:34:14,6.57,974,0.0
-2026-01-28 22:34:33,1.85,4281,0.0
-2026-01-28 22:34:52,2.06,3189,0.0
-2026-01-28 22:35:10,1.82,3510,0.0
-2026-01-28 22:35:32,2.6,2404,0.0
-2026-01-28 22:35:48,1.46,3648,0.0
-2026-01-28 22:36:13,3.13,1858,0.0
-2026-01-28 22:37:05,28.61,318,0.0
-2026-01-28 22:37:21,1.7,3991,0.0
-2026-01-28 22:37:55,6.62,948,0.0
-2026-01-28 22:38:10,1.64,4003,0.0
-2026-01-28 22:38:23,1.08,4711,0.0
-2026-01-28 22:38:38,1.61,3677,0.0
-2026-01-28 22:38:54,1.16,4113,0.0
-2026-01-28 22:40:01,11.27,0,0.0
-2026-01-28 22:40:14,1.34,4039,0.0
-2026-01-28 22:40:23,1.05,3779,0.0
-2026-01-28 22:40:35,1.2,3112,0.0
-2026-01-28 22:40:54,1.76,2614,0.0
-2026-01-28 22:41:21,3.68,1505,0.0
-2026-01-28 22:41:37,1.75,3123,0.0
-2026-01-28 22:41:52,1.27,3154,0.0
-2026-01-28 22:42:08,1.99,2272,0.0
-2026-01-28 22:42:35,4.0,1239,0.0
-2026-01-28 22:42:51,1.57,2948,0.0
-2026-01-28 22:43:12,2.43,1722,0.0
-2026-01-28 22:43:34,2.46,1666,0.0
-2026-01-28 22:43:49,1.19,3376,0.0
-2026-01-28 22:44:05,1.52,2725,0.0
-2026-01-28 22:44:17,1.28,2786,0.0
-2026-01-28 22:44:48,6.07,747,0.0
-2026-01-28 22:45:00,1.1,3292,0.0
-2026-01-28 22:45:28,4.51,991,0.0
-2026-01-28 22:45:43,1.29,2735,0.0
-2026-01-28 22:46:02,2.2,2147,0.0
-2026-01-28 22:46:17,1.38,2488,0.0
-2026-01-28 22:46:45,4.94,900,0.0
-2026-01-28 22:47:10,2.8,1444,0.0
-2026-01-28 22:47:28,2.11,2241,0.0
-2026-01-28 22:47:40,1.21,3088,0.0
-2026-01-28 22:47:53,1.44,2631,0.0
-2026-01-28 22:48:20,1.32,2480,0.0
-2026-01-28 22:48:42,2.51,1418,0.0
-2026-01-28 22:49:10,2.23,1519,0.0
-2026-01-28 22:49:25,1.24,2176,0.0
-2026-01-28 22:50:02,11.52,410,0.0
-2026-01-28 22:50:36,2.15,1856,0.0
-2026-01-28 22:50:54,1.87,1877,0.0
-2026-01-28 22:51:37,15.69,331,0.0
-2026-01-28 22:51:49,1.0,2774,0.0
-2026-01-28 22:52:29,1.17,2740,0.0
-2026-01-28 22:52:57,1.01,389,0.0
-2026-01-28 22:53:27,7.27,661,0.0
-2026-01-28 22:54:10,4.67,907,0.0
-2026-01-28 22:54:29,1.84,2093,0.0
-2026-01-28 22:54:56,4.39,977,0.0
-2026-01-28 22:55:30,3.43,1398,0.0
-2026-01-28 22:56:19,24.24,287,0.0
-2026-01-28 22:56:34,1.66,2905,0.0
-2026-01-28 22:56:56,2.64,1877,0.0
-2026-01-28 22:57:08,1.02,3368,0.0
-2026-01-28 22:57:33,3.35,1414,0.0
-2026-01-28 22:59:37,1.25,2486,0.0
-2026-01-28 23:00:04,1.65,2874,0.0
-2026-01-28 23:00:41,2.98,1528,0.0
-2026-01-28 23:01:33,1.8,2307,0.0
-2026-01-28 23:02:10,10.57,623,0.0
-2026-01-28 23:02:28,1.42,2967,0.0
-2026-01-28 23:03:08,14.66,440,0.0
-2026-01-28 23:03:20,1.07,2917,0.0
-2026-01-28 23:04:43,3.17,1709,0.0
-2026-01-28 23:05:07,2.63,1837,0.0
-2026-01-28 23:05:38,1.15,2797,0.0
-2026-01-28 23:06:36,1.48,2245,0.0
-2026-01-28 23:06:58,1.06,2117,0.0
-2026-01-28 23:08:02,40.47,205,0.0
-2026-01-28 23:09:00,56.56,135,0.0
-2026-01-28 23:09:15,1.22,2978,0.0
-2026-01-28 23:09:33,2.29,1690,0.0
-2026-01-28 23:10:34,72.09,127,0.0
-2026-01-28 23:11:56,11.66,749,0.0
-2026-01-28 23:12:17,2.55,2557,0.0
-2026-01-28 23:12:38,2.49,2229,0.0
-2026-01-28 23:13:06,3.42,1713,0.0
-2026-01-28 23:13:24,1.92,3490,0.0
-2026-01-28 23:13:48,2.93,2096,0.0
-2026-01-28 23:14:40,14.4,592,0.0
-2026-01-28 23:14:55,1.13,3842,0.0
-2026-01-28 23:15:10,1.74,3683,0.0
-2026-01-28 23:15:25,1.37,3541,0.0
-2026-01-28 23:16:02,8.08,885,0.0
-2026-01-28 23:16:35,7.44,956,0.0
-2026-01-28 23:17:09,7.36,1025,0.0
-2026-01-28 23:20:20,24.44,567,0.0
-2026-01-28 23:20:42,2.19,3549,0.0
-2026-01-28 23:20:54,1.09,4353,0.0
-2026-01-28 23:21:12,1.71,3960,0.0
-2026-01-28 23:21:39,4.43,1776,0.0
-2026-01-28 23:21:58,1.53,4757,0.0
-2026-01-28 23:23:04,4.2,1660,0.0
-2026-01-28 23:25:06,1.12,2188,0.0
-2026-01-28 23:25:21,1.26,2208,0.0
-2026-01-28 23:25:42,2.82,1401,0.0
-2026-01-28 23:26:13,5.56,997,0.0
-2026-01-28 23:26:25,1.3,3090,0.0
-2026-01-28 23:27:01,1.62,2167,0.0
-2026-01-28 23:27:13,1.04,0,0.0
-2026-01-28 23:27:41,1.97,1839,0.0
-2026-01-28 23:27:59,1.49,2235,0.0
-2026-01-28 23:28:20,3.19,1252,0.0
-2026-01-28 23:29:03,13.48,556,0.0
-2026-01-28 23:29:30,3.65,0,0.0
-2026-01-28 23:29:42,1.35,3001,0.0
-2026-01-28 23:30:37,40.17,246,0.0
-2026-01-28 23:31:01,3.4,1821,0.0
-2026-01-28 23:31:47,15.78,643,0.0
-2026-01-28 23:32:35,25.15,448,0.0
-2026-01-28 23:33:15,11.84,1035,0.0
-2026-01-28 23:33:42,3.78,2449,0.0
-2026-01-28 23:34:11,5.37,1683,0.0
-2026-01-28 23:34:28,1.76,4726,0.0
-2026-01-28 23:34:47,2.45,3536,0.0
-2026-01-28 23:35:05,2.45,3375,0.0
-2026-01-28 23:35:23,1.8,4472,0.0
-2026-01-28 23:35:39,1.2,5237,0.0
-2026-01-28 23:36:14,10.71,1054,0.0
-2026-01-28 23:36:28,1.28,5396,0.0
-2026-01-28 23:36:43,1.59,4653,0.0
-2026-01-28 23:36:56,1.11,4895,0.0
-2026-01-28 23:37:13,2.31,3264,0.0
-2026-01-28 23:37:30,2.27,3152,0.0
-2026-01-28 23:37:52,3.47,2102,0.0
-2026-01-28 23:38:08,1.58,4508,0.0
-2026-01-28 23:38:27,2.5,2973,0.0
-2026-01-28 23:38:51,4.85,1529,0.0
-2026-01-28 23:39:11,2.87,2556,0.0
-2026-01-28 23:39:24,1.08,5229,0.0
-2026-01-28 23:39:42,1.65,4083,0.0
-2026-01-28 23:40:00,1.98,3704,0.0
-2026-01-28 23:40:14,1.15,4754,0.0
-2026-01-28 23:40:44,10.45,1034,0.0
-2026-01-28 23:41:08,4.06,2411,0.0
-2026-01-28 23:41:21,1.02,5166,0.0
-2026-01-28 23:41:44,3.87,2254,0.0
-2026-01-28 23:42:03,1.87,4489,0.0
-2026-01-28 23:42:18,1.54,4877,0.0
-2026-01-28 23:42:37,2.41,3166,0.0
-2026-01-28 23:43:05,8.01,1069,0.0
-2026-01-28 23:43:20,1.3,5020,0.0
-2026-01-28 23:43:48,7.96,1051,0.0
-2026-01-28 23:44:02,1.25,4733,0.0
-2026-01-28 23:44:34,11.61,722,0.0
-2026-01-28 23:44:45,1.01,4653,0.0
-2026-01-28 23:45:13,8.11,834,0.0
-2026-01-28 23:45:30,1.72,3818,0.0
-2026-01-28 23:45:57,5.88,1254,0.0
-2026-01-28 23:46:13,1.81,3418,0.0
-2026-01-28 23:46:26,1.07,3858,0.0
-2026-01-28 23:46:38,1.04,3612,0.0
-2026-01-28 23:46:55,1.93,2618,0.0
-2026-01-28 23:47:13,2.04,2420,0.0
-2026-01-28 23:47:37,4.91,1052,0.0
-2026-01-28 23:47:56,2.14,2255,0.0
-2026-01-28 23:48:11,1.39,2898,0.0
-2026-01-28 23:48:24,1.16,2816,0.0
-2026-01-28 23:48:53,10.74,565,0.0
-2026-01-28 23:49:10,2.21,2102,0.0
-2026-01-28 23:49:25,1.31,2647,0.0
-2026-01-28 23:49:38,1.13,2418,0.0
-2026-01-28 23:49:49,1.0,2249,0.0
-2026-01-28 23:50:19,12.14,435,0.0
-2026-01-28 23:50:44,4.85,1034,0.0
-2026-01-28 23:51:10,5.23,982,0.0
-2026-01-28 23:51:22,1.06,2455,0.0
-2026-01-28 23:51:44,3.49,1218,0.0
-2026-01-28 23:52:07,3.96,1022,0.0
-2026-01-28 23:52:20,1.03,2418,0.0
-2026-01-28 23:52:51,14.8,348,0.0
-2026-01-28 23:53:09,1.89,2321,0.0
-2026-01-28 23:53:27,1.98,2157,0.0
-2026-01-28 23:54:04,17.07,308,0.0
-2026-01-28 23:54:18,1.33,2739,0.0
-2026-01-28 23:54:34,1.56,2321,0.0
-2026-01-28 23:54:51,1.67,2269,0.0
-2026-01-28 23:55:07,1.45,2130,0.0
-2026-01-28 23:55:20,1.12,2134,0.0
-2026-01-28 23:55:47,8.7,510,0.0
-2026-01-28 23:56:04,1.63,2174,0.0
-2026-01-28 23:56:20,1.52,2034,0.0
-2026-01-28 23:56:41,3.34,1084,0.0
-2026-01-28 23:57:04,3.52,960,0.0
-2026-01-28 23:57:20,1.47,2018,0.0
-2026-01-28 23:57:37,2.08,1445,0.0
-2026-01-28 23:58:14,19.12,238,0.0
-2026-01-28 23:58:26,1.1,2037,0.0
-2026-01-28 23:58:42,1.6,1744,0.0
-2026-01-28 23:59:11,11.61,329,0.0
-2026-01-28 23:59:24,1.23,2142,0.0
-2026-01-28 23:59:37,1.27,1836,0.0
-2026-01-28 23:59:55,2.78,1087,0.0
-2026-01-29 00:00:25,11.57,333,0.0
-2026-01-29 00:00:40,1.55,2211,0.0
-2026-01-29 00:00:54,1.22,2026,0.0
-2026-01-29 00:01:08,1.36,1842,0.0
-2026-01-29 00:01:28,3.26,1051,0.0
-2026-01-29 00:01:41,1.18,2256,0.0
-2026-01-29 00:02:13,13.68,325,0.0
-2026-01-29 00:02:27,1.34,2433,0.0
-2026-01-29 00:02:49,3.62,1184,0.0
-2026-01-29 00:03:04,1.29,2437,0.0
-2026-01-29 00:03:20,1.79,1924,0.0
-2026-01-29 00:03:38,2.17,1549,0.0
-2026-01-29 00:03:54,1.42,2033,0.0
-2026-01-29 00:04:08,1.09,2278,0.0
-2026-01-29 00:04:22,1.21,1824,0.0
-2026-01-29 00:04:41,3.34,949,0.0
-2026-01-29 00:04:55,1.26,2047,0.0
-2026-01-29 00:05:13,2.31,1340,0.0
-2026-01-29 00:05:25,1.05,2133,0.0
-2026-01-29 00:05:37,1.04,1872,0.0
-2026-01-29 00:05:56,2.87,1045,0.0
-2026-01-29 00:06:09,1.2,1938,0.0
-2026-01-29 00:06:22,1.14,1738,0.0
-2026-01-29 00:06:34,1.02,1886,0.0
-2026-01-29 00:06:48,1.66,1331,0.0
-2026-01-29 00:07:10,4.85,595,0.0
-2026-01-29 00:07:25,1.62,1553,0.0
-2026-01-29 00:07:45,3.26,959,0.0
-2026-01-29 00:08:03,2.27,1274,0.0
-2026-01-29 00:08:25,4.17,773,0.0
-2026-01-29 00:08:40,1.51,1874,0.0
-2026-01-29 00:08:52,1.07,1833,0.0
-2026-01-29 00:09:13,4.24,724,0.0
-2026-01-29 00:09:27,1.44,1770,0.0
-2026-01-29 00:09:45,2.71,1054,0.0
-2026-01-29 00:10:02,2.04,1327,0.0
-2026-01-29 00:10:15,1.11,1873,0.0
-2026-01-29 00:10:33,2.74,1069,0.0
-2026-01-29 00:10:49,2.1,1268,0.0
-2026-01-29 00:11:13,6.04,548,0.0
-2026-01-29 00:11:36,5.55,581,0.0
-2026-01-29 00:11:48,1.17,1886,0.0
-2026-01-29 00:12:04,1.87,1391,0.0
-2026-01-29 00:12:25,4.34,741,0.0
-2026-01-29 00:12:38,1.19,1858,0.0
-2026-01-29 00:12:51,1.32,1630,0.0
-2026-01-29 00:13:09,2.8,1040,0.0
-2026-01-29 00:13:26,1.83,1441,0.0
-2026-01-29 00:13:47,3.96,813,0.0
-2026-01-29 00:14:15,10.74,361,0.0
-2026-01-29 00:14:27,1.06,2076,0.0
-2026-01-29 00:14:43,1.94,1424,0.0
-2026-01-29 00:14:58,1.53,1632,0.0
-2026-01-29 00:15:19,4.28,741,0.0
-2026-01-29 00:15:39,3.51,880,0.0
-2026-01-29 00:16:08,12.16,329,0.0
-2026-01-29 00:16:20,1.01,2039,0.0
-2026-01-29 00:16:33,1.15,1725,0.0
-2026-01-29 00:16:50,2.24,1139,0.0
-2026-01-29 00:17:04,1.38,1504,0.0
-2026-01-29 00:17:20,2.14,1142,0.0
-2026-01-29 00:17:34,1.25,1505,0.0
-2026-01-29 00:17:58,6.32,487,0.0
-2026-01-29 00:18:10,1.03,1668,0.0
-2026-01-29 00:18:27,2.46,989,0.0
-2026-01-29 00:18:45,2.78,865,0.0
-2026-01-29 00:19:03,2.82,812,0.0
-2026-01-29 00:19:16,1.12,1356,0.0
-2026-01-29 00:19:29,1.28,1138,0.0
-2026-01-29 00:19:47,3.17,659,0.0
-2026-01-29 00:20:06,3.62,566,0.0
-2026-01-29 00:20:17,1.0,1152,0.0
-2026-01-29 00:20:32,1.68,782,0.0
-2026-01-29 00:20:49,2.87,561,0.0
-2026-01-29 00:21:16,9.41,239,0.0
-2026-01-29 00:21:34,3.47,493,0.0
-2026-01-29 00:21:48,1.59,759,0.0
-2026-01-29 00:22:00,1.16,743,0.0
-2026-01-29 00:22:17,2.97,464,0.0
-2026-01-29 00:22:28,1.08,655,0.0
-2026-01-29 00:22:45,2.9,446,0.0
-2026-01-29 00:23:02,2.93,435,0.0
-2026-01-29 00:23:19,2.52,487,0.0
-2026-01-29 00:23:39,4.2,340,0.0
-2026-01-29 00:23:54,1.8,595,0.0
-2026-01-29 00:24:11,2.67,469,0.0
-2026-01-29 00:24:31,4.45,323,0.0
-2026-01-29 00:24:44,1.35,768,0.0
-2026-01-29 00:25:01,2.59,494,0.0
-2026-01-29 00:25:17,2.41,511,0.0
-2026-01-29 00:25:33,2.24,529,0.0
-2026-01-29 00:25:51,3.34,394,0.0
-2026-01-29 00:26:12,5.32,272,0.0
-2026-01-29 00:26:29,2.63,465,0.0
-2026-01-29 00:26:47,3.04,407,0.0
-2026-01-29 00:27:05,2.84,413,0.0
-2026-01-29 00:27:23,2.71,440,0.0
-2026-01-29 00:27:43,4.28,313,0.0
-2026-01-29 00:28:04,5.47,264,0.0
-2026-01-29 00:28:18,1.49,683,0.0
-2026-01-29 00:28:32,1.64,619,0.0
-2026-01-29 00:28:53,5.23,275,0.0
-2026-01-29 00:29:07,1.46,668,0.0
-2026-01-29 00:29:28,5.15,274,0.0
-2026-01-29 00:29:47,4.08,337,0.0
-2026-01-29 00:30:04,2.8,448,0.0
-2026-01-29 00:30:25,5.3,276,0.0
-2026-01-29 00:30:40,1.91,636,0.0
-2026-01-29 00:30:59,4.25,332,0.0
-2026-01-29 00:31:15,2.27,549,0.0
-2026-01-29 00:31:37,5.71,264,0.0
-2026-01-29 00:31:53,2.21,599,0.0
-2026-01-29 00:32:07,1.54,849,0.0
-2026-01-29 00:32:21,1.72,775,0.0
-2026-01-29 00:32:41,4.6,349,0.0
-2026-01-29 00:33:04,6.44,288,0.0
-2026-01-29 00:33:17,1.3,1069,0.0
-2026-01-29 00:33:30,1.27,1084,0.0
-2026-01-29 00:33:46,2.38,678,0.0
-2026-01-29 00:34:05,4.11,452,0.0
-2026-01-29 00:34:19,1.76,974,0.0
-2026-01-29 00:34:36,3.26,603,0.0
-2026-01-29 00:34:54,3.58,539,0.0
-2026-01-29 00:35:09,2.04,929,0.0
-2026-01-29 00:35:23,1.7,1076,0.0
-2026-01-29 00:35:45,5.96,389,0.0
-2026-01-29 00:36:03,3.87,561,0.0
-2026-01-29 00:36:17,1.61,1194,0.0
-2026-01-29 00:36:35,3.7,603,0.0
-2026-01-29 00:36:50,2.26,955,0.0
-2026-01-29 00:37:04,1.44,1327,0.0
-2026-01-29 00:37:22,3.74,606,0.0
-2026-01-29 00:37:40,3.83,566,0.0
-2026-01-29 00:37:56,2.57,863,0.0
-2026-01-29 00:38:11,1.95,1129,0.0
-2026-01-29 00:38:29,3.79,631,0.0
-2026-01-29 00:38:45,2.35,969,0.0
-2026-01-29 00:39:05,4.69,553,0.0
-2026-01-29 00:39:23,3.68,668,0.0
-2026-01-29 00:39:41,3.54,675,0.0
-2026-01-29 00:40:00,4.08,582,0.0
-2026-01-29 00:40:14,1.37,1455,0.0
-2026-01-29 00:40:30,2.67,853,0.0
-2026-01-29 00:40:47,3.15,728,0.0
-2026-01-29 00:41:08,5.42,469,0.0
-2026-01-29 00:41:28,5.12,487,0.0
-2026-01-29 00:41:43,2.03,1069,0.0
-2026-01-29 00:42:02,4.45,563,0.0
-2026-01-29 00:42:18,2.54,940,0.0
-2026-01-29 00:42:37,4.24,625,0.0
-2026-01-29 00:42:55,3.59,708,0.0
-2026-01-29 00:43:14,4.51,575,0.0
-2026-01-29 00:43:34,5.43,499,0.0
-2026-01-29 00:43:53,4.28,605,0.0
-2026-01-29 00:44:10,3.11,769,0.0
-2026-01-29 00:44:27,3.22,742,0.0
-2026-01-29 00:44:45,3.96,612,0.0
-2026-01-29 00:45:02,3.12,732,0.0
-2026-01-29 00:45:19,3.39,656,0.0
-2026-01-29 00:45:37,3.8,608,0.0
-2026-01-29 00:45:57,5.27,454,0.0
-2026-01-29 00:46:13,2.63,832,0.0
-2026-01-29 00:46:29,2.86,743,0.0
-2026-01-29 00:46:49,4.78,494,0.0
-2026-01-29 00:47:05,2.85,738,0.0
-2026-01-29 00:47:20,1.76,1095,0.0
-2026-01-29 00:47:37,3.38,617,0.0
-2026-01-29 00:47:54,3.49,580,0.0
-2026-01-29 00:48:11,3.34,581,0.0
-2026-01-29 00:48:28,3.29,574,0.0
-2026-01-29 00:48:45,3.45,541,0.0
-2026-01-29 00:49:06,5.88,351,0.0
-2026-01-29 00:49:25,4.91,401,0.0
-2026-01-29 00:49:44,4.99,393,0.0
-2026-01-29 00:50:00,2.78,636,0.0
-2026-01-29 00:50:19,4.97,385,0.0
-2026-01-29 00:50:38,5.12,359,0.0
-2026-01-29 00:50:55,3.67,484,0.0
-2026-01-29 00:51:12,3.48,478,0.0
-2026-01-29 00:51:31,5.23,328,0.0
-2026-01-29 00:51:47,2.89,532,0.0
-2026-01-29 00:52:07,5.76,301,0.0
-2026-01-29 00:52:24,3.42,442,0.0
-2026-01-29 00:52:42,4.45,355,0.0
-2026-01-29 00:53:01,5.07,298,0.0
-2026-01-29 00:53:19,4.48,325,0.0
-2026-01-29 00:53:36,3.7,373,0.0
-2026-01-29 00:53:54,4.61,304,0.0
-2026-01-29 00:54:12,4.42,307,0.0
-2026-01-29 00:54:27,1.98,582,0.0
-2026-01-29 00:54:47,6.04,225,0.0
-2026-01-29 00:55:04,4.03,309,0.0
-2026-01-29 00:55:21,4.13,290,0.0
-2026-01-29 00:55:38,4.0,287,0.0
-2026-01-29 00:55:56,4.85,227,0.0
-2026-01-29 00:56:13,4.23,253,0.0
-2026-01-29 00:56:32,5.3,195,0.0
-2026-01-29 00:56:49,4.26,239,0.0
-2026-01-29 00:57:05,2.97,315,0.0
-2026-01-29 00:57:24,5.46,192,0.0
-2026-01-29 00:57:41,4.06,238,0.0
-2026-01-29 00:57:58,4.55,204,0.0
-2026-01-29 00:58:15,4.16,223,0.0
-2026-01-29 00:58:31,3.26,267,0.0
-2026-01-29 00:58:49,4.74,187,0.0
-2026-01-29 00:59:06,4.35,203,0.0
-2026-01-29 00:59:23,3.9,218,0.0
-2026-01-29 00:59:41,4.88,167,0.0
-2026-01-29 00:59:59,5.55,147,0.0
-2026-01-29 01:00:15,3.55,213,0.0
-2026-01-29 01:00:34,5.42,145,0.0
-2026-01-29 01:00:52,5.03,149,0.0
-2026-01-29 01:01:07,2.45,274,0.0
-2026-01-29 01:01:26,5.53,128,0.0
-2026-01-29 01:01:41,2.04,311,0.0
-2026-01-29 01:01:57,3.16,196,0.0
-2026-01-29 01:02:13,3.62,163,0.0
-2026-01-29 01:02:27,1.89,278,0.0
-2026-01-29 01:02:44,4.28,131,0.0
-2026-01-29 01:02:58,1.73,275,0.0
-2026-01-29 01:03:17,5.71,94,0.0
-2026-01-29 01:03:32,2.14,225,0.0
-2026-01-29 01:03:49,4.61,115,0.0
-2026-01-29 01:04:05,3.5,145,0.0
-2026-01-29 01:04:18,1.57,285,0.0
-2026-01-29 01:04:33,2.54,180,0.0
-2026-01-29 01:04:49,3.92,126,0.0
-2026-01-29 01:05:05,3.56,143,0.0
-2026-01-29 01:05:19,2.31,203,0.0
-2026-01-29 01:05:35,3.87,134,0.0
-2026-01-29 01:05:50,2.67,183,0.0
-2026-01-29 01:06:03,1.41,303,0.0
-2026-01-29 01:06:21,5.2,93,0.0
-2026-01-29 01:06:34,1.25,332,0.0
-2026-01-29 01:06:48,2.2,193,0.0
-2026-01-29 01:07:03,2.99,153,0.0
-2026-01-29 01:07:20,4.82,102,0.0
-2026-01-29 01:07:36,4.05,127,0.0
-2026-01-29 01:07:50,2.24,209,0.0
-2026-01-29 01:08:04,1.86,238,0.0
-2026-01-29 01:08:19,3.47,145,0.0
-2026-01-29 01:08:33,2.08,225,0.0
-2026-01-29 01:08:47,2.21,201,0.0
-2026-01-29 01:09:04,4.91,103,0.0
-2026-01-29 01:09:19,2.8,167,0.0
-2026-01-29 01:09:34,2.83,162,0.0
-2026-01-29 01:09:50,3.83,128,0.0
-2026-01-29 01:10:04,1.95,213,0.0
-2026-01-29 01:10:21,4.69,104,0.0
-2026-01-29 01:10:35,2.35,180,0.0
-2026-01-29 01:10:53,5.24,95,0.0
-2026-01-29 01:11:08,2.71,163,0.0
-2026-01-29 01:11:22,1.67,232,0.0
-2026-01-29 01:11:36,1.51,230,0.0
-2026-01-29 01:11:50,1.83,195,0.0
-2026-01-29 01:12:04,1.79,190,0.0
-2026-01-29 01:12:19,3.5,109,0.0
-2026-01-29 01:12:35,4.11,94,0.0
-2026-01-29 01:12:47,1.09,289,0.0
-2026-01-29 01:13:02,3.12,118,0.0
-2026-01-29 01:13:16,2.14,158,0.0
-2026-01-29 01:13:34,5.42,74,0.0
-2026-01-29 01:13:47,1.22,265,0.0
-2026-01-29 01:14:04,4.61,85,0.0
-2026-01-29 01:14:18,2.51,144,0.0
-2026-01-29 01:14:32,2.08,159,0.0
-2026-01-29 01:14:46,2.35,146,0.0
-2026-01-28 16:27:56,1.66,3064,0.0
+2026-02-23 15:34:42,9.12,1134/4186,0.0
+2026-02-23 15:35:02,1.9,3779/4347,0.0
+2026-02-23 15:35:12,1.0,3593/3593,0.0
+2026-02-23 15:35:39,4.07,1696/3448,0.0
+2026-02-23 15:35:56,1.52,4129/4373,0.0
+2026-02-23 15:36:08,1.21,3725/3773,0.0
+2026-02-23 15:36:40,6.25,1220/3862,0.0
+2026-02-23 15:37:00,1.94,3457/4079,0.0
+2026-02-23 15:37:18,2.01,2837/3710,0.0
+2026-02-23 15:37:53,8.08,1022/3875,0.0
+2026-02-23 15:38:13,2.06,3366/4290,0.0
+2026-02-23 15:38:31,1.63,3669/4104,0.0
+2026-02-23 15:38:43,1.07,3837/3847,0.0
+2026-02-23 15:39:10,4.28,1587/3485,0.0
+2026-02-23 15:40:37,614.56,17/4379,0.0
+2026-02-23 15:40:57,1.8,3873/4271,0.0
+2026-02-23 15:41:21,3.07,1992/3529,0.0
+2026-02-23 15:41:40,2.09,3086/4207,0.0
+2026-02-23 15:41:51,1.0,3937/3939,0.0
+2026-02-23 15:42:02,1.03,3805/3748,0.0
+2026-02-23 15:42:23,2.3,2332/3423,0.0
+2026-02-23 15:42:33,1.03,4230/4191,0.0
+2026-02-23 15:42:54,2.48,2182/3544,0.0
+2026-02-23 15:43:21,3.49,1594/3574,0.0
+2026-02-23 15:43:32,1.04,4044/4011,0.0
+2026-02-23 15:43:47,1.47,3465/3571,0.0
+2026-02-23 15:44:01,1.27,3540/3579,0.0
+2026-02-23 15:44:16,1.63,2957/3200,0.0
+2026-02-23 15:44:29,1.23,3110/3145,0.0
+2026-02-23 15:44:44,1.43,2675/2808,0.0
+2026-02-23 15:45:13,5.35,1180/2745,0.0
+2026-02-23 15:45:56,16.22,561/3499,0.0
+2026-02-23 15:46:08,1.04,3710/3692,0.0
+2026-02-23 15:46:19,1.05,3041/2988,0.0
+2026-02-23 15:46:55,8.49,846/2805,0.0
+2026-02-23 15:47:14,2.05,3018/3724,0.0
+2026-02-23 15:47:40,3.95,1472/3255,0.0
+2026-02-23 15:47:59,2.02,2953/3774,0.0
+2026-02-23 15:48:14,1.46,3438/3587,0.0
+2026-02-23 15:48:54,13.03,604/3060,0.0
+2026-02-23 15:49:13,1.83,3390/3856,0.0
+2026-02-23 15:49:38,3.31,1799/3716,0.0
+2026-02-23 15:50:16,10.73,696/3394,0.0
+2026-02-23 15:50:29,1.12,3845/3877,0.0
+2026-02-23 15:50:41,1.23,3517/3540,0.0
+2026-02-23 15:50:56,1.35,3314/3470,0.0
+2026-02-23 15:51:11,1.43,3134/3305,0.0
+2026-02-23 15:51:23,1.24,3160/3237,0.0
+2026-02-23 15:51:34,1.02,2991/2962,0.0
+2026-02-23 15:51:45,1.16,2952/2945,0.0
+2026-02-23 15:51:58,1.19,2615/2630,0.0
+2026-02-23 15:52:11,1.37,2446/2500,0.0
+2026-02-23 15:52:34,2.96,1762/2483,0.0
+2026-02-23 15:53:15,12.79,664/3258,0.0
+2026-02-23 15:53:35,2.16,2548/3503,0.0
+2026-02-23 15:53:52,1.75,2981/3373,0.0
+2026-02-23 15:54:04,1.27,2968/3030,0.0
+2026-02-23 15:54:17,1.19,2641/2661,0.0
+2026-02-23 15:54:35,1.93,2147/2534,0.0
+2026-02-23 15:54:47,1.16,2833/2873,0.0
+2026-02-23 15:55:21,8.05,811/2426,0.0
+2026-02-23 15:55:36,1.31,3351/3471,0.0
+2026-02-23 15:55:46,1.11,2847/2874,0.0
+2026-02-23 15:56:08,2.58,1671/2408,0.0
+2026-02-23 15:56:34,3.54,1382/2884,0.0
+2026-02-23 15:56:55,2.32,1956/3071,0.0
+2026-02-23 15:57:07,1.16,2975/3019,0.0
+2026-02-23 15:57:22,1.52,2314/2497,0.0
+2026-02-23 15:57:47,3.42,1305/2657,0.0
+2026-02-23 15:57:59,1.05,3309/3293,0.0
+2026-02-23 15:58:20,2.66,1665/2662,0.0
+2026-02-23 15:58:48,4.76,1036/2660,0.0
+2026-02-23 15:59:27,10.31,649/3047,0.0
+2026-02-23 15:59:47,2.2,2180/3069,0.0
+2026-02-23 16:00:00,1.19,2922/2959,0.0
+2026-02-23 16:00:20,2.36,1735/2650,0.0
+2026-02-23 16:00:59,11.78,521/3138,0.0
+2026-02-23 16:01:10,1.02,3439/3421,0.0
+2026-02-23 16:01:26,1.46,2901/3057,0.0
+2026-02-23 16:02:07,14.96,480/2973,0.0
+2026-02-23 16:02:21,1.19,3438/3465,0.0
+2026-02-23 16:02:42,2.72,1841/2979,0.0
+2026-02-23 16:02:54,1.13,3269/3280,0.0
+2026-02-23 16:03:06,1.11,3431/3435,0.0
+2026-02-23 16:03:16,1.0,3020/3020,0.0
+2026-02-23 16:03:32,1.62,2664/2853,0.0
+2026-02-23 16:04:01,4.7,1233/2792,0.0
+2026-02-23 16:04:13,1.19,3297/3354,0.0
+2026-02-23 16:05:01,22.14,310/2839,0.0
+2026-02-23 16:05:20,1.91,2610/3032,0.0
+2026-02-23 16:05:38,1.98,2601/3127,0.0
+2026-02-23 16:05:59,2.54,1886/3103,0.0
+2026-02-23 16:06:12,1.22,3235/3273,0.0
+2026-02-23 16:06:34,2.76,1623/2866,0.0
+2026-02-23 16:06:59,3.25,1390/2922,0.0
+2026-02-23 16:07:19,2.16,2298/3372,0.0
+2026-02-23 16:07:31,1.18,3168/3214,0.0
+2026-02-23 16:08:00,4.87,1061/2837,0.0
+2026-02-23 16:08:19,2.18,2232/3329,0.0
+2026-02-23 16:08:31,1.15,3317/3368,0.00
 `;
 
-/* ============================================================================
-   CORE APPLICATION ENGINE
-   ============================================================================ */
-const KEY = 'aviator105_history_v2';
-const META = 'aviator105_metadata_v2';
-const LOG = 'aviator105_log_v2';
-const CODE_SYNC_KEY = 'aviator105_code_synced_count_v2';
-
-const BAND_LABELS = [
-  '<1.05x (Miss)',
-  '1.05–1.49x',
-  '1.50–1.99x',
-  '2.00–4.99x',
-  '5.00–9.99x',
-  '10.00x+'
-];
+const KEY = 'aviator105_100ds_history_v1';
+const META = 'aviator105_100ds_meta_v1';
+const SYNC_KEY = 'aviator105_100ds_synced_v1';
 
 let history = load(KEY, []);
 let historyMeta = load(META, []);
-let logs = load(LOG, []);
-let lastEstimate = null;
 
 if (historyMeta.length > history.length) historyMeta = historyMeta.slice(0, history.length);
 while (historyMeta.length < history.length) historyMeta.push({ timestamp: '', num_bets: '', total_bet_amount: '' });
@@ -2551,9 +432,7 @@ function load(k, f) {
 function save() {
   localStorage.setItem(KEY, JSON.stringify(history));
   localStorage.setItem(META, JSON.stringify(historyMeta));
-  localStorage.setItem(LOG, JSON.stringify(logs));
   updateDb();
-  renderLog();
 }
 
 function parseValues(s) {
@@ -2580,7 +459,9 @@ function csvCells(line) {
 }
 
 function parseHistoricalText(text) {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const lines = text.replace(/^﻿/, '').split(/
+?
+/).map(x => x.trim()).filter(Boolean);
   if (!lines.length) return [];
   const first = csvCells(lines[0]).map(x => x.toLowerCase().replace(/^"|"$/g, ''));
   const multIndex = first.findIndex(x => ['crash_multiplier', 'multiplier', 'crash multiplier', 'result', 'coefficient'].includes(x));
@@ -2626,35 +507,29 @@ function appendRows(rows) {
   save();
 }
 
-function syncEmbeddedDataset(force = false) {
+function initEmbeddedDataset(force = false) {
   const codeRows = parseHistoricalText(EMBEDDED_DATASET);
   if (!codeRows.length) return 0;
-  if (force) {
+  if (force || !localStorage.getItem(SYNC_KEY)) {
     history = [];
     historyMeta = [];
-    localStorage.removeItem(CODE_SYNC_KEY);
-  }
-  const previouslySynced = force ? 0 : Number(localStorage.getItem(CODE_SYNC_KEY) || 0);
-  if (codeRows.length > previouslySynced) {
-    const newSlice = codeRows.slice(previouslySynced);
-    appendRows(newSlice);
-    localStorage.setItem(CODE_SYNC_KEY, String(codeRows.length));
-    return newSlice.length;
+    appendRows(codeRows);
+    localStorage.setItem(SYNC_KEY, '1');
+    return codeRows.length;
   }
   return 0;
 }
 
 function band(v) {
-  if (v < 1.05) return 0;
+  if (v <= 1.05) return 0;
   if (v < 1.5) return 1;
   if (v < 2) return 2;
   if (v < 5) return 3;
-  if (v < 10) return 4;
-  return 5;
+  return 4;
 }
 
 function pillClass(v) {
-  if (v < 1.05) return 'b-miss';
+  if (v <= 1.05) return 'b-miss';
   if (v < 1.5) return 'b-low';
   if (v < 5) return 'b-mid';
   return 'b-high';
@@ -2671,17 +546,11 @@ function renderRecentPills() {
   const winStart = Math.max(0, vals.length - w);
   strip.innerHTML = vals.map((v, idx) => {
     const inWin = idx >= winStart ? ' active-win' : '';
-    return `<span class="mpill ${pillClass(v)}${inWin}" title="${idx >= winStart ? 'In active lookback window' : 'Earlier round'}">${v.toFixed(2)}x</span>`;
+    return `<span class="mpill ${pillClass(v)}${inWin}" title="Round ${idx + 1}">${v.toFixed(2)}x</span>`;
   }).join('');
 }
 
 function pct(x) { return (100 * x).toFixed(1) + '%'; }
-
-function fmtLift(diff) {
-  const pp = (diff * 100).toFixed(1);
-  if (Math.abs(diff) < 0.0005) return '0.0 pp';
-  return (diff > 0 ? '+' : '') + pp + ' pp';
-}
 
 function wilson(success, n) {
   if (!n) return [0, 1];
@@ -2692,129 +561,54 @@ function wilson(success, n) {
 }
 
 function updateDb() {
-  const n = history.length;
-  const count = n.toLocaleString();
-  setText('dbStatus', `${count} historical results stored in browser.`);
-  setText('headerDbBadge', `${count} RECORDS LOADED`);
-
-  if (!n) {
-    setText('dbSummaryRate', '—');
-    setText('dbSummaryMinMax', '—');
-    setText('dbSummaryDates', '—');
-    setText('headerSpanBadge', 'SPAN: EMPTY');
-    document.getElementById('bandBreakdown').innerHTML = BAND_LABELS.map(lbl =>
-      `<div class="band-row"><span>${lbl}</span><span>—</span></div>`
-    ).join('');
-    return;
+  const count = history.length.toLocaleString();
+  setText('dbStatus', `${count} historical rounds active in reference dataset.`);
+  setText('headerDbBadge', `${count} ROUNDS LOADED`);
+  if (history.length > 0) {
+    const baseHits = history.filter(v => v > 1.05).length;
+    setText('baseRate', pct(baseHits / history.length));
+  } else {
+    setText('baseRate', '—');
   }
-
-  let hits = 0;
-  let minV = Infinity, maxV = -Infinity;
-  const counts = [0, 0, 0, 0, 0, 0];
-
-  for (let i = 0; i < n; i++) {
-    const v = history[i];
-    if (v >= 1.05) hits++;
-    if (v < minV) minV = v;
-    if (v > maxV) maxV = v;
-    counts[band(v)]++;
-  }
-
-  const timestamps = historyMeta.map(m => (m && m.timestamp ? m.timestamp.trim() : '')).filter(Boolean);
-  const firstTs = timestamps.length ? timestamps[0] : '';
-  const lastTs = timestamps.length ? timestamps[timestamps.length - 1] : '';
-  const firstDate = firstTs ? firstTs.slice(0, 10) : '—';
-  const lastDate = lastTs ? lastTs.slice(0, 10) : '—';
-
-  setText('dbSummaryRate', pct(hits / n));
-  setText('dbSummaryMinMax', `${minV.toFixed(2)}x / ${maxV.toFixed(1)}x`);
-  setText('dbSummaryDates', timestamps.length ? `${firstDate.slice(5)} → ${lastDate.slice(5)}` : 'No TS');
-  setText('headerSpanBadge', timestamps.length ? `SPAN: ${firstDate} → ${lastDate}` : `SPAN: ${count} ROUNDS`);
-
-  document.getElementById('bandBreakdown').innerHTML = BAND_LABELS.map((lbl, idx) =>
-    `<div class="band-row"><span>${lbl}</span><span>${counts[idx].toLocaleString()} (${pct(counts[idx] / n)})</span></div>`
-  ).join('');
 }
 
-function renderLog() {
-  const body = document.getElementById('logBody');
-  const scored = logs.filter(r => r.actual != null);
-  const hitCount = scored.filter(r => r.actual >= 1.05).length;
-  setText('scorerStatsBadge', scored.length
-    ? `${hitCount}/${scored.length} Hits (${pct(hitCount / scored.length)})`
-    : `${logs.filter(r => r.actual == null).length} Pending`);
-
-  body.innerHTML = logs.length
-    ? logs.slice().reverse().slice(0, 25).map(r => `
-      <tr>
-        <td>${r.date}</td>
-        <td>${r.estimate == null ? 'N/A' : r.estimate.toFixed(1) + '%'}</td>
-        <td>${r.matches}</td>
-        <td>${r.actual == null ? '—' : r.actual.toFixed(2) + 'x'}</td>
-        <td class="${r.actual == null ? '' : (r.actual >= 1.05 ? 'tag-ok' : 'tag-no')}">${r.outcome || 'Pending'}</td>
-      </tr>`).join('')
-    : '<tr><td colspan="5" style="color:var(--muted);">No scored rounds yet.</td></tr>';
-}
-
-function clearEvidence(msg = 'No matched sequences displayed yet.') {
-  document.getElementById('evidenceBody').innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${msg}</td></tr>`;
-}
-
-function renderEvidence(matchedWindows) {
-  if (!matchedWindows.length) {
-    clearEvidence('No matched windows found.');
-    return;
-  }
-  const sample = matchedWindows.slice(-12).reverse();
-  document.getElementById('evidenceBody').innerHTML = sample.map(item => {
-    const seqStr = item.seq.map(v => `${v.toFixed(2)}x`).join(' → ');
-    const next1 = item.follow[0];
-    const next1Cls = next1 >= 1.05 ? 'tag-ok' : 'tag-no';
-    const followStr = item.follow.map((v, idx) =>
-      `+${idx + 1}:${v.toFixed(2)}x${v >= 1.05 ? '✓' : '✕'}`
-    ).join('  ');
-    return `
-      <tr>
-        <td class="mono-sm">${item.timestamp || '—'}</td>
-        <td class="mono-sm">${seqStr}</td>
-        <td class="${next1Cls}">${next1.toFixed(2)}x</td>
-        <td class="mono-sm">${followStr}</td>
-      </tr>`;
-  }).join('');
+function resetCards(msg) {
+  document.getElementById('horizonCards').innerHTML = [1, 2, 3, 4, 5].map(i => `
+    <div class="h-card">
+      <div class="h-round">Round +${i}</div>
+      <div class="h-pct">—</div>
+      <div class="h-sub">No data</div>
+    </div>`).join('');
+  document.getElementById('forecastBody').innerHTML = `<tr><td colspan="5" style="color:var(--muted);">${msg}</td></tr>`;
 }
 
 function analyse() {
   const recent = parseValues(document.getElementById('recent').value);
   const n = recent.length;
   const w = Number(document.getElementById('window').value);
-  const min = Math.max(5, Number(document.getElementById('minMatches').value) || 30);
 
   if (n < w) {
-    setText('recentStatus', `Enter at least ${w} valid multipliers (currently ${n}) for the selected lookback window.`);
-    clearForecast(`Enter at least ${w} rounds in Step 1 to generate the 5-round forecast.`);
-    clearEvidence();
+    setText('recentStatus', `Enter at least ${w} valid multipliers (currently ${n}) for the selected match length.`);
+    resetCards(`Enter at least ${w} rounds on the left to predict the next 5 rounds.`);
     return;
   }
 
-  const hit = recent.filter(v => v >= 1.05).length;
+  const hit = recent.filter(v => v > 1.05).length;
   const rateText = `${pct(hit / n)} (${hit}/${n})`;
   setText('recentRate', rateText);
-  setText('recentStatus', `Analysed ${n} rounds · Hit rate: ${rateText} · Latest: ${recent[n - 1].toFixed(2)}x`);
+  setText('recentStatus', `Loaded ${n} rounds (Rounds 1–${n}) · Predicting Rounds ${n + 1} to ${n + 5}`);
+  setText('horizonRangeTag', `Rounds ${n + 1} to ${n + 5}`);
+  setText('horizonSub', `Probability that Round ${n + 1}, ${n + 2}, ${n + 3}, ${n + 4}, and ${n + 5} will score higher than 1.05x:`);
 
   const neededHistory = w + 5;
   if (history.length < neededHistory) {
-    resetEstimate(
-      `Need at least ${neededHistory} historical rounds in the database to check 5 follow-up rounds (currently ${history.length}).`
-    );
-    clearForecast(`Add at least ${neededHistory} historical rounds to calculate the 5-round percentages.`);
-    clearEvidence();
+    resetCards(`Need at least ${neededHistory} rounds in the dataset (currently ${history.length}).`);
     return;
   }
 
   const target = recent.slice(-w).map(band);
   let matches = 0;
   const followHits = [0, 0, 0, 0, 0];
-  const matchedWindows = [];
 
   for (let i = 0; i <= history.length - w - 5; i++) {
     let same = true;
@@ -2826,139 +620,88 @@ function analyse() {
     }
     if (same) {
       matches++;
-      const follow = [];
       for (let k = 0; k < 5; k++) {
-        const val = history[i + w + k];
-        follow.push(val);
-        if (val >= 1.05) followHits[k]++;
+        if (history[i + w + k] > 1.05) followHits[k]++;
       }
-      matchedWindows.push({
-        timestamp: historyMeta[i + w - 1]?.timestamp || '',
-        seq: history.slice(i, i + w),
-        follow
-      });
     }
   }
 
-  const success = followHits[0];
-  const baseN = history.length - 1;
-  const baseHits = history.slice(1).filter(v => v >= 1.05).length;
-  const base = baseN ? baseHits / baseN : 0;
-
   setText('matches', matches.toLocaleString());
-  setText('successes', matches ? `${success.toLocaleString()} / ${matches}` : '0');
-  setText('baseRate', baseN ? pct(base) : '—');
 
   if (!matches) {
-    resetEstimate(
-      `0 matching sequences found for the last ${w} rounds. Lower the "Sequence lookback window" (e.g., to 4) or expand your historical dataset.`
-    );
-    clearForecast(`0 matches found for a ${w}-round pattern.`);
-    clearEvidence('0 matching historical windows found for this sequence.');
+    resetCards(`0 matching sequences found in the dataset for the last ${w} rounds. Try lowering "Pattern match length" to 2 or 3.`);
+    const noteEl = document.getElementById('assessmentNote');
+    noteEl.textContent = `No exact ${w}-round band matches found in the current ${history.length}-round dataset. Switch "Pattern match length" to 2 or 3 rounds for broader matching.`;
+    noteEl.className = 'notice warn';
     return;
   }
 
-  const p = success / matches;
-  const diff = p - base;
-  const ci = wilson(success, matches);
-  renderForecast(followHits, matches, n, base);
-  renderEvidence(matchedWindows);
-
-  setText('estimate', pct(p));
-  setText('estimateLabel', `${success.toLocaleString()} of ${matches.toLocaleString()} historical follow-ups reached ≥ 1.05x.`);
-  document.getElementById('meterFill').style.width = (p * 100) + '%';
-  setText('confidence', `95% Wilson CI: ${pct(ci[0])} – ${pct(ci[1])}`);
-  const liftEl = document.getElementById('liftBadge');
-  liftEl.textContent = `Lift vs DB: ${fmtLift(diff)}`;
-  liftEl.style.color = diff >= 0 ? 'var(--green)' : 'var(--red)';
-
-  const enough = matches >= min;
-  let note = enough
-    ? `Sample size (${matches}) meets your ${min}-match threshold. `
-    : `Small sample warning: only ${matches} matches found (below your ${min} threshold). `;
-  note += `Database baseline is ${pct(base)}. `;
-  note += Math.abs(diff) < 0.03
-    ? 'Observed rate is close to baseline (minimal apparent lift).'
-    : 'Deviation from baseline is descriptive of past data, not a guarantee for independent future outcomes.';
-
-  const noteEl = document.getElementById('assessmentNote');
-  noteEl.textContent = note;
-  noteEl.className = 'notice ' + (enough ? '' : 'warn');
-
-  lastEstimate = { estimate: p * 100, matches, success, window: w };
-  logs.push({
-    date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    estimate: p * 100,
-    matches,
-    actual: null,
-    outcome: 'Pending'
+  const rows = followHits.map((h, i) => {
+    const ci = wilson(h, matches);
+    const p = h / matches;
+    return {
+      offset: i + 1,
+      roundNum: n + i + 1,
+      hits: h,
+      p,
+      lo: ci[0],
+      hi: ci[1]
+    };
   });
-  save();
-}
 
-function clearForecast(msg) {
-  document.getElementById('forecastBody').innerHTML = `<tr><td colspan="6" style="color:var(--muted);">${msg}</td></tr>`;
-}
-
-function renderForecast(hits, n, inputLen, base) {
-  const rows = hits.map((h, i) => {
-    const ci = wilson(h, n);
-    const p = h / n;
-    return { offset: i + 1, roundNum: inputLen + i + 1, hits: h, p, diff: p - base, lo: ci[0], hi: ci[1] };
-  });
+  const maxP = Math.max(...rows.map(r => r.p));
   const ranked = [...rows].sort((a, b) => b.p - a.p);
-  const best = ranked[0];
+  const rankMap = new Map(ranked.map((r, idx) => [r.offset, idx + 1]));
 
-  document.getElementById('forecastBody').innerHTML = ranked.map((r, i) => {
-    const diffCls = r.diff >= 0 ? 'tag-ok' : 'tag-no';
+  document.getElementById('horizonCards').innerHTML = rows.map(r => {
+    const isBest = r.p === maxP && maxP > 0;
+    return `
+      <div class="h-card ${isBest ? 'best' : ''}">
+        <div class="h-round">Round ${r.roundNum}</div>
+        <div class="h-offset">Next +${r.offset}</div>
+        <div class="h-pct">${pct(r.p)}</div>
+        <div class="h-sub">${r.hits} / ${matches} hits</div>
+        <div class="h-bar"><div style="width:${Math.round(r.p * 100)}%"></div></div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('forecastBody').innerHTML = rows.map(r => {
+    const rk = rankMap.get(r.offset);
     return `
       <tr>
-        <td><strong>#${i + 1}</strong></td>
-        <td>Next +${r.offset} <span style="color:var(--muted);font-size:11.5px;">(Round ${r.roundNum})</span></td>
-        <td>${r.hits} / ${n}</td>
+        <td><strong>Round ${r.roundNum}</strong> <span style="color:var(--muted);font-size:11.5px;">(Next +${r.offset})</span></td>
+        <td>#${rk}</td>
+        <td>${r.hits} / ${matches}</td>
         <td>
-          <span class="bar-inline" style="width:${Math.round(r.p * 60)}px"></span>
+          <span class="bar-inline" style="width:${Math.round(r.p * 65)}px"></span>
           <strong>${pct(r.p)}</strong>
         </td>
-        <td class="${diffCls}">${fmtLift(r.diff)}</td>
         <td>${pct(r.lo)} – ${pct(r.hi)}</td>
       </tr>`;
   }).join('');
 
-  setText('forecastNote', `Strongest historical position: Next +${best.offset} at ${pct(best.p)} (${best.hits}/${n} matches, ${fmtLift(best.diff)} vs DB).`);
-}
-
-function resetEstimate(msg) {
-  clearForecast('No forecast available.');
-  clearEvidence();
-  setText('estimate', '—');
-  setText('estimateLabel', 'Insufficient data for estimate.');
-  document.getElementById('meterFill').style.width = '0%';
-  setText('confidence', '95% Wilson CI: —');
-  setText('liftBadge', 'Lift vs DB: —');
+  const best = ranked[0];
   const noteEl = document.getElementById('assessmentNote');
-  noteEl.textContent = msg;
-  noteEl.className = 'notice warn';
-  lastEstimate = null;
+  noteEl.textContent = `Found ${matches} matching historical sequences (using last ${w} rounds). Strongest position is Round ${best.roundNum} (+${best.offset}) at ${pct(best.p)} (${best.hits}/${matches} exceeded 1.05x).`;
+  noteEl.className = matches >= 5 ? 'notice' : 'notice warn';
 }
 
 /* Event Listeners */
 document.getElementById('recent').addEventListener('input', renderRecentPills);
-document.getElementById('window').addEventListener('change', renderRecentPills);
+document.getElementById('window').addEventListener('change', () => {
+  renderRecentPills();
+  if (parseValues(document.getElementById('recent').value).length > 0) analyse();
+});
 document.getElementById('analyse').onclick = analyse;
 
 document.getElementById('clearRecent').onclick = () => {
   document.getElementById('recent').value = '';
   renderRecentPills();
   setText('recentStatus', 'Input cleared.');
-};
-
-document.getElementById('pushRecentToDb').onclick = () => {
-  const vals = parseValues(document.getElementById('recent').value);
-  if (!vals.length) { alert('Enter valid multipliers first.'); return; }
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  appendRows(vals.map(v => ({ multiplier: v, timestamp: now, num_bets: '', total_bet_amount: '' })));
-  setText('recentStatus', `Appended ${vals.length} rounds to historical database.`);
+  setText('recentRate', '—');
+  setText('matches', '—');
+  setText('horizonRangeTag', 'Rounds +1 to +5');
+  resetCards('Click "Predict Next 5 Rounds" to calculate probabilities.');
 };
 
 document.getElementById('addHistory').onclick = () => {
@@ -2966,7 +709,7 @@ document.getElementById('addHistory').onclick = () => {
   if (!rows.length) { alert('No valid multipliers found.'); return; }
   appendRows(rows);
   document.getElementById('historyPaste').value = '';
-  setText('dbStatus', `Added ${rows.length.toLocaleString()} new rows (${history.length.toLocaleString()} total).`);
+  setText('dbStatus', `Added ${rows.length.toLocaleString()} rounds (${history.length.toLocaleString()} total).`);
 };
 
 document.getElementById('file').onchange = async e => {
@@ -2975,49 +718,21 @@ document.getElementById('file').onchange = async e => {
   const rows = parseHistoricalText(await f.text());
   if (!rows.length) { alert('No valid multiplier records found in file.'); e.target.value = ''; return; }
   appendRows(rows);
-  setText('dbStatus', `Imported ${rows.length.toLocaleString()} rows (${history.length.toLocaleString()} total).`);
+  setText('dbStatus', `Imported ${rows.length.toLocaleString()} rounds (${history.length.toLocaleString()} total).`);
   e.target.value = '';
 };
 
-document.getElementById('reloadCodeData').onclick = () => {
-  const added = syncEmbeddedDataset(false);
-  if (added > 0) {
-    setText('dbStatus', `Synced ${added.toLocaleString()} new rows from EMBEDDED_DATASET.`);
-  } else {
-    alert('All rows in EMBEDDED_DATASET are already synced. Paste new rows into EMBEDDED_DATASET in the HTML code and reload.');
-  }
-};
-
-document.getElementById('forceCodeData').onclick = () => {
-  if (!confirm('Reload all rows from EMBEDDED_DATASET into the browser database?')) return;
-  const added = syncEmbeddedDataset(true);
-  setText('dbStatus', `Force re-synced ${added.toLocaleString()} rows from EMBEDDED_DATASET.`);
-};
-
-document.getElementById('dedupeDb').onclick = () => {
-  if (!history.length) return;
-  const newH = [], newM = [];
-  let removed = 0;
-  for (let i = 0; i < history.length; i++) {
-    const ts = historyMeta[i]?.timestamp;
-    const prevTs = newM[newM.length - 1]?.timestamp;
-    if (ts && prevTs && ts === prevTs && history[i] === newH[newH.length - 1]) {
-      removed++;
-      continue;
-    }
-    newH.push(history[i]);
-    newM.push(historyMeta[i]);
-  }
-  history = newH; historyMeta = newM; save();
-  setText('dbStatus', `Removed ${removed} duplicate timestamped rows (${history.length.toLocaleString()} remaining).`);
+document.getElementById('resetTo100').onclick = () => {
+  const count = initEmbeddedDataset(true);
+  setText('dbStatus', `Restored default ${count} rounds.`);
+  if (parseValues(document.getElementById('recent').value).length > 0) analyse();
 };
 
 document.getElementById('clearHistory').onclick = () => {
-  if (confirm('Delete all locally stored historical results? (Reloading will re-import EMBEDDED_DATASET)')) {
+  if (confirm('Clear all historical rounds from browser storage?')) {
     history = []; historyMeta = [];
-    localStorage.removeItem(CODE_SYNC_KEY);
     save();
-    resetEstimate('Historical database cleared.');
+    resetCards('Reference dataset cleared. Click "Restore 100-Row Default" or import a CSV.');
   }
 };
 
@@ -3027,62 +742,38 @@ document.getElementById('export').onclick = () => {
     const m = historyMeta[i] || {};
     lines.push([m.timestamp || '', v, m.num_bets ?? '', m.total_bet_amount ?? ''].join(','));
   });
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const blob = new Blob([lines.join('
+')], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'aviator_historical_results.csv';
+  a.download = 'aviator_100_dataset.csv';
   a.click();
   URL.revokeObjectURL(a.href);
 };
 
-document.getElementById('clearLog').onclick = () => {
-  if (!logs.length) return;
-  logs = [];
-  save();
-  setText('scoreStatus', 'Session log cleared.');
-};
-
-document.getElementById('score').onclick = () => {
+document.getElementById('recordNext').onclick = () => {
   const v = Number(document.getElementById('actualNext').value);
   if (!Number.isFinite(v) || v < 1) {
-    setText('scoreStatus', 'Enter a valid multiplier (1.00x or higher).');
+    setText('liveStatus', 'Enter a valid multiplier (1.00 or higher).');
     return;
   }
-  const pending = [...logs].reverse().find(r => r.actual == null);
-  if (!pending) {
-    setText('scoreStatus', 'Run an analysis first to create a pending prediction.');
-    return;
-  }
-  pending.actual = v;
-  pending.outcome = v >= 1.05 ? 'Reached ≥1.05x' : 'Below 1.05x';
-  history.push(v);
-  historyMeta.push({ timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19), num_bets: '', total_bet_amount: '' });
-  document.getElementById('actualNext').value = '';
-  save();
+  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  appendRows([{ multiplier: v, timestamp: now, num_bets: '', total_bet_amount: '' }]);
 
-  const autoAdv = document.getElementById('autoAdvance').checked;
-  if (autoAdv) {
-    const recentEl = document.getElementById('recent');
-    const currentVals = parseValues(recentEl.value);
-    const w = Number(document.getElementById('window').value);
-    const nextSeq = [...currentVals, v].slice(-Math.max(w, 10));
-    recentEl.value = nextSeq.map(x => x.toFixed(2)).join(', ');
-    renderRecentPills();
-    analyse();
-    setText('scoreStatus', `Scored ${v.toFixed(2)}x, appended to DB, and updated sequence.`);
-  } else {
-    setText('scoreStatus', `Scored ${v.toFixed(2)}x and appended it to the database.`);
-  }
+  const recentEl = document.getElementById('recent');
+  const currentVals = parseValues(recentEl.value);
+  const nextVals = [...currentVals, v];
+  recentEl.value = nextVals.map(x => x.toFixed(2)).join(', ');
+  document.getElementById('actualNext').value = '';
+  renderRecentPills();
+  analyse();
+  setText('liveStatus', `Added ${v.toFixed(2)}x as Round ${nextVals.length} and updated predictions for Rounds ${nextVals.length + 1}–${nextVals.length + 5}.`);
 };
 
 /* Boot */
-const newlySynced = syncEmbeddedDataset(false);
+initEmbeddedDataset(false);
 updateDb();
-renderLog();
 renderRecentPills();
-if (newlySynced > 0) {
-  document.getElementById('dbStatus').textContent += ` (+${newlySynced.toLocaleString()} loaded from code)`;
-}
 </script>
 </body>
 </html>
