@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aviator 1.05+ Intelligence Pro — 1.00–1.05x × R11–R16 Matrix</title>
+  <title>Aviator Single Multiplier Predictor (1.00x) — 11th to 16th Round</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,20 +34,20 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
     <!-- Top Header -->
     <header class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-xl shadow-black/40 mb-6">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 mb-2">
             <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            MULTIPLIERS 1.00–1.05 × ROUNDS R11–R16 MATRIX
+            SINGLE MULTIPLIER PROBABILITY · 11TH TO 16TH ROUND
           </div>
           <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
-            Aviator <span class="text-cyan-400">1.05+</span> Intelligence Pro
+            Single Multiplier <span id="headerMultLabel" class="text-cyan-400">1.00x</span> Round Predictor
           </h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">
-            Enter your latest multipliers (e.g. 10 rounds), set lookback (<span class="font-mono text-cyan-300">w</span>) and minimum matches, and click <span class="text-cyan-300 font-semibold">Analyse</span> to compare against historical data and populate projected probabilities for <span class="font-mono text-slate-200">1.00x–1.05x</span> across <span class="font-mono text-cyan-300">R11–R16</span>.
+            Enter your recent rounds (e.g. 10 rounds) and choose a single target multiplier (default <span class="font-mono text-cyan-300">1.00</span>) to compare against historical data and view the probability of landing that exact multiplier across the <span class="font-mono text-slate-200">11th to 16th</span> round.
           </p>
         </div>
 
@@ -58,15 +58,15 @@
             <div id="stat-db-count" class="text-sm sm:text-base font-mono font-bold text-cyan-300 mt-0.5">360</div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Base ≥ 1.05x / 1.50x</div>
-            <div id="stat-base-rate" class="text-sm sm:text-base font-mono font-bold text-emerald-400 mt-0.5">—</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Target Multiplier</div>
+            <div id="stat-target-mult" class="text-sm sm:text-base font-mono font-bold text-emerald-400 mt-0.5">1.00x</div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Sequence Len</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Input Rounds</div>
             <div id="stat-seq-len" class="text-sm sm:text-base font-mono font-bold text-slate-100 mt-0.5">—</div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Comparable Matches</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Historical Matches</div>
             <div id="stat-matches" class="text-sm sm:text-base font-mono font-bold text-amber-300 mt-0.5">—</div>
           </div>
         </div>
@@ -75,68 +75,46 @@
 
     <!-- Main Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left Column: Sequence Input, Active Sequence & Lookback / Min Matches -->
+      <!-- Left Column: Inputs -->
       <section class="lg:col-span-5">
         <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-5 shadow-lg shadow-black/30">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               <span class="w-2 h-5 rounded-full bg-cyan-400"></span>
-              Latest Rounds (Newest ← Left)
+              Recent Rounds (Newest ← Left)
             </h2>
             <div class="flex items-center gap-1.5">
-              <button id="btn-undo" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Undo</button>
               <button id="btn-sample" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition cursor-pointer">Sample</button>
-              <button id="btn-clear-recent" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer">Clear</button>
+              <button id="btn-clear" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer">Clear</button>
             </div>
           </div>
 
-          <p class="text-xs text-slate-400 mb-3">
-            Enter at least <strong class="text-slate-200">10 multipliers</strong> (<strong class="text-cyan-300">newest on left</strong>, oldest on right).
-          </p>
-
-          <div class="flex flex-col sm:flex-row gap-2 mb-2.5">
+          <div class="mb-3">
+            <label for="recent" class="block text-xs text-slate-300 font-medium mb-1">
+              Inputted Rounds (e.g. 10 rounds, newest on left)
+            </label>
             <input
               id="recent"
               type="text"
               placeholder="1.35, 2.10, 1.09, 1.22, 3.20, 1.65, 1.08, 2.30, 1.45, 1.12"
-              class="w-full flex-1 rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition"
             />
-            <button id="analyse" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-md shadow-cyan-500/20 cursor-pointer shrink-0">
-              Analyse
-            </button>
           </div>
 
-          <div class="flex items-center gap-2 mb-3">
-            <input
-              id="quick-add-input"
-              type="number"
-              step="0.01"
-              min="1.00"
-              placeholder="Add newest on left (e.g. 1.72)"
-              class="flex-1 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white placeholder-slate-500 outline-none transition"
-            />
-            <button id="btn-quick-add" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer shrink-0">
-              + Add Front
-            </button>
-          </div>
-
-          <div id="recentStatus" class="text-xs text-slate-400 mb-3">Click Analyse to compare with historical data and populate the matrix.</div>
-
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3 space-y-2 mb-4">
-            <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400">
-              <span>Active Sequence (Newest ← Left | Oldest → Right)</span>
-              <span id="pill-count-label" class="font-mono text-cyan-300">0 items</span>
-            </div>
-            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 flex items-center justify-between gap-2">
-              <span class="text-[10px] font-mono uppercase text-cyan-400 shrink-0">Order:</span>
-              <div id="active-sequence-line" class="text-xs font-mono font-semibold text-slate-100 text-right break-all">—</div>
-            </div>
-            <div id="sequence-pills" class="flex flex-wrap gap-1.5 min-h-[36px] items-center"></div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-3 mb-4">
             <div>
-              <label for="window" class="block text-xs text-slate-300 font-medium mb-1">Lookback Input (w)</label>
+              <label for="singleMultiplier" class="block text-xs text-slate-300 font-medium mb-1">Single Multiplier</label>
+              <input
+                id="singleMultiplier"
+                type="number"
+                step="0.01"
+                min="1.00"
+                value="1.00"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none"
+              />
+            </div>
+            <div>
+              <label for="window" class="block text-xs text-slate-300 font-medium mb-1">Lookback Window (w)</label>
               <select id="window" class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none">
                 <option value="10">10</option>
                 <option value="8">8</option>
@@ -144,45 +122,44 @@
                 <option value="5">5</option>
               </select>
             </div>
-            <div>
-              <label for="minMatches" class="block text-xs text-slate-300 font-medium mb-1">Min Matches</label>
-              <input id="minMatches" type="number" min="5" max="500" value="15" class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none">
-            </div>
+          </div>
+
+          <button id="analyse" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-md shadow-cyan-500/20 cursor-pointer">
+            Predict 11th–16th Round
+          </button>
+
+          <div id="statusText" class="text-xs text-slate-400 mt-3">
+            Enter your rounds and click <span class="text-cyan-300 font-semibold">Predict 11th–16th Round</span>.
           </div>
         </div>
       </section>
 
-      <!-- Right Column: Dynamic Matrix Table (Multipliers 1.00 to 1.05 vs R11 to R16) -->
+      <!-- Right Column: Single Multiplier Round-by-Round Prediction (11th to 16th Round) -->
       <section class="lg:col-span-7">
         <div class="rounded-2xl bg-slate-900/90 border border-emerald-500/25 p-4 sm:p-6 shadow-xl shadow-black/35">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-            <div>
-              <h2 id="matrixHeading" class="text-base sm:text-lg font-bold text-white">
-                Projected Probabilities Matrix: Multipliers (1.00–1.05) vs Rounds (R11–R16)
-              </h2>
-              <p id="matrixMeta" class="text-xs text-slate-400 mt-0.5">
-                Populates once <span class="text-cyan-300 font-semibold">Analyse</span> is pressed. Lowest probability for <span class="font-mono text-slate-200">1.00–1.04</span> is highlighted in <span class="text-emerald-300 font-semibold">green</span>; highest probability for <span class="font-mono text-emerald-300">1.05+</span> is highlighted in <span class="text-emerald-300 font-semibold">green</span>.
-              </p>
-            </div>
+          <div class="mb-4">
+            <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">
+              Probability of <span class="text-emerald-300 font-mono">1.00x</span> in 11th to 16th Round
+            </h2>
+            <p id="resultMeta" class="text-xs text-slate-400 mt-0.5">
+              Based on matching your inputted rounds against historical data. Lowest probability round is highlighted in <span class="text-emerald-300 font-semibold">green</span>.
+            </p>
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-slate-800/90">
             <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
               <thead>
-                <tr id="matrixHead" class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase text-slate-400">
-                  <th class="py-2.5 px-3">multipliers</th>
-                  <th class="py-2.5 px-3">R11</th>
-                  <th class="py-2.5 px-3">R12</th>
-                  <th class="py-2.5 px-3">R13</th>
-                  <th class="py-2.5 px-3">R14</th>
-                  <th class="py-2.5 px-3">R15</th>
-                  <th class="py-2.5 px-3">R16</th>
+                <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                  <th class="py-2.5 px-3">Round</th>
+                  <th class="py-2.5 px-3">Multiplier</th>
+                  <th class="py-2.5 px-3">Historical Hits</th>
+                  <th class="py-2.5 px-3">Probability</th>
                 </tr>
               </thead>
-              <tbody id="matrixBody" class="divide-y divide-slate-800/70">
+              <tbody id="predictionBody" class="divide-y divide-slate-800/70">
                 <tr>
-                  <td colspan="7" class="py-4 px-3 text-slate-400">
-                    Enter your rounds (e.g. 10 rounds) and click <span class="text-cyan-300 font-semibold">Analyse</span> to compare against historical data and populate projected probabilities for 1.00 to 1.05 across R11 to R16.
+                  <td colspan="4" class="py-4 px-3 text-slate-400">
+                    Click <span class="text-cyan-300 font-semibold">Predict 11th–16th Round</span> to calculate historical probabilities.
                   </td>
                 </tr>
               </tbody>
@@ -191,16 +168,9 @@
         </div>
       </section>
     </div>
-
-    <footer class="text-center text-xs text-slate-500 mt-8">
-      Aviator 1.05+ Intelligence Pro · For statistical exploration only, not betting advice.
-    </footer>
   </div>
 
   <script>
-    /**
-     * Embedded 360-round Aviator multiplier dataset (ordered newest -> oldest, index 0 = newest).
-     */
     const HISTORICAL_DATASET = [
       1.42, 1.03, 2.18, 1.65, 1.00, 4.85, 1.22, 1.89, 1.04, 1.15,
       3.40, 1.56, 1.02, 1.11, 2.74, 1.93, 1.04, 6.20, 1.31, 1.18,
@@ -240,20 +210,20 @@
       1.04, 1.91, 1.48, 1.00, 2.54, 1.77, 1.03, 1.15, 1.83, 3.67
     ];
 
-    const SAMPLE_SEQUENCE = [1.35, 2.10, 1.09, 1.22, 3.20, 1.65, 1.08, 2.30, 1.45, 1.12];
-    const MULTIPLIERS_100_TO_105 = [1.00, 1.01, 1.02, 1.03, 1.04, 1.05];
+    const SAMPLE_ROUNDS = [1.35, 2.10, 1.09, 1.22, 3.20, 1.65, 1.08, 2.30, 1.45, 1.12];
+    const TARGET_ROUNDS = ['11th Round (R11)', '12th Round (R12)', '13th Round (R13)', '14th Round (R14)', '15th Round (R15)', '16th Round (R16)'];
 
-    function formatMult(val) {
-      return Number(val).toFixed(2).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '.00');
+    function formatMult(v) {
+      return Number(v).toFixed(2);
     }
 
-    function parseValues(s) {
+    function parseRounds(s) {
       return s
         .split(/[\s,;]+/)
         .map((x) => x.trim().replace(/[xX]$/, ''))
         .filter(Boolean)
         .map(Number)
-        .filter((v) => Number.isFinite(v) && v >= 1 && v < 100000)
+        .filter((v) => Number.isFinite(v) && v >= 1.0 && v < 100000)
         .map((v) => Math.round(v * 100) / 100);
     }
 
@@ -270,119 +240,38 @@
       return (100 * x).toFixed(1) + '%';
     }
 
-    function updateBaseStats() {
-      document.getElementById('stat-db-count').textContent = HISTORICAL_DATASET.length.toLocaleString();
-      const base105 = HISTORICAL_DATASET.filter((v) => v >= 1.05).length / HISTORICAL_DATASET.length;
-      const base150 = HISTORICAL_DATASET.filter((v) => v >= 1.5).length / HISTORICAL_DATASET.length;
-      document.getElementById('stat-base-rate').textContent = `${pct(base105)} / ${pct(base150)}`;
-    }
-
-    function syncInputFromSequence(seq) {
-      document.getElementById('recent').value = seq.map(formatMult).join(', ');
-    }
-
-    function renderSequenceBox(seq, lookbackW) {
-      const total = seq.length;
-      document.getElementById('pill-count-label').textContent = `${total} ${total === 1 ? 'item' : 'items'}`;
-      document.getElementById('stat-seq-len').textContent = String(total);
-
-      const lineEl = document.getElementById('active-sequence-line');
-      const pillsEl = document.getElementById('sequence-pills');
-
-      if (!total) {
-        lineEl.textContent = 'Empty';
-        pillsEl.innerHTML = `<span class="text-xs text-slate-500 italic">No recent multipliers entered.</span>`;
-        return;
-      }
-
-      lineEl.innerHTML = seq
-        .map((v, idx) =>
-          idx === 0
-            ? `<span class="text-cyan-300 font-bold">${formatMult(v)}</span>`
-            : `<span class="text-slate-200">${formatMult(v)}</span>`
-        )
-        .join('<span class="text-slate-500">, </span>');
-
-      pillsEl.innerHTML = seq
-        .map((v, idx) => {
-          const isTarget150 = v >= 1.5;
-          const isAvoidLow = v >= 1.0 && v <= 1.04;
-          const tone = isTarget150
-            ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
-            : isAvoidLow
-            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-            : 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30';
-          const activeRing = idx < lookbackW ? 'ring-1 ring-cyan-400/60' : 'opacity-75';
-          const badge =
-            idx === 0
-              ? `<span class="text-[9px] uppercase px-1 rounded bg-cyan-400/20 text-cyan-300 font-bold">NEW</span>`
-              : `<span class="text-[9px] text-slate-400">#${total - idx}</span>`;
-
-          return `
-            <button type="button" data-idx="${idx}" title="Click to remove ${formatMult(v)}x"
-              class="seq-pill inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono font-semibold border ${tone} ${activeRing} transition cursor-pointer">
-              ${badge}
-              <span>${formatMult(v)}x</span>
-              <span class="text-[10px] opacity-70">×</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      pillsEl.querySelectorAll('.seq-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.getAttribute('data-idx'));
-          const current = parseValues(document.getElementById('recent').value);
-          current.splice(idx, 1);
-          syncInputFromSequence(current);
-          renderSequenceBox(current, Number(document.getElementById('window').value));
-        });
-      });
-    }
-
-    function setMatrixMessage(msg) {
-      document.getElementById('matrixBody').innerHTML =
-        `<tr><td colspan="7" class="py-4 px-3 text-slate-400">${msg}</td></tr>`;
-    }
-
-    function populateMatrix() {
+    function predictSingleMultiplier() {
+      const rounds = parseRounds(document.getElementById('recent').value);
+      const rawTarget = Number(document.getElementById('singleMultiplier').value);
+      const targetMult = Number.isFinite(rawTarget) && rawTarget >= 1.0
+        ? Math.round(rawTarget * 100) / 100
+        : 1.00;
       const w = Number(document.getElementById('window').value);
-      const minMatches = Math.max(5, Number(document.getElementById('minMatches').value) || 15);
-      const recent = parseValues(document.getElementById('recent').value);
-      const n = recent.length;
 
-      renderSequenceBox(recent, w);
-      updateBaseStats();
+      document.getElementById('stat-db-count').textContent = HISTORICAL_DATASET.length.toLocaleString();
+      document.getElementById('stat-target-mult').textContent = `${formatMult(targetMult)}x`;
+      document.getElementById('headerMultLabel').textContent = `${formatMult(targetMult)}x`;
+      document.getElementById('stat-seq-len').textContent = rounds.length ? String(rounds.length) : '—';
+      document.getElementById('resultHeading').innerHTML =
+        `Probability of <span class="text-emerald-300 font-mono">${formatMult(targetMult)}x</span> in 11th to 16th Round`;
 
-      if (n < 10) {
-        document.getElementById('recentStatus').textContent =
-          'Please enter at least 10 valid multipliers (minimum 1.00x), then click Analyse.';
-        document.getElementById('stat-matches').textContent = '—';
-        document.getElementById('matrixMeta').textContent =
-          'Enter at least 10 rounds and click Analyse to compare with historical data.';
-        setMatrixMessage('Enter at least 10 multipliers and press Analyse to populate the R11–R16 matrix.');
-        return;
-      }
-
-      if (n < w) {
-        document.getElementById('recentStatus').textContent =
-          `Enter at least ${w} rounds to match lookback w = ${w}, then click Analyse.`;
+      if (rounds.length < w) {
         document.getElementById('stat-matches').textContent = '0';
-        setMatrixMessage(`Sequence length (${n}) is shorter than lookback w (${w}).`);
+        document.getElementById('statusText').textContent =
+          `Enter at least ${w} rounds to match lookback w = ${w}.`;
+        document.getElementById('predictionBody').innerHTML =
+          `<tr><td colspan="4" class="py-4 px-3 text-slate-400">Enter at least ${w} multipliers and click Predict.</td></tr>`;
         return;
       }
 
-      const target = recent.slice(0, w).map(band);
-      // roundCounts[rIdx][mIdx] where rIdx = 0..5 corresponds to R11..R16
-      const roundCounts = Array.from({ length: 6 }, () =>
-        Array(MULTIPLIERS_100_TO_105.length).fill(0)
-      );
+      const targetPattern = rounds.slice(0, w).map(band);
+      const counts = Array(6).fill(0);
       let matches = 0;
 
       for (let i = 6; i <= HISTORICAL_DATASET.length - w; i++) {
         let same = true;
         for (let j = 0; j < w; j++) {
-          if (band(HISTORICAL_DATASET[i + j]) !== target[j]) {
+          if (band(HISTORICAL_DATASET[i + j]) !== targetPattern[j]) {
             same = false;
             break;
           }
@@ -390,112 +279,63 @@
         if (!same) continue;
         matches++;
         for (let k = 0; k < 6; k++) {
-          const v = HISTORICAL_DATASET[i - 1 - k];
-          for (let m = 0; m < MULTIPLIERS_100_TO_105.length; m++) {
-            const mult = MULTIPLIERS_100_TO_105[m];
-            if (Math.abs(mult - 1.05) < 0.005) {
-              if (v >= 1.05) {
-                roundCounts[k][m]++;
-              }
-            } else if (Math.abs(v - mult) < 0.005) {
-              roundCounts[k][m]++;
-            }
+          const histVal = HISTORICAL_DATASET[i - 1 - k];
+          if (Math.abs(histVal - targetMult) < 0.005) {
+            counts[k]++;
           }
         }
       }
 
       document.getElementById('stat-matches').textContent = matches.toLocaleString();
-      document.getElementById('recentStatus').textContent =
-        `Analysed ${n} rounds (newest: ${formatMult(recent[0])}x) • w=${w} • ${matches} historical matches.`;
+      document.getElementById('statusText').textContent =
+        `Matched ${matches} historical windows (w=${w}) against ${rounds.length} inputted rounds for ${formatMult(targetMult)}x.`;
 
       if (!matches) {
-        document.getElementById('matrixMeta').textContent =
-          'No matching historical sequences found for this lookback window.';
-        setMatrixMessage('No comparable historical sequences found. Try a smaller lookback (w) and click Analyse.');
+        document.getElementById('resultMeta').textContent =
+          'No matching historical windows found for this sequence.';
+        document.getElementById('predictionBody').innerHTML =
+          `<tr><td colspan="4" class="py-4 px-3 text-slate-400">No historical matches found. Try a smaller lookback (w).</td></tr>`;
         return;
       }
 
-      const statusNote = matches >= minMatches
-        ? `Matches (${matches}) meet minimum (${minMatches}).`
-        : `Matches (${matches}) below minimum (${minMatches}).`;
+      const minCount = Math.min(...counts);
+      const maxCount = Math.max(...counts);
 
-      document.getElementById('matrixMeta').textContent =
-        `Projected probabilities for R11–R16 from ${matches} historical matches (w = ${w}). Lowest 1.00–1.04 in green; highest 1.05+ in green. ${statusNote}`;
+      document.getElementById('resultMeta').textContent =
+        `Comparing ${rounds.length} inputted rounds against ${HISTORICAL_DATASET.length} historical rounds (${matches} matches, w = ${w}). Lowest probability round for ${formatMult(targetMult)}x is highlighted in green.`;
 
-      document.getElementById('matrixBody').innerHTML = MULTIPLIERS_100_TO_105.map((mult, mIdx) => {
-        const is105 = Math.abs(mult - 1.05) < 0.005;
-        const countsAcrossRounds = roundCounts.map((r) => r[mIdx]);
-        const minC = Math.min(...countsAcrossRounds);
-        const maxC = Math.max(...countsAcrossRounds);
-
-        const cells = roundCounts
-          .map((r) => {
-            const c = r[mIdx];
-            let cls = 'text-slate-300';
-            if (maxC > minC) {
-              if (is105 && c === maxC) {
-                cls = 'text-emerald-300 font-extrabold bg-emerald-950/35';
-              } else if (!is105 && c === minC) {
-                cls = 'text-emerald-300 font-bold bg-emerald-950/25';
-              }
-            }
-            return `<td class="py-2.5 px-3 ${cls}">${pct(c / matches)} <span class="text-[11px] font-normal opacity-75">(${c}/${matches})</span></td>`;
-          })
-          .join('');
-
-        const labelText = is105 ? '1.05+' : mult.toFixed(2);
-        const labelCls = is105 ? 'text-emerald-300 font-bold' : 'text-slate-200 font-semibold';
-        return `<tr><td class="py-2.5 px-3 ${labelCls}">${labelText}</td>${cells}</tr>`;
+      document.getElementById('predictionBody').innerHTML = TARGET_ROUNDS.map((label, idx) => {
+        const c = counts[idx];
+        const prob = c / matches;
+        const isLowest = maxCount > minCount && c === minCount;
+        const rowCls = isLowest ? 'bg-emerald-950/30 text-emerald-300 font-bold' : 'text-slate-200';
+        return `
+          <tr class="${rowCls}">
+            <td class="py-2.5 px-3">${label}</td>
+            <td class="py-2.5 px-3">${formatMult(targetMult)}x</td>
+            <td class="py-2.5 px-3">${c} / ${matches}</td>
+            <td class="py-2.5 px-3">${pct(prob)}${isLowest ? ' <span class="text-[11px] uppercase ml-1">(Lowest)</span>' : ''}</td>
+          </tr>
+        `;
       }).join('');
     }
 
-    document.getElementById('analyse').onclick = populateMatrix;
-
-    document.getElementById('btn-quick-add').onclick = () => {
-      const raw = Number(document.getElementById('quick-add-input').value);
-      if (!Number.isFinite(raw) || raw < 1) {
-        document.getElementById('recentStatus').textContent = 'Enter a valid multiplier ≥ 1.00x to add on left.';
-        return;
-      }
-      const rounded = Math.round(raw * 100) / 100;
-      const current = parseValues(document.getElementById('recent').value);
-      current.unshift(rounded);
-      syncInputFromSequence(current);
-      document.getElementById('quick-add-input').value = '';
-      populateMatrix();
-    };
-
-    document.getElementById('quick-add-input').onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        document.getElementById('btn-quick-add').click();
-      }
-    };
-
-    document.getElementById('btn-undo').onclick = () => {
-      const current = parseValues(document.getElementById('recent').value);
-      if (!current.length) return;
-      current.shift();
-      syncInputFromSequence(current);
-      populateMatrix();
-    };
-
+    document.getElementById('analyse').onclick = predictSingleMultiplier;
     document.getElementById('btn-sample').onclick = () => {
-      syncInputFromSequence([...SAMPLE_SEQUENCE]);
-      populateMatrix();
+      document.getElementById('recent').value = SAMPLE_ROUNDS.map(formatMult).join(', ');
+      predictSingleMultiplier();
     };
-
-    document.getElementById('btn-clear-recent').onclick = () => {
+    document.getElementById('btn-clear').onclick = () => {
       document.getElementById('recent').value = '';
-      document.getElementById('recentStatus').textContent = 'Input cleared. Enter multipliers and click Analyse.';
-      renderSequenceBox([], Number(document.getElementById('window').value));
+      document.getElementById('stat-seq-len').textContent = '—';
       document.getElementById('stat-matches').textContent = '—';
-      setMatrixMessage('Enter your rounds and click Analyse to compare against historical data and populate R11–R16.');
+      document.getElementById('statusText').textContent = 'Cleared. Enter rounds and click Predict 11th–16th Round.';
+      document.getElementById('predictionBody').innerHTML =
+        `<tr><td colspan="4" class="py-4 px-3 text-slate-400">Enter your rounds and click Predict 11th–16th Round.</td></tr>`;
     };
 
-    syncInputFromSequence([...SAMPLE_SEQUENCE]);
-    renderSequenceBox([...SAMPLE_SEQUENCE], Number(document.getElementById('window').value));
-    updateBaseStats();
+    document.getElementById('recent').value = SAMPLE_ROUNDS.map(formatMult).join(', ');
+    predictSingleMultiplier();
   </script>
 </body>
 </html>
