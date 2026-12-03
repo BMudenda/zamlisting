@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aviator 1.50+ Intelligence Pro — 6-Round Horizon &amp; Low-Crash Avoidance</title>
+  <title>Aviator 1.05+ &amp; 1.50+ Intelligence Pro — Next 6 Rounds Forecast</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,13 +41,13 @@
         <div>
           <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 mb-2">
             <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            ≥ 1.50x TARGET ENGINE • LOW-CRASH AVOIDANCE (1.00x–1.04x)
+            6-ROUND PREDICTED MULTIPLIERS • PICK &amp; AVOID ENGINE
           </div>
           <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
-            Aviator <span class="text-cyan-400">1.50+</span> Intelligence Pro
+            Aviator <span class="text-cyan-400">1.05+</span> &amp; <span class="text-emerald-400">1.50+</span> Intelligence Pro
           </h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">
-            Identifies upcoming rounds with the highest historical probability of reaching <span class="text-emerald-300 font-medium">≥ 1.50x</span> while avoiding rounds with high <span class="text-rose-300 font-mono">1.00x–1.04x</span> crash risk.
+            Predicts multipliers for the next 6 rounds, marks the best round for <span class="text-cyan-300 font-medium">≥ 1.05x</span> and <span class="text-emerald-300 font-medium">≥ 1.50x</span>, and flags rounds with high <span class="text-rose-300 font-mono">1.00x–1.04x</span> crash risk.
           </p>
         </div>
 
@@ -58,7 +58,7 @@
             <div id="stat-db-count" class="text-sm sm:text-base font-mono font-bold text-cyan-300 mt-0.5">360</div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400">Base ≥ 1.50x Rate</div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Base ≥ 1.05x / 1.50x</div>
             <div id="stat-base-rate" class="text-sm sm:text-base font-mono font-bold text-emerald-400 mt-0.5">—</div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2">
@@ -144,11 +144,11 @@
             2. Prediction Settings
           </h2>
           <p class="text-xs text-slate-400 mb-3">
-            Matches broad multiplier bands across <code class="text-cyan-300">w</code> newest rounds against the 360-round dataset, scoring <code class="text-emerald-300">≥ 1.50x</code> probability vs. <code class="text-rose-300">1.00x–1.04x</code> crash risk across the next 6 positions.
+            Matches broad multiplier bands across <code class="text-cyan-300">w</code> newest rounds against the 360-round dataset, predicting the next 6 multipliers and marking safe <code class="text-cyan-300">≥ 1.05x</code> / <code class="text-emerald-300">≥ 1.50x</code> rounds.
           </p>
-          <div class="grid grid-cols-2 gap-3 mb-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
             <div>
-              <label for="window" class="block text-xs text-slate-300 font-medium mb-1">Sequence length (w)</label>
+              <label for="window" class="block text-xs text-slate-300 font-medium mb-1">Lookback (w)</label>
               <select id="window" class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none">
                 <option value="10">10</option>
                 <option value="8">8</option>
@@ -157,12 +157,19 @@
               </select>
             </div>
             <div>
-              <label for="minMatches" class="block text-xs text-slate-300 font-medium mb-1">Minimum matches</label>
+              <label for="estimator" class="block text-xs text-slate-300 font-medium mb-1">Multiplier Est.</label>
+              <select id="estimator" class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none">
+                <option value="median" selected>Median</option>
+                <option value="mean">Mean</option>
+              </select>
+            </div>
+            <div>
+              <label for="minMatches" class="block text-xs text-slate-300 font-medium mb-1">Min Matches</label>
               <input id="minMatches" type="number" min="5" max="500" value="15" class="w-full rounded-xl bg-slate-950 border border-slate-700/90 focus:border-cyan-400 px-3 py-2 text-xs sm:text-sm font-mono text-white outline-none">
             </div>
           </div>
           <div class="rounded-xl bg-slate-950/80 border-l-2 border-amber-400 px-3 py-2 text-xs text-slate-300">
-            Target: <span class="font-mono text-emerald-300">v ≥ 1.50x</span> • Avoid Zone: <span class="font-mono text-rose-300">1.00x–1.04x</span> • Net Edge = <span class="font-mono text-cyan-300">P(≥1.50x) − P(1.00–1.04x)</span>.
+            Safe Zone: <span class="font-mono text-cyan-300">≥ 1.05x</span> • Strong Target: <span class="font-mono text-emerald-300">≥ 1.50x</span> • Avoid Zone: <span class="font-mono text-rose-300">1.00x–1.04x</span>.
           </div>
         </div>
 
@@ -178,32 +185,35 @@
               <div id="nRecent" class="text-xl font-mono font-extrabold text-white mt-0.5">—</div>
             </div>
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">≥ 1.50x hits</div>
-              <div id="recentHit" class="text-xl font-mono font-extrabold text-emerald-300 mt-0.5">—</div>
+              <div class="text-[11px] text-slate-400">≥ 1.05x safe hits</div>
+              <div id="recentSafe105" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400">≥ 1.50x target hits</div>
+              <div id="recentHit150" class="text-xl font-mono font-extrabold text-emerald-300 mt-0.5">—</div>
             </div>
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
               <div class="text-[11px] text-slate-400">1.00x–1.04x lows</div>
               <div id="recentLow" class="text-xl font-mono font-extrabold text-rose-300 mt-0.5">—</div>
             </div>
-            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">Recent ≥ 1.50x rate</div>
-              <div id="recentRate" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">—</div>
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- Right Column: Best Candidate & 6-Round Tables -->
+      <!-- Right Column: Best Pick Banner, Predicted 6-Round Table & Crash Map -->
       <section class="lg:col-span-7 space-y-6">
-        <!-- 4. Best Candidate for ≥ 1.50x (Avoiding 1.00x–1.04x) -->
+        <!-- 4. Best Pick for ≥ 1.05x & ≥ 1.50x -->
         <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/25 p-4 sm:p-6 shadow-xl shadow-black/35">
-          <h2 class="text-base sm:text-lg font-bold text-white">4. Best Candidate for ≥ 1.50x (Low-Crash Safe)</h2>
+          <h2 class="text-base sm:text-lg font-bold text-white">4. Best Round to Pick (≥ 1.05x Safe &amp; ≥ 1.50x Target)</h2>
           <p class="text-xs text-slate-400 mt-0.5 mb-4">
-            Prioritizes upcoming rounds with high historical <span class="font-mono text-emerald-300">≥ 1.50x</span> probability and low <span class="font-mono text-rose-300">1.00x–1.04x</span> crash risk.
+            Highlights the exact upcoming round with the strongest <span class="font-mono text-cyan-300">≥ 1.05x</span> survival rate and <span class="font-mono text-emerald-300">≥ 1.50x</span> upside while avoiding <span class="font-mono text-rose-300">1.00x–1.04x</span> crash spikes.
           </p>
 
-          <div class="rounded-xl bg-gradient-to-r from-cyan-950/70 to-slate-900 border border-cyan-500/30 p-4 mb-4">
-            <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-mono">Top-ranked safe ≥ 1.50x round</div>
+          <div class="rounded-xl bg-gradient-to-r from-emerald-950/60 via-cyan-950/60 to-slate-900 border border-emerald-500/35 p-4 mb-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-mono font-bold">★ RECOMMENDED ROUND TO PICK</span>
+              <span id="pickBadgeTop" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">PICK</span>
+            </div>
             <div id="estimate" class="text-2xl sm:text-3xl font-mono font-extrabold text-white mt-1">—</div>
             <div id="estimateLabel" class="text-xs text-slate-300 mt-1">Enter at least 10 latest rounds to calculate.</div>
             <div class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden my-3">
@@ -214,37 +224,59 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">Comparable sequences</div>
+              <div class="text-[11px] text-slate-400">Comparable Matches</div>
               <div id="matches" class="text-lg font-mono font-bold text-amber-300 mt-0.5">—</div>
             </div>
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">≥ 1.50x hits (Top)</div>
+              <div class="text-[11px] text-slate-400">≥ 1.05x Safe (Pick)</div>
+              <div id="topSafe105" class="text-lg font-mono font-bold text-cyan-300 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <div class="text-[11px] text-slate-400">≥ 1.50x Chance (Pick)</div>
               <div id="successes" class="text-lg font-mono font-bold text-emerald-300 mt-0.5">—</div>
             </div>
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">1.00–1.04x risk (Top)</div>
+              <div class="text-[11px] text-slate-400">1.00–1.04x Risk (Pick)</div>
               <div id="topLowRisk" class="text-lg font-mono font-bold text-rose-300 mt-0.5">—</div>
-            </div>
-            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
-              <div class="text-[11px] text-slate-400">95% Wilson CI (≥1.50x)</div>
-              <div id="interval" class="text-sm sm:text-base font-mono font-bold text-slate-100 mt-1">—</div>
             </div>
           </div>
 
           <div id="assessmentNote" class="rounded-xl bg-slate-950/80 border-l-2 border-amber-400 px-3 py-2 text-xs text-slate-300">
-            The ranking balances high ≥ 1.50x probability against low 1.00x–1.04x crash risk. It is a historical estimate, not a guarantee.
+            The recommendation balances high ≥ 1.05x survival and ≥ 1.50x upside against low 1.00x–1.04x crash risk.
           </div>
         </div>
 
-        <!-- 5. Six-Round Comparison (R11–R16) -->
+        <!-- 5. Predicted Multipliers & Pick/Avoid Table for Next 6 Rounds -->
         <div class="rounded-2xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-xl shadow-black/35">
-          <h2 id="sixRoundHeading" class="text-base sm:text-lg font-bold text-white">5. Six-Round Comparison: R11–R16</h2>
-          <p class="text-xs text-slate-400 mt-0.5 mb-4">
-            Avoidance map for <span class="font-mono text-rose-300">1.00x–1.04x</span> (highest crash-risk cells highlighted in red, lowest in green) and full ranking for <span class="font-mono text-emerald-300">≥ 1.50x</span>.
-          </p>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h2 id="sixRoundHeading" class="text-base sm:text-lg font-bold text-white">5. Predicted Multipliers for Next 6 Rounds (R11–R16)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Shows predicted multiplier, <span class="font-mono text-cyan-300">≥ 1.05x</span> survival chance, <span class="font-mono text-emerald-300">≥ 1.50x</span> upside, <span class="font-mono text-rose-300">1.00–1.04x</span> crash risk, and the <span class="font-mono text-emerald-300">PICK</span> mark.
+              </p>
+            </div>
+          </div>
 
-          <h3 class="text-xs font-mono uppercase tracking-wider text-rose-300 mb-2">1.00x–1.04x Crash-Risk &amp; Avoidance Map</h3>
           <div class="overflow-x-auto rounded-xl border border-slate-800/90 mb-5">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
+              <thead>
+                <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                  <th class="py-2.5 px-3">Round</th>
+                  <th class="py-2.5 px-3">Predicted Mult</th>
+                  <th class="py-2.5 px-3">≥ 1.05x Chance</th>
+                  <th class="py-2.5 px-3">≥ 1.50x Chance</th>
+                  <th class="py-2.5 px-3">1.00–1.04x Risk</th>
+                  <th class="py-2.5 px-3">Decision Mark</th>
+                </tr>
+              </thead>
+              <tbody id="forecastBody" class="divide-y divide-slate-800/70">
+                <tr><td colspan="6" class="py-3 px-3 text-slate-400">Analyse your latest rounds to generate the 6-round forecast.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="text-xs font-mono uppercase tracking-wider text-rose-300 mb-2">1.00x–1.04x Crash-Risk Breakdown Across Next 6 Rounds</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-800/90 mb-3">
             <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
               <thead>
                 <tr id="lowMatrixHead" class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase text-slate-400">
@@ -258,39 +290,20 @@
                 </tr>
               </thead>
               <tbody id="lowMatrixBody" class="divide-y divide-slate-800/70">
-                <tr><td colspan="7" class="py-3 px-3 text-slate-400">Analyse your latest rounds to generate the comparison.</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-300 mb-2">Ranking by ≥ 1.50x Probability &amp; 1.00x–1.04x Avoidance</h3>
-          <div class="overflow-x-auto rounded-xl border border-slate-800/90 mb-3">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
-              <thead>
-                <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase text-slate-400">
-                  <th class="py-2.5 px-3">Rank</th>
-                  <th class="py-2.5 px-3">Round</th>
-                  <th class="py-2.5 px-3">≥ 1.50x Chance</th>
-                  <th class="py-2.5 px-3">1.00–1.04x Risk</th>
-                  <th class="py-2.5 px-3">Net Safety Edge</th>
-                  <th class="py-2.5 px-3">Status</th>
-                </tr>
-              </thead>
-              <tbody id="forecastBody" class="divide-y divide-slate-800/70">
-                <tr><td colspan="6" class="py-3 px-3 text-slate-400">No forecast yet.</td></tr>
+                <tr><td colspan="7" class="py-3 px-3 text-slate-400">Analyse your latest rounds to generate the crash breakdown.</td></tr>
               </tbody>
             </table>
           </div>
 
           <div id="forecastNote" class="rounded-xl bg-slate-950/80 border-l-2 border-cyan-400 px-3 py-2 text-xs text-slate-300">
-            Rounds flagged "Avoid (High 1.00–1.04x)" carry the highest historical sub-1.05x crash rates in the matched pattern.
+            Look for rows marked ★ BEST PICK or ✓ PICK (≥ 1.05x Safe) and skip rows marked ✕ AVOID (High 1.00–1.04x).
           </div>
         </div>
       </section>
     </div>
 
     <footer class="text-center text-xs text-slate-500 mt-8">
-      Aviator 1.50+ Intelligence Pro · For statistical exploration only, not betting advice.
+      Aviator 1.05+ &amp; 1.50+ Intelligence Pro · For statistical exploration only, not betting advice.
     </footer>
   </div>
 
@@ -367,9 +380,16 @@
       return (100 * x).toFixed(1) + '%';
     }
 
-    function signedPct(x) {
-      const val = 100 * x;
-      return (val >= 0 ? '+' : '') + val.toFixed(1) + '%';
+    function calcMedian(arr) {
+      if (!arr.length) return 0;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    }
+
+    function calcMean(arr) {
+      if (!arr.length) return 0;
+      return arr.reduce((acc, v) => acc + v, 0) / arr.length;
     }
 
     function wilson(success, n) {
@@ -384,8 +404,9 @@
 
     function updateBaseStats() {
       document.getElementById('stat-db-count').textContent = HISTORICAL_DATASET.length.toLocaleString();
+      const base105 = HISTORICAL_DATASET.filter((v) => v >= 1.05).length / HISTORICAL_DATASET.length;
       const base150 = HISTORICAL_DATASET.filter((v) => v >= 1.5).length / HISTORICAL_DATASET.length;
-      document.getElementById('stat-base-rate').textContent = pct(base150);
+      document.getElementById('stat-base-rate').textContent = `${pct(base105)} / ${pct(base150)}`;
     }
 
     function syncInputFromSequence(seq) {
@@ -464,7 +485,7 @@
       document.getElementById('estimateLabel').textContent = 'No defensible estimate available.';
       document.getElementById('meterFill').style.width = '0%';
       document.getElementById('confidence').textContent = '—';
-      document.getElementById('interval').textContent = '—';
+      document.getElementById('topSafe105').textContent = '—';
       document.getElementById('topLowRisk').textContent = '—';
       document.getElementById('successes').textContent = '—';
       document.getElementById('assessmentNote').textContent = msg;
@@ -473,7 +494,7 @@
     function updateRoundHeaders(seqLen) {
       const startRound = Math.max(11, seqLen + 1);
       const endRound = startRound + 5;
-      document.getElementById('sixRoundHeading').textContent = `5. Six-Round Comparison: R${startRound}–R${endRound}`;
+      document.getElementById('sixRoundHeading').textContent = `5. Predicted Multipliers for Next 6 Rounds (R${startRound}–R${endRound})`;
       const cols = Array.from({ length: 6 }, (_, idx) => `<th class="py-2.5 px-3">R${startRound + idx}</th>`).join('');
       document.getElementById('lowMatrixHead').innerHTML = `<th class="py-2.5 px-3">Multiplier</th>${cols}`;
       return startRound;
@@ -481,6 +502,7 @@
 
     function analyse() {
       const w = Number(document.getElementById('window').value);
+      const estimator = document.getElementById('estimator').value;
       const min = Math.max(5, Number(document.getElementById('minMatches').value) || 15);
       const recent = parseValues(document.getElementById('recent').value);
       const n = recent.length;
@@ -493,20 +515,21 @@
         document.getElementById('recentStatus').textContent =
           'Please enter at least 10 valid multipliers (minimum 1.00x).';
         document.getElementById('nRecent').textContent = n || '—';
-        document.getElementById('recentHit').textContent = '—';
+        document.getElementById('recentSafe105').textContent = '—';
+        document.getElementById('recentHit150').textContent = '—';
         document.getElementById('recentLow').textContent = '—';
-        document.getElementById('recentRate').textContent = '—';
         document.getElementById('stat-matches').textContent = '—';
         resetEstimate('Enter at least 10 recent rounds (newest on left).');
         return;
       }
 
+      const safe105 = recent.filter((v) => v >= 1.05).length;
       const hits150 = recent.filter((v) => v >= 1.5).length;
       const lows100_104 = recent.filter((v) => v >= 1.0 && v <= 1.04).length;
       document.getElementById('nRecent').textContent = n;
-      document.getElementById('recentHit').textContent = hits150;
+      document.getElementById('recentSafe105').textContent = `${safe105} (${pct(safe105 / n)})`;
+      document.getElementById('recentHit150').textContent = `${hits150} (${pct(hits150 / n)})`;
       document.getElementById('recentLow').textContent = lows100_104;
-      document.getElementById('recentRate').textContent = pct(hits150 / n);
       document.getElementById('recentStatus').textContent =
         `Analysed ${n} rounds (newest on left: ${formatMult(recent[0])}x).`;
 
@@ -520,6 +543,8 @@
       const target = recent.slice(0, w).map(band);
       const lowTargets = [1.0, 1.01, 1.02, 1.03, 1.04];
       const stats = Array.from({ length: 6 }, () => ({
+        values: [],
+        safe105: 0,
         target150: 0,
         lowTotal: 0,
         lowBreakdown: [0, 0, 0, 0, 0],
@@ -539,6 +564,8 @@
         matches++;
         for (let k = 0; k < 6; k++) {
           const v = HISTORICAL_DATASET[i - 1 - k];
+          stats[k].values.push(v);
+          if (v >= 1.05) stats[k].safe105++;
           if (v >= 1.5) stats[k].target150++;
           if (v >= 1.0 && v <= 1.04) stats[k].lowTotal++;
           for (let m = 0; m < lowTargets.length; m++) {
@@ -552,7 +579,7 @@
 
       if (!matches) {
         resetEstimate(
-          'No comparable historical sequences were found. Try a shorter sequence length (w).'
+          'No comparable historical sequences were found. Try a shorter lookback length (w).'
         );
         return;
       }
@@ -561,75 +588,119 @@
       const minLowRisk = Math.min(...stats.map((s) => s.lowTotal / matches));
 
       const rows = stats.map((s, k) => {
+        const predictedMult = estimator === 'mean' ? calcMean(s.values) : calcMedian(s.values);
+        const p105 = s.safe105 / matches;
         const p150 = s.target150 / matches;
         const pLow = s.lowTotal / matches;
         const netEdge = p150 - pLow;
-        const ci = wilson(s.target150, matches);
+        const ci105 = wilson(s.safe105, matches);
         return {
           round: startRound + k,
           offset: k + 1,
+          predictedMult,
+          safe105: s.safe105,
           hits150: s.target150,
           lowTotal: s.lowTotal,
+          p105,
           p150,
           pLow,
           netEdge,
-          lo: ci[0],
-          hi: ci[1],
+          ci105,
           lowBreakdown: s.lowBreakdown,
           isHighestLowRisk: pLow === maxLowRisk && maxLowRisk > minLowRisk,
           isLowestLowRisk: pLow === minLowRisk,
+          isBestPick: false,
         };
       });
 
-      // Rank primarily by highest net safety edge (high >=1.50x and low 1.00-1.04x), then highest p150, then lowest pLow
+      // Rank to find the #1 recommended pick: highest >=1.05x survival & >=1.50x edge, lowest 1.00-1.04x risk
       const ranked = [...rows].sort(
         (a, b) =>
+          b.p105 - a.p105 ||
           b.netEdge - a.netEdge ||
           b.p150 - a.p150 ||
-          a.pLow - b.pLow ||
           a.round - b.round
       );
       const best = ranked[0];
+      best.isBestPick = true;
 
-      document.getElementById('successes').textContent = `${best.hits150} / ${matches}`;
+      document.getElementById('topSafe105').textContent = `${pct(best.p105)} (${best.safe105}/${matches})`;
+      document.getElementById('successes').textContent = `${pct(best.p150)} (${best.hits150}/${matches})`;
       document.getElementById('topLowRisk').textContent = `${pct(best.pLow)} (${best.lowTotal}/${matches})`;
-      document.getElementById('estimate').textContent = `R${best.round} (+${best.offset}) · ${pct(best.p150)} ≥ 1.50x`;
+      document.getElementById('estimate').textContent = `PICK Round ${best.round} (+${best.offset}) · Est. ${best.predictedMult.toFixed(2)}x`;
       document.getElementById('estimateLabel').textContent =
-        `Top safe candidate: Round ${best.round} — ≥ 1.50x occurred ${best.hits150}/${matches} times (${pct(best.p150)}), while 1.00x–1.04x crash risk is ${pct(best.pLow)} (${best.lowTotal}/${matches}).`;
-      document.getElementById('meterFill').style.width = `${best.p150 * 100}%`;
+        `Predicted ${estimator} multiplier: ${best.predictedMult.toFixed(2)}x • ${pct(best.p105)} chance of ≥ 1.05x • ${pct(best.p150)} chance of ≥ 1.50x • ${pct(best.pLow)} crash risk (1.00–1.04x).`;
+      document.getElementById('meterFill').style.width = `${best.p105 * 100}%`;
       document.getElementById('confidence').textContent =
-        `Net Safety Edge: ${signedPct(best.netEdge)} • 95% Wilson CI (≥1.50x): ${pct(best.lo)} to ${pct(best.hi)}`;
-      document.getElementById('interval').textContent = `${pct(best.lo)}–${pct(best.hi)}`;
+        `95% Wilson CI for ≥ 1.05x: ${pct(best.ci105[0])} to ${pct(best.ci105[1])}`;
 
-      const avoidRounds = rows.filter((r) => r.isHighestLowRisk).map((r) => `R${r.round} (${pct(r.pLow)})`);
+      const avoidRounds = rows.filter((r) => r.isHighestLowRisk).map((r) => `R${r.round} (${pct(r.pLow)} crash risk)`);
       const enough = matches >= min;
       let note = `${enough ? 'Sample meets' : 'Sample is below'} your minimum of ${min} comparable sequences. `;
       if (avoidRounds.length > 0) {
-        note += `Highest 1.00x–1.04x crash risk to avoid: ${avoidRounds.join(', ')}. `;
+        note += `Avoid rounds with highest 1.00x–1.04x risk: ${avoidRounds.join(', ')}. `;
       }
       if (matches < 30) note += 'Estimates carry wider uncertainty with fewer than 30 matches.';
       document.getElementById('assessmentNote').textContent = note;
 
-      renderForecast(rows, ranked, matches, lowTargets);
+      renderForecast(rows, matches, lowTargets, best);
     }
 
-    function getRowStatusBadge(r) {
+    function getDecisionMark(r) {
+      if (r.isBestPick && r.p105 >= 0.65) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 shadow-sm shadow-emerald-500/20">★ BEST PICK (≥1.05x)</span>`;
+      }
       if (r.isHighestLowRisk) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Avoid (High 1.00–1.04x)</span>`;
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35">✕ AVOID (High 1.00–1.04x)</span>`;
       }
-      if (r.p150 >= 0.5 && r.isLowestLowRisk) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Prime Target</span>`;
+      if (r.p105 >= 0.75 && r.predictedMult >= 1.2) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">✓ PICK (Safe ≥1.05x)</span>`;
       }
-      if (r.netEdge > 0.15) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Favorable</span>`;
+      if (r.p105 >= 0.65) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">• PLAYABLE</span>`;
       }
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Caution</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">! CAUTION</span>`;
     }
 
-    function renderForecast(rows, ranked, n, lowTargets) {
-      const matrix = document.getElementById('lowMatrixBody');
+    function renderForecast(rows, n, lowTargets, best) {
+      // Render sequential table (+1 through +6) so user sees every upcoming round in order with predicted multiplier and PICK mark
+      document.getElementById('forecastBody').innerHTML = rows
+        .map((r) => {
+          const rowHighlight = r.isBestPick
+            ? 'bg-emerald-950/35 border-l-4 border-l-emerald-400'
+            : r.isHighestLowRisk
+            ? 'bg-rose-950/20'
+            : 'hover:bg-slate-800/40';
+          const multColor =
+            r.predictedMult >= 1.5
+              ? 'text-emerald-300'
+              : r.predictedMult >= 1.05
+              ? 'text-cyan-300'
+              : 'text-rose-300';
 
-      // Row 1: Combined 1.00x-1.04x Avoid Total
+          return `
+            <tr class="${rowHighlight}">
+              <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">
+                Round ${r.round} <span class="text-xs font-normal text-slate-400">(+${r.offset})</span>
+              </td>
+              <td class="py-2.5 px-3 font-extrabold text-base ${multColor}">${r.predictedMult.toFixed(2)}x</td>
+              <td class="py-2.5 px-3 font-bold ${r.p105 >= 0.75 ? 'text-cyan-300' : 'text-slate-200'}">
+                ${pct(r.p105)} <span class="text-[11px] font-normal text-slate-400">(${r.safe105}/${n})</span>
+              </td>
+              <td class="py-2.5 px-3 font-bold ${r.p150 >= 0.5 ? 'text-emerald-300' : 'text-slate-300'}">
+                ${pct(r.p150)} <span class="text-[11px] font-normal text-slate-400">(${r.hits150}/${n})</span>
+              </td>
+              <td class="py-2.5 px-3 font-bold ${r.isHighestLowRisk ? 'text-rose-300' : 'text-slate-300'}">
+                ${pct(r.pLow)} <span class="text-[11px] font-normal text-slate-400">(${r.lowTotal}/${n})</span>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${getDecisionMark(r)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      // Render 1.00x-1.04x crash breakdown matrix
+      const matrix = document.getElementById('lowMatrixBody');
       const lowTotals = rows.map((r) => r.lowTotal);
       const maxTot = Math.max(...lowTotals);
       const minTot = Math.min(...lowTotals);
@@ -648,7 +719,6 @@
           .join('') +
         '</tr>';
 
-      // Rows 2-6: Individual 1.00x through 1.04x breakdown
       const individualRows = lowTargets
         .map((target, m) => {
           const vals = rows.map((r) => r.lowBreakdown[m]);
@@ -675,25 +745,8 @@
 
       matrix.innerHTML = summaryRow + individualRows;
 
-      document.getElementById('forecastBody').innerHTML = ranked
-        .map(
-          (r, i) => `
-            <tr class="hover:bg-slate-800/40">
-              <td class="py-2.5 px-3">${i + 1}</td>
-              <td class="py-2.5 px-3 font-bold text-cyan-300">Round ${r.round} (+${r.offset})</td>
-              <td class="py-2.5 px-3 font-bold text-emerald-300">${pct(r.p150)} <span class="text-[11px] font-normal text-slate-400">(${r.hits150}/${n})</span></td>
-              <td class="py-2.5 px-3 font-bold ${r.isHighestLowRisk ? 'text-rose-300' : 'text-slate-200'}">${pct(r.pLow)} <span class="text-[11px] font-normal text-slate-400">(${r.lowTotal}/${n})</span></td>
-              <td class="py-2.5 px-3 font-bold ${r.netEdge >= 0 ? 'text-cyan-300' : 'text-rose-300'}">${signedPct(r.netEdge)}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${getRowStatusBadge(r)}</td>
-            </tr>
-          `
-        )
-        .join('');
-
-      const best = ranked[0];
-      const worst = [...rows].sort((a, b) => b.pLow - a.pLow || a.p150 - b.p150)[0];
       document.getElementById('forecastNote').textContent =
-        `Best ≥ 1.50x safe candidate: Round ${best.round} (${pct(best.p150)} ≥ 1.50x, ${pct(best.pLow)} 1.00–1.04x risk). Highest low-crash exposure: Round ${worst.round} (${pct(worst.pLow)} 1.00–1.04x risk).`;
+        `Recommended pick: Round ${best.round} (+${best.offset}) with predicted ${best.predictedMult.toFixed(2)}x multiplier (${pct(best.p105)} ≥ 1.05x survival, ${pct(best.p150)} ≥ 1.50x chance, ${pct(best.pLow)} 1.00–1.04x risk).`;
     }
 
     document.getElementById('analyse').onclick = analyse;
@@ -739,6 +792,7 @@
     };
 
     document.getElementById('window').onchange = analyse;
+    document.getElementById('estimator').onchange = analyse;
     document.getElementById('minMatches').onchange = analyse;
 
     // Initialize with the 360-round dataset and sample 10-round sequence
