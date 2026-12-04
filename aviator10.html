@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aviator Pattern & Projection</title>
+<style>
+:root{--bg:#09111f;--panel:#121f33;--line:#2a3d56;--text:#edf4ff;--muted:#9eafc5;--blue:#8ecbff;--purple:#a78bfa;--redpurple:#d879b8;--green:#55d6a1;--amber:#f4c76a;--red:#ff8585}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#252044 0,#09111f 48%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial}.wrap{max-width:1180px;margin:auto;padding:20px 14px 40px}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.brand{font-size:21px;font-weight:900;letter-spacing:.04em}.brand span{color:#c3b5ff}.muted,.hint{color:var(--muted)}.muted{font-size:12px}.badge{border:1px solid #4b5579;border-radius:30px;padding:6px 11px;font-size:12px;color:#d9d3ff}.card{background:#121f33ed;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px}h2{font-size:17px;margin:0 0 5px}.hint{font-size:13px;margin:0 0 12px}textarea{width:100%;min-height:95px;resize:vertical;background:#081525;color:var(--text);border:1px solid #40536f;border-radius:10px;padding:12px;font:14px/1.7 ui-monospace,monospace}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px}button{background:#6654b7;border:1px solid #9b8be6;color:white;padding:10px 15px;border-radius:9px;font-weight:750;cursor:pointer}button.secondary{background:#243650;border-color:#50627e}.status{font-size:12px;color:var(--muted);margin-top:9px}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:10px 0;color:var(--muted)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.small{color:#081522;background:var(--blue);border-radius:7px;padding:3px 7px;font-weight:850}.medium{color:#fff;background:var(--purple);border-radius:7px;padding:3px 7px;font-weight:850}.large{color:#fff;background:var(--redpurple);border-radius:7px;padding:3px 7px;font-weight:850}.preview{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.chip{border:1px solid #ffffff24;border-radius:9px;padding:7px 9px;min-width:68px;text-align:center}.chip small{display:block;color:#182337;font-size:10px;font-weight:800}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}.stat{background:#0a1728;border:1px solid #263c55;border-radius:10px;padding:10px}.stat label{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:21px}.tablebox{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;min-width:680px;font-size:12px}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}th{color:var(--muted);font-weight:700}td:first-child,th:first-child{text-align:left}.best{background:#164332;color:#8af0bf;font-weight:850}.low{background:#47371b;color:#ffe2a1;font-weight:850}.good{color:#8af0bf;font-weight:850}.avoid{color:#ff9c9c;font-weight:850}.caution{color:#f4d17c;font-weight:850}.subset{border:1px solid #30435e;border-radius:12px;margin-top:12px;overflow:hidden}.subset summary{cursor:pointer;padding:12px;background:#0d1a2c;font-weight:750;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.subset .inside{padding:12px}.tag{font-size:11px;border-radius:20px;padding:3px 8px;background:#253753;color:#dce8ff}.winner{font-size:16px;font-weight:850;margin-top:12px;color:#8af0bf}.ranktable td,.ranktable th{white-space:nowrap}.rank1{background:#164332;color:#8af0bf;font-weight:850}.qualified{color:#8af0bf;font-weight:800}.provisional{color:#f4d17c;font-weight:800}.note{background:#0a192a;border-left:3px solid var(--amber);padding:10px 12px;border-radius:6px;color:#c7d4e5;font-size:12px;margin-top:12px}.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.brand{font-size:18px}}
+</style></head><body><main class="wrap">
+<header class="head"><div><div class="brand">AVIATOR <span>PATTERN & PROJECTION</span></div><div class="muted">Finer multiplier bands · ordered subsets · evidence-weighted six-round analysis</div></div><div class="badge" id="dataBadge">Loading embedded data…</div></header>
+<section class="card"><h2>Enter recent rounds</h2><p class="hint">Enter at least 3 multipliers. Round numbering runs oldest to newest: the oldest is Round 1 and the newest is the highest round number. LEFT = newest; RIGHT = oldest. Separate values with commas, spaces or new lines.</p><textarea id="recent" placeholder="NEWEST → 1.35, 2.10, 12.40, 1.09, 1.22 ← OLDEST"></textarea><div class="legend"><span><i class="dot" style="background:#8ecbff"></i>Small: 1.00–1.99x (4 bands)</span><span><i class="dot" style="background:#a78bfa"></i>Medium: 2.00–9.99x (3 bands)</span><span><i class="dot" style="background:#d879b8"></i>Large: 10.00x and above (2 bands)</span></div><div id="preview" class="preview"></div><div class="row"><button id="analyse">Analyse patterns & project</button><button class="secondary" id="addRound">Add newest round</button><button class="secondary" id="loadTest">Load 12-round test data</button><button class="secondary" id="clear">Clear</button></div><div class="status" id="inputStatus">Enter your latest results to begin.</div></section>
+<section class="card"><h2>Pattern search summary</h2><p class="hint">The app evaluates every consecutive subset of at least 3 entered multipliers, including the complete sequence. It matches narrower multiplier bands in historical order, then selects one subset using historical match support and the six following outcomes. Only the selected subset is shown in the results.</p><div class="stats"><div class="stat"><label>Embedded rounds</label><strong id="totalRounds">100</strong></div><div class="stat"><label>Subsets evaluated</label><strong id="subsetCount">—</strong></div><div class="stat"><label>Subsets with matches</label><strong id="foundCount">—</strong></div><div class="stat"><label>Selected subset matches</label><strong id="occurrenceCount">—</strong></div></div><div class="note">Round numbers are assigned oldest-to-newest (Round 1, Round 2, …, Round 10). The newest round is Round 10 when 10 values are entered; the next new result becomes Round 11. Input is displayed newest-to-oldest (left to right), while matching is performed oldest-to-newest. The selected subset is displayed using your actual entered multiplier values, not category letters.</div></section>
+<section class="card"><h2>Automatically selected pattern and six-round projection</h2><p class="hint">The app selects one consecutive subset using historical pattern support and the historical quality of its six following outcomes. It then ranks the six projected positions using conservative probability estimates, sample size, consistency and recent performance.</p><div id="selectedPattern" class="winner">Run an analysis to select the best-supported subset.</div><div id="selectionDetails" class="hint"></div><div id="projectionResults"><p class="hint">Your selected subset's projection will appear here.</p></div></section>
+<section class="card"><h2>Calculation and interpretation</h2><p class="hint">The app evaluates all consecutive subsets of at least three entered rounds, including the whole sequence. It first searches using narrower multiplier bands. If no subset matches, it falls back to the broader Small, Medium and Large categories. The selected subset is scored using its historical match count and the six outcomes that followed each match. This is an in-sample historical fit, not an independently validated prediction.</p><div class="note">Matching first uses nine narrower bands: 1.00–1.04, 1.05–1.19, 1.20–1.49, 1.50–1.99, 2.00–2.99, 3.00–4.99, 5.00–9.99, 10.00–49.99 and 50.00+. If no fine-band subset matches, it falls back to the three broad categories. The subset score considers historical match support, ≥1.05x outcomes, low outcomes, consistency and recent matched cases. Wilson confidence bounds reduce the influence of small samples. This scoring uses the same historical dataset for selection and assessment; no separate holdout/back-testing system is included. If the selected subset does not end at the newest entered round, its six following round labels are retrospective checks within the supplied sequence, not the next live rounds. Historical patterns do not guarantee future outcomes.</div></section>
+<div class="footer">One embedded historical dataset · 100 supplied rounds · No external database</div></main>
+<script>
+const EMBEDDED_100_CSV = `timestamp,crash_multiplier,num_bets,total_bet_amount
+2026-02-23 15:34:42,9.12,1134/4186,0.0
+2026-02-23 15:35:02,1.9,3779/4347,0.0
+2026-02-23 15:35:12,1.0,3593/3593,0.0
+2026-02-23 15:35:39,4.07,1696/3448,0.0
+2026-02-23 15:35:56,1.52,4129/4373,0.0
+2026-02-23 15:36:08,1.21,3725/3773,0.0
+2026-02-23 15:36:40,6.25,1220/3862,0.0
+2026-02-23 15:37:00,1.94,3457/4079,0.0
+2026-02-23 15:37:18,2.01,2837/3710,0.0
+2026-02-23 15:37:53,8.08,1022/3875,0.0
+2026-02-23 15:38:13,2.06,3366/4290,0.0
+2026-02-23 15:38:31,1.63,3669/4104,0.0
+2026-02-23 15:38:43,1.07,3837/3847,0.0
+2026-02-23 15:39:10,4.28,1587/3485,0.0
+2026-02-23 15:40:37,614.56,17/4379,0.0
+2026-02-23 15:40:57,1.8,3873/4271,0.0
+2026-02-23 15:41:21,3.07,1992/3529,0.0
+2026-02-23 15:41:40,2.09,3086/4207,0.0
+2026-02-23 15:41:51,1.0,3937/3939,0.0
+2026-02-23 15:42:02,1.03,3805/3748,0.0
+2026-02-23 15:42:23,2.3,2332/3423,0.0
+2026-02-23 15:42:33,1.03,4230/4191,0.0
+2026-02-23 15:42:54,2.48,2182/3544,0.0
+2026-02-23 15:43:21,3.49,1594/3574,0.0
+2026-02-23 15:43:32,1.04,4044/4011,0.0
+2026-02-23 15:43:47,1.47,3465/3571,0.0
+2026-02-23 15:44:01,1.27,3540/3579,0.0
+2026-02-23 15:44:16,1.63,2957/3200,0.0
+2026-02-23 15:44:29,1.23,3110/3145,0.0
+2026-02-23 15:44:44,1.43,2675/2808,0.0
+2026-02-23 15:45:13,5.35,1180/2745,0.0
+2026-02-23 15:45:56,16.22,561/3499,0.0
+2026-02-23 15:46:08,1.04,3710/3692,0.0
+2026-02-23 15:46:19,1.05,3041/2988,0.0
+2026-02-23 15:46:55,8.49,846/2805,0.0
+2026-02-23 15:47:14,2.05,3018/3724,0.0
+2026-02-23 15:47:40,3.95,1472/3255,0.0
+2026-02-23 15:47:59,2.02,2953/3774,0.0
+2026-02-23 15:48:14,1.46,3438/3587,0.0
+2026-02-23 15:48:54,13.03,604/3060,0.0
+2026-02-23 15:49:13,1.83,3390/3856,0.0
+2026-02-23 15:49:38,3.31,1799/3716,0.0
+2026-02-23 15:50:16,10.73,696/3394,0.0
+2026-02-23 15:50:29,1.12,3845/3877,0.0
+2026-02-23 15:50:41,1.23,3517/3540,0.0
+2026-02-23 15:50:56,1.35,3314/3470,0.0
+2026-02-23 15:51:11,1.43,3134/3305,0.0
+2026-02-23 15:51:23,1.24,3160/3237,0.0
+2026-02-23 15:51:34,1.02,2991/2962,0.0
+2026-02-23 15:51:45,1.16,2952/2945,0.0
+2026-02-23 15:51:58,1.19,2615/2630,0.0
+2026-02-23 15:52:11,1.37,2446/2500,0.0
+2026-02-23 15:52:34,2.96,1762/2483,0.0
+2026-02-23 15:53:15,12.79,664/3258,0.0
+2026-02-23 15:53:35,2.16,2548/3503,0.0
+2026-02-23 15:53:52,1.75,2981/3373,0.0
+2026-02-23 15:54:04,1.27,2968/3030,0.0
+2026-02-23 15:54:17,1.19,2641/2661,0.0
+2026-02-23 15:54:35,1.93,2147/2534,0.0
+2026-02-23 15:54:47,1.16,2833/2873,0.0
+2026-02-23 15:55:21,8.05,811/2426,0.0
+2026-02-23 15:55:36,1.31,3351/3471,0.0
+2026-02-23 15:55:46,1.11,2847/2874,0.0
+2026-02-23 15:56:08,2.58,1671/2408,0.0
+2026-02-23 15:56:34,3.54,1382/2884,0.0
+2026-02-23 15:56:55,2.32,1956/3071,0.0
+2026-02-23 15:57:07,1.16,2975/3019,0.0
+2026-02-23 15:57:22,1.52,2314/2497,0.0
+2026-02-23 15:57:47,3.42,1305/2657,0.0
+2026-02-23 15:57:59,1.05,3309/3293,0.0
+2026-02-23 15:58:20,2.66,1665/2662,0.0
+2026-02-23 15:58:48,4.76,1036/2660,0.0
+2026-02-23 15:59:27,10.31,649/3047,0.0
+2026-02-23 15:59:47,2.2,2180/3069,0.0
+2026-02-23 16:00:00,1.19,2922/2959,0.0
+2026-02-23 16:00:20,2.36,1735/2650,0.0
+2026-02-23 16:00:59,11.78,521/3138,0.0
+2026-02-23 16:01:10,1.02,3439/3421,0.0
+2026-02-23 16:01:26,1.46,2901/3057,0.0
+2026-02-23 16:02:07,14.96,480/2973,0.0
+2026-02-23 16:02:21,1.19,3438/3465,0.0
+2026-02-23 16:02:42,2.72,1841/2979,0.0
+2026-02-23 16:02:54,1.13,3269/3280,0.0
+2026-02-23 16:03:06,1.11,3431/3435,0.0
+2026-02-23 16:03:16,1.0,3020/3020,0.0
+2026-02-23 16:03:32,1.62,2664/2853,0.0
+2026-02-23 16:04:01,4.7,1233/2792,0.0
+2026-02-23 16:04:13,1.19,3297/3354,0.0
+2026-02-23 16:05:01,22.14,310/2839,0.0
+2026-02-23 16:05:20,1.91,2610/3032,0.0
+2026-02-23 16:05:38,1.98,2601/3127,0.0
+2026-02-23 16:05:59,2.54,1886/3103,0.0
+2026-02-23 16:06:12,1.22,3235/3273,0.0
+2026-02-23 16:06:34,2.76,1623/2866,0.0
+2026-02-23 16:06:59,3.25,1390/2922,0.0
+2026-02-23 16:07:19,2.16,2298/3372,0.0
+2026-02-23 16:07:31,1.18,3168/3214,0.0
+2026-02-23 16:08:00,4.87,1061/2837,0.0
+2026-02-23 16:08:19,2.18,2232/3329,0.0
+2026-02-23 16:08:31,1.15,3317/3368,0.00`;
+function parseCSV(text){const lines=text.trim().split(/\r?\n/);const header=lines.shift().split(',');const idx=header.indexOf('crash_multiplier');return lines.map(line=>{const c=line.split(',');return {timestamp:c[0],value:Number(c[idx])}}).filter(x=>Number.isFinite(x.value)&&x.value>=1).sort((a,b)=>a.timestamp.localeCompare(b.timestamp));}
+const records=parseCSV(EMBEDDED_100_CSV),history=records.map(r=>r.value),$=id=>document.getElementById(id),targets=[1,1.01,1.02,1.03,1.04,1.05];
+$('dataBadge').textContent=history.length+' embedded rounds · oldest → newest';$('totalRounds').textContent=history.length;
+// Nine narrower multiplier bands retain the Small / Medium / Large colour families.
+const BANDS=[
+ {min:1,max:1.05,label:'1.00–1.04x',group:'A'},
+ {min:1.05,max:1.20,label:'1.05–1.19x',group:'A'},
+ {min:1.20,max:1.50,label:'1.20–1.49x',group:'A'},
+ {min:1.50,max:2,label:'1.50–1.99x',group:'A'},
+ {min:2,max:3,label:'2.00–2.99x',group:'B'},
+ {min:3,max:5,label:'3.00–4.99x',group:'B'},
+ {min:5,max:10,label:'5.00–9.99x',group:'B'},
+ {min:10,max:50,label:'10.00–49.99x',group:'C'},
+ {min:50,max:Infinity,label:'50.00x+',group:'C'}
+];
+function bandIndex(v){for(let i=0;i<BANDS.length;i++)if(v>=BANDS[i].min&&v<BANDS[i].max)return i;return BANDS.length-1}
+function category(v){return BANDS[bandIndex(v)].group}
+function categoryName(v){return BANDS[bandIndex(v)].label}
+function chipClass(v){const g=category(v);return g==='A'?'small':g==='B'?'medium':'large'}
+function fmt(v){return Number(v).toLocaleString()}function pct(a,b){return b?100*a/b:0}function f2(v){return Number(v).toFixed(2)}
+function parseInput(s){const p=s.split(/[\s,;]+/).map(x=>x.trim().replace(/[xX]$/,'')).filter(Boolean),v=p.map(Number);if(v.some(x=>!Number.isFinite(x)||x<1||x>=1e7))return {values:[],error:'Enter valid multipliers of 1.00x or higher.'};return {values:v,error:''}}
+function renderPreview(){const p=parseInput($('recent').value),box=$('preview');if(p.error||!p.values.length){box.innerHTML='';return}box.innerHTML=p.values.map((v,i)=>{const roundNo=p.values.length-i;return `<div class="chip ${chipClass(v)}"><small>ROUND ${roundNo}${i===0?' · NEWEST':i===p.values.length-1?' · OLDEST':''}</small>${f2(v)}x<br><small>${categoryName(v)}</small></div>`}).join('')}
+function reset(message){$('subsetCount').textContent='—';$('foundCount').textContent='—';$('occurrenceCount').textContent='—';$('selectedPattern').textContent=message;$('selectionDetails').textContent='';$('projectionResults').innerHTML=`<p class="hint">${message}</p>`;}
+function wilson(success,total,z=1.96){if(!total)return {lower:0,upper:100};const p=success/total,z2=z*z,den=1+z2/total,center=(p+z2/(2*total))/den,margin=z*Math.sqrt((p*(1-p)/total)+(z2/(4*total*total)))/den;return {lower:100*Math.max(0,center-margin),upper:100*Math.min(1,center+margin)}}
+function outcomeStats(matches,k){const good=[],low=[],exact=targets.map(()=>Array(6).fill(0));for(let h=0;h<6;h++){let gc=0,lc=0;for(const i of matches){const v=history[i+k+h];if(v>=1.05)gc++;if(v>=1&&v<1.05)lc++;for(let t=0;t<targets.length;t++)if(Math.round(v*100)===Math.round(targets[t]*100))exact[t][h]++}good.push(gc);low.push(lc)}return {good,low,exact,goodP:good.map(c=>pct(c,matches.length)),lowP:low.map(c=>pct(c,matches.length)),exactP:exact.map(row=>row.map(c=>pct(c,matches.length)))} }
+function consistencyScore(values){const mid=Math.floor(values.length/2);if(mid<1||mid===values.length)return 50;const rate=a=>a.length?100*a.filter(v=>v>=1.05).length/a.length:0;return 100-Math.abs(rate(values.slice(0,mid))-rate(values.slice(mid)))}
+function scoreCandidate(c){const sample=c.matches.length,stats=c.stats,all=c.matches.map(i=>Array.from({length:6},(_,h)=>history[i+c.k+h])).flat();const avgGood=stats.goodP.reduce((a,b)=>a+b,0)/6,avgLow=stats.lowP.reduce((a,b)=>a+b,0)/6;const goodSuccess=stats.good.reduce((a,b)=>a+b,0),lowSuccess=stats.low.reduce((a,b)=>a+b,0),total=sample*6;const goodWilson=wilson(goodSuccess,total).lower,lowWilson=wilson(lowSuccess,total).upper;const support=Math.min(100,Math.sqrt(sample/(sample+10))*100);const consistency=consistencyScore(all);const recent=all.slice(-Math.min(30,all.length)),recentRate=recent.length?100*recent.filter(v=>v>=1.05).length/recent.length:0;const score=.40*goodWilson+.25*(100-lowWilson)+.15*support+.10*consistency+.10*recentRate;return {...c,avgGood,avgLow,goodWilson,lowWilson,support,consistency,recentRate,score}}
+function analyse(){
+ const parsed=parseInput($('recent').value),input=parsed.values,n=input.length;
+ if(parsed.error){$('inputStatus').textContent=parsed.error;reset(parsed.error);return}
+ if(n<3){const msg='Please enter at least 3 valid multipliers.';$('inputStatus').textContent=msg;reset(msg);return}
+ if(history.length<9){const msg='The embedded dataset needs at least 9 rounds to search a 3-round pattern and six following outcomes.';$('inputStatus').textContent=msg;reset(msg);return}
+ const chronological=input.slice().reverse(),fine=chronological.map(bandIndex),broad=chronological.map(category);
+ function searchPatterns(patternValues,mode){const found=[];for(let start=0;start<n-2;start++){for(let end=start+2;end<n;end++){const k=end-start+1,pattern=patternValues.slice(start,end+1),matches=[],maxStart=history.length-k-6;for(let i=0;i<=maxStart;i++){let ok=true;for(let j=0;j<k;j++){const hv=mode==='fine'?bandIndex(history[i+j]):category(history[i+j]);if(hv!==pattern[j]){ok=false;break}}if(ok)matches.push(i)}if(!matches.length)continue;const stats=outcomeStats(matches,k);found.push(scoreCandidate({start,end,k,pattern,matches,roundStart:end+2,stats,mode}))}}return found}
+ let candidates=searchPatterns(fine,'fine'),matchMode='Narrow multiplier bands';if(!candidates.some(c=>c.matches.length>=3)){candidates=searchPatterns(broad,'broad');matchMode='Broad Small / Medium / Large fallback (narrow bands had fewer than 3 matches)'}
+ const subsetCount=(n-1)*(n-2)/2,found=candidates.length;$('subsetCount').textContent=fmt(subsetCount);$('foundCount').textContent=fmt(found);
+ if(!found){$('occurrenceCount').textContent='0';$('selectedPattern').textContent='No matching historical pattern was found.';$('selectionDetails').textContent='No projection has been calculated. The app will not invent probabilities.';$('projectionResults').innerHTML='<p class="hint">No matching sequence was found, even with the broader three-category fallback. Try entering more rounds.</p>';$('inputStatus').textContent=`Analysed ${n} rounds and evaluated ${subsetCount} consecutive subsets. No historical matches were found.`;return}
+ // Prefer candidates with at least 3 matches; rank them by conservative six-round outcome quality and evidence.
+ const adequatelySupported=candidates.filter(c=>c.matches.length>=3),pool=(adequatelySupported.length?adequatelySupported:candidates).slice().sort((a,b)=>b.score-a.score||b.matches.length-a.matches.length||b.k-a.k);
+ const chosen=pool[0],sample=chosen.matches.length,st=chosen.stats;$('occurrenceCount').textContent=fmt(sample);
+ const selectedActual=chronological.slice(chosen.start,chosen.end+1).reverse(),selectedDisplay=selectedActual.map(v=>`<span class="${chipClass(v)}">${f2(v)}x</span>`).join(' → ');
+ const supportText=sample>=20?'Relatively stronger sample support, though still limited to this dataset.':sample>=10?'Moderate sample support; interpret cautiously.':sample>=3?'Limited historical support; interpret cautiously.':'Very limited support: fewer than three historical matches.';
+ $('selectedPattern').innerHTML=`Selected subset (newest → oldest): ${selectedDisplay}`;
+ const overlap=Math.max(0,Math.min(6,n-chosen.roundStart+1)),positionNote=overlap===0?`The selected subset ends at the newest entered round (R${n}); all six projected rounds begin in the future at R${n+1}.`:`The selected subset ends at entered Round ${chosen.end+1}. The first ${overlap} projected round(s) already exist in your supplied sequence; later projected rounds are beyond the supplied data. Actual entered results are shown below for checking.`;
+ $('selectionDetails').textContent=`Input rounds ${chosen.start+1}–${chosen.end+1} (oldest-to-newest) · ${chosen.k} consecutive rounds · ${sample} historical matches · Match method: ${matchMode}. Subset evidence score: ${chosen.score.toFixed(1)}/100. Selection ranks historical ≥1.05x frequency, low-band frequency, conservative Wilson bounds, support, consistency and recent matched outcomes. ${supportText} ${positionNote}`;
+ const labels=Array.from({length:6},(_,h)=>`R${chosen.roundStart+h}`),heads=labels.map(x=>`<th>${x}</th>`).join('');let exactRows='';
+ for(let r=0;r<targets.length;r++){const vals=st.exactP[r],extreme=r===5?Math.max(...vals):Math.min(...vals);exactRows+=`<tr><th>${targets[r].toFixed(2)}x</th>`+vals.map((p,h)=>`<td class="${Math.abs(p-extreme)<1e-9?(r===5?'best':'low'):''}">${p.toFixed(1)}%<br><small>${st.exact[r][h]} / ${sample}</small></td>`).join('')+'</tr>'}
+ const bestGood=Math.max(...st.goodP),bestPositions=st.goodP.map((v,h)=>Math.abs(v-bestGood)<1e-9?h:-1).filter(h=>h>=0),actualRow=`<tr><th>Actual entered result</th>${Array.from({length:6},(_,h)=>{const roundNo=chosen.roundStart+h;return `<td>${roundNo<=n?f2(chronological[roundNo-1])+'x':'Pending'}</td>`}).join('')}</tr>`;
+ const goodRows=`<tr><th>1.00–1.04x</th>${st.lowP.map((p,h)=>`<td>${p.toFixed(1)}%<br><small>${st.low[h]} / ${sample}</small></td>`).join('')}</tr><tr><th>≥1.05x</th>${st.goodP.map((p,h)=>`<td class="${bestPositions.includes(h)?'best':''}">${p.toFixed(1)}%<br><small>${st.good[h]} / ${sample}</small></td>`).join('')}</tr>${actualRow}`;
+ const ranked=Array.from({length:6},(_,h)=>{const goodWilson=wilson(st.good[h],sample).lower,lowWilson=wilson(st.low[h],sample).upper,ordered=chosen.matches.slice().sort((a,b)=>a-b).map(i=>history[i+chosen.k+h]),reliability=Math.min(100,Math.sqrt(sample/(sample+10))*100),consistency=consistencyScore(ordered),recent=ordered.slice(-Math.min(10,ordered.length)),recentRate=recent.length?100*recent.filter(v=>v>=1.05).length/recent.length:0,score=.40*goodWilson+.25*(100-lowWilson)+.15*reliability+.10*consistency+.10*recentRate;return {h,round:chosen.roundStart+h,goodRate:st.goodP[h],lowRate:st.lowP[h],goodWilson,lowWilson,reliability,consistency,recentRate,score}}).sort((a,b)=>b.score-a.score||b.goodWilson-a.goodWilson||a.reliability-b.reliability||a.round-b.round);
+ const qualified=ranked.filter(r=>sample>=10),winner=qualified[0],rankingRows=ranked.map((r,i)=>`<tr class="${winner&&r.h===winner.h?'rank1':''}"><td>${i+1}</td><td>R${r.round}</td><td>${r.goodRate.toFixed(1)}%</td><td>${r.lowRate.toFixed(1)}%</td><td>${r.goodWilson.toFixed(1)}%</td><td>${r.lowWilson.toFixed(1)}%</td><td>${r.reliability.toFixed(1)}</td><td>${r.consistency.toFixed(1)}</td><td>${r.recentRate.toFixed(1)}%</td><td><strong>${r.score.toFixed(1)}</strong></td><td class="${sample>=10?'qualified':'provisional'}">${sample>=10?'Qualified':'Provisional'}</td></tr>`).join('');
+ const winnerHTML=winner?`<div class="winner">Best-supported projected round: R${winner.round} · Evidence score ${winner.score.toFixed(1)}/100 · ${sample} historical matches.</div>`:`<div class="note">No projected round qualifies as the best-supported choice because this pattern has only ${sample} historical matches. The table shows provisional rankings only. At least 10 matches are required for a qualified winner.</div>`;
+ $('projectionResults').innerHTML=`<div class="tablebox"><table><thead><tr><th>Exact multiplier</th>${heads}</tr></thead><tbody>${exactRows}</tbody></table></div><div class="tablebox"><table><thead><tr><th>Outcome range</th>${heads}</tr></thead><tbody>${goodRows}</tbody></table></div><section class="subset"><div class="inside"><h2>Best projected round ranking</h2><p class="hint">Ranking uses raw ≥1.05x and low-band frequencies, Wilson lower/upper confidence bounds, sample support, consistency and recent matched cases. The Wilson bounds are conservative estimates, not guarantees. A round needs at least 10 historical matches to qualify.</p>${winnerHTML}<div class="tablebox"><table class="ranktable"><thead><tr><th>Rank</th><th>Round</th><th>≥1.05x</th><th>1.00–1.04x</th><th>≥1.05x lower bound</th><th>Low-band upper bound</th><th>Sample</th><th>Consistency</th><th>Recent</th><th>Score /100</th><th>Status</th></tr></thead><tbody>${rankingRows}</tbody></table></div></div></section>`;
+ $('inputStatus').textContent=`Analysed ${n} input rounds. Evaluated ${subsetCount} consecutive subsets and found ${found} with matches using ${matchMode.toLowerCase()}. Selected one subset using historical outcome and evidence scoring; no separate holdout validation is included.`;
+}
+$('recent').addEventListener('input',renderPreview);$('analyse').onclick=analyse;$('loadTest').onclick=()=>{$('recent').value='1.12, 5.12, 2.13, 1.00, 4.95, 1.00, 5.58, 1.58, 19.54, 17.99, 7.40, 1.17';renderPreview();$('inputStatus').textContent='Loaded your 12 real rounds: R12 (newest) is on the left and R1 (oldest) is on the right. Select Analyse to test the updated logic.';reset('Your 12-round test sequence is loaded. Select Analyse to run the historical pattern test.');};$('addRound').onclick=()=>{const v=prompt('Enter the newest multiplier (for example, 1.24):');if(v===null)return;const x=Number(v.trim().replace(/[xX]$/,''));if(!Number.isFinite(x)||x<1){alert('Enter a valid multiplier of 1.00 or higher.');return}$('recent').value=x.toFixed(2)+($('recent').value.trim()?', '+$('recent').value.trim():'');renderPreview();$('inputStatus').textContent='Added '+x.toFixed(2)+'x as Round '+parseInput($('recent').value).values.length+' (newest). Select Analyse.'};$('clear').onclick=()=>{$('recent').value='';renderPreview();$('inputStatus').textContent='Input cleared.';reset('Enter your latest results to begin.')};
+</script></body></html>
