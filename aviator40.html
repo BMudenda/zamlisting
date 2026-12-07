@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviator 3rd-Round Pattern Finder</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09111f;
+  --panel:#111d30;
+  --panel2:#17263d;
+  --line:#2b3c56;
+  --text:#edf4ff;
+  --muted:#a8b8cf;
+  --accent:#56c6f5;
+  --good:#36d399;
+  --warn:#f6c453;
+  --bad:#f87171;
+  --band-blue:#38bdf8;
+  --band-purple:#c084fc;
+  --band-pink:#f472b6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(145deg,#08101c,#101d31);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  overflow-x:hidden;
+}
+main{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 10px}
+p{margin:6px 0;color:var(--muted)}
+.panel{
+  background:rgba(17,29,48,.96);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+  margin:12px 0;
+}
+textarea{
+  width:100%;
+  min-height:90px;
+  resize:vertical;
+  background:#07101d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  border-radius:11px;
+  padding:11px;
+  font:14px/1.5 ui-monospace,monospace;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:9px 15px;
+  font-weight:700;
+  cursor:pointer;
+  background:var(--accent);
+  color:#06111e;
+  margin:8px 7px 0 0;
+  min-height:38px;
+  transition:opacity .15s,transform .1s;
+}
+button:hover{opacity:.94}
+button:active{transform:translateY(1px)}
+button.secondary{background:#263a56;color:var(--text);border:1px solid #435a78}
+button.good-btn{background:var(--good);color:#04150e;margin:0;white-space:nowrap}
+.live-add-bar{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-top:12px;
+  padding:10px 12px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.quick-add-group{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+button.quick-btn{
+  margin:0;
+  padding:7px 10px;
+  min-height:36px;
+  font:700 12px/1 ui-monospace,monospace;
+  border-radius:9px;
+  background:#17263d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  white-space:nowrap;
+}
+button.quick-btn.q-sub105{border-color:rgba(248,113,113,.55);color:var(--bad);background:rgba(248,113,113,.09)}
+button.quick-btn.q-blue{border-color:rgba(56,189,248,.5);color:var(--band-blue);background:rgba(56,189,248,.09)}
+button.quick-btn.q-purple{border-color:rgba(192,132,252,.5);color:var(--band-purple);background:rgba(192,132,252,.09)}
+button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink);background:rgba(244,114,182,.10)}
+.live-add-bar input{
+  flex:1;
+  min-width:160px;
+  background:#07101d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  border-radius:9px;
+  padding:8px 12px;
+  font:14px ui-monospace,monospace;
+  min-height:38px;
+}
+.live-add-bar input:focus{outline:none;border-color:var(--good)}
+.status-note{
+  margin-top:10px;
+  padding:8px 12px;
+  border-radius:9px;
+  border:1px solid rgba(86,198,245,.42);
+  background:rgba(86,198,245,.09);
+  color:var(--text);
+  font-size:12px;
+}
+.status-note.tick-note{
+  border-color:rgba(54,211,153,.55);
+  background:rgba(54,211,153,.12);
+  color:#d9fff0;
+  font-weight:700;
+}
+.status-note.tick-note.miss-note{
+  border-color:rgba(248,113,113,.6);
+  background:rgba(248,113,113,.12);
+  color:#ffe1e1;
+}
+.rounds-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.rounds-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:10px;
+  max-height:220px;
+  overflow-y:auto;
+  padding:4px 2px;
+}
+.round-pill{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:64px;
+  padding:5px 7px;
+  border-radius:9px;
+  border:1px solid transparent;
+  font-family:ui-monospace,monospace;
+}
+.round-pill .r-num{font-size:10px;opacity:.88;margin-bottom:1px;font-weight:600}
+.round-pill .r-val{font-size:12px;font-weight:700}
+.outcome-mark{
+  position:absolute;
+  top:-5px;
+  right:-4px;
+  font-size:10px;
+  line-height:1;
+  padding:2px 4px;
+  border-radius:99px;
+  font-weight:800;
+  border:1px solid rgba(9,17,31,.85);
+}
+.outcome-mark.hit{background:var(--good);color:#04150e}
+.outcome-mark.miss{background:var(--bad);color:#1b0606}
+.guard-mark{
+  position:absolute;
+  top:-5px;
+  left:-4px;
+  font-size:9px;
+  line-height:1;
+  padding:2px 4px;
+  border-radius:99px;
+  font-weight:800;
+  border:1px solid rgba(9,17,31,.85);
+}
+.guard-mark.safe{background:rgba(54,211,153,.92);color:#04150e}
+.guard-mark.tripped{background:rgba(248,113,113,.95);color:#1b0606}
+.guard-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.guard-chip{
+  font-size:11px;
+  padding:2px 8px;
+  border-radius:99px;
+  font-family:ui-monospace,monospace;
+  border:1px solid var(--line);
+}
+.guard-chip.safe{border-color:rgba(54,211,153,.45);color:var(--good);background:rgba(54,211,153,.08)}
+.guard-chip.tripped{border-color:rgba(248,113,113,.5);color:var(--bad);background:rgba(248,113,113,.09)}
+.guard-chip.pending{color:var(--muted);background:rgba(168,184,207,.06)}
+.b-0{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:var(--band-blue)}
+.b-1{background:rgba(192,132,252,.14);border-color:rgba(192,132,252,.45);color:var(--band-purple)}
+.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,182,.5);color:var(--band-pink)}
+.round-pill.trigger{box-shadow:0 0 0 2px var(--warn)}
+.round-pill.projected-tick{background:rgba(246,196,83,.10);border:1.5px dashed rgba(246,196,83,.65);color:var(--warn)}
+.round-pill.projected-best{
+  background:rgba(86,198,245,.18);
+  border:2px dashed var(--accent);
+  color:var(--accent);
+}
+.round-pill.projected-none{background:rgba(168,184,207,.06);border:1px dashed var(--line);color:var(--muted)}
+.target-banner{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:12px 14px;
+}
+.target-banner.active{
+  border-color:var(--accent);
+  background:rgba(86,198,245,.11);
+}
+.target-main{font-size:20px;font-weight:800;color:var(--text)}
+.target-banner.active .target-main{color:var(--accent)}
+.step-section{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px;margin-top:10px}
+.step-section.step-active{border-color:rgba(54,211,153,.55);background:rgba(54,211,153,.05)}
+.step-section.step-future-active{border-color:rgba(246,196,83,.5);background:rgba(246,196,83,.04)}
+.step-section.step-best{border-color:var(--accent);background:rgba(86,198,245,.07)}
+.step-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.step-header h3{margin:0;font-size:15px}
+.pattern-match{background:#0d192a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.pattern-match h4{margin:0 0 4px;font-size:13px;color:var(--accent)}
+.badge{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:99px;
+  background:#263a56;
+  color:#d8e8ff;
+  font-size:11px;
+  margin-left:6px;
+}
+.badge.good{background:rgba(54,211,153,.2);color:var(--good)}
+.badge.warn{background:rgba(246,196,83,.2);color:var(--warn)}
+.badge.best{background:rgba(86,198,245,.22);color:var(--accent)}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{
+  font-size:12px;
+  padding:2px 8px;
+  border-radius:6px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  font-family:ui-monospace,monospace;
+}
+.small{font-size:12px}
+.tracker-box{
+  margin-top:12px;
+  padding:10px 12px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.tracker-box h3{margin:0 0 4px;font-size:13px}
+.tracker-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tracker-chip{
+  font-size:12px;
+  padding:3px 8px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--panel2);
+  font-family:ui-monospace,monospace;
+}
+.tracker-chip.hit{border-color:rgba(54,211,153,.45);color:var(--good)}
+.tracker-chip.miss{border-color:rgba(248,113,113,.45);color:var(--bad)}
+@media(max-width:540px){
+  button:not(.good-btn):not(.quick-btn){width:100%;margin-right:0}
+  .live-add-bar{flex-direction:column;align-items:stretch}
+  .quick-add-group{display:grid;grid-template-columns:repeat(4,1fr)}
+  button.good-btn{width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Aviator 3rd-Round Pattern Finder</h1>
+  <p>Enter completed rounds newest first (left to right). Signals project <strong>R+3</strong> automatically and track rounds until the target settles, with crash-guard checks.</p>
+
+  <section class="panel">
+    <h2>1. Rounds &amp; Live Entry</h2>
+    <textarea id="input" placeholder="Newest first: 1.50, 1.20, 1.40, 1.60, 1.80, 2.10, ..."></textarea>
+    <div>
+      <button id="analyze" type="button">Analyze</button>
+      <button class="secondary" id="demo" type="button">Example</button>
+      <button class="secondary" id="clear" type="button">Clear</button>
+    </div>
+
+    <div class="live-add-bar">
+      <input type="text" id="newRoundInput" placeholder="Add new round(s), e.g. 2.45 (Enter)" inputmode="decimal">
+      <div class="quick-add-group" aria-label="Quick round presets">
+        <button class="quick-btn q-sub105" type="button" data-quick="1.02" title="Below 1.05x">&lt;1.05x · 1.02</button>
+        <button class="quick-btn q-blue" type="button" data-quick="1.06" title="Above 1.04x and below 2.00x">1.05–1.99x · 1.06</button>
+        <button class="quick-btn q-purple" type="button" data-quick="2.00" title="2.00x to 2.99x">2.00–2.99x · 2.00</button>
+        <button class="quick-btn q-pink" type="button" type-role="preset" data-quick="11.00" title="10.00x and above">10x+ · 11.00</button>
+      </div>
+      <button class="good-btn" id="addRoundBtn" type="button">+ Add Round</button>
+    </div>
+
+    <div id="restartNotice" class="status-note" style="display:none;"></div>
+    <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
+
+    <div id="roundsContainer" style="display:none;">
+      <div class="rounds-header">
+        <span id="parseInfo" class="small" style="color:var(--text);font-weight:600;"></span>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--band-blue)"></i>&lt;2.00x</span>
+          <span><i class="dot" style="background:var(--band-purple)"></i>2.00x–9.99x</span>
+          <span><i class="dot" style="background:var(--band-pink)"></i>&ge;10.00x</span>
+          <span><i class="dot" style="border:1px dashed var(--warn)"></i>Countdown</span>
+          <span><i class="dot" style="background:var(--accent)"></i>R+3 Target</span>
+          <span><i class="dot" style="background:var(--good)"></i>Guard OK / R+3 Hit</span>
+        </div>
+      </div>
+      <div id="roundsDisplay" class="rounds-grid"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. R+3 Projection</h2>
+    <div id="latest">
+      <p>Enter completed rounds newest first to check for R+3 signals.</p>
+    </div>
+    <div id="trackerSection" class="tracker-box" style="display:none;">
+      <h3>Settled R+3 Outcomes (&ge;1.05x Reference)</h3>
+      <p id="trackerSummary" class="small"></p>
+      <div id="trackerChips" class="tracker-list"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TARGET_MULTIPLIER = 1.05;
+const CRASH_RISK_RULES = [
+  { id: 'CR-1', lags: [1, 10, 11], bands: [2, 0, 0], rate: 6.72, label: 'Spike after blue pair (lags 1,10,11)' },
+  { id: 'CR-2', lags: [1, 4, 9],   bands: [0, 2, 0], rate: 6.69, label: 'Blue-spike-blue trap (lags 1,4,9)' },
+  { id: 'CR-3', lags: [1, 8, 12],  bands: [0, 2, 0], rate: 6.68, label: 'Blue-spike-blue trap (lags 1,8,12)' },
+  { id: 'CR-4', lags: [1, 3, 14],  bands: [0, 0, 0], rate: 6.58, label: 'Triple-blue cold pattern (lags 1,3,14)' },
+  { id: 'CR-5', lags: [1, 4, 8],   bands: [0, 0, 2], rate: 6.56, label: 'Double-blue after spike (lags 1,4,8)' },
+  { id: 'CR-6', lags: [1, 3, 6],   bands: [0, 0, 2], rate: 6.47, label: 'Double-blue after spike (lags 1,3,6)' },
+  { id: 'CR-7', lags: [1, 9, 12],  bands: [0, 0, 0], rate: 6.43, label: 'Triple-blue cold pattern (lags 1,9,12)' },
+  { id: 'CR-8', lags: [1, 4, 7],   bands: [0, 0, 0], rate: 6.39, label: 'Triple-blue cold pattern (lags 1,4,7)' }
+];
+
+const RULES_PLUS3 = [{"id":"3R-1","lags":[3,4,6,12],"bands":[1,1,1,2],"trainN":772,"trainHits":767,"trainRate":99.3523,"valN":164,"valHits":164,"valRate":100.0,"testN":40,"testHits":40,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-2","lags":[3,7,8,13],"bands":[2,1,1,1],"trainN":763,"trainHits":758,"trainRate":99.3447,"valN":189,"valHits":189,"valRate":100.0,"testN":46,"testHits":46,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-3","lags":[3,6,12,17],"bands":[1,2,0,1],"trainN":251,"trainHits":249,"trainRate":99.2032,"valN":77,"valHits":77,"valRate":100.0,"testN":52,"testHits":52,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-4","lags":[3,9,12,17],"bands":[1,1,2,1],"trainN":785,"trainHits":778,"trainRate":99.1083,"valN":179,"valHits":179,"valRate":100.0,"testN":41,"testHits":41,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-5","lags":[3,7,8,11],"bands":[1,2,1,1],"trainN":823,"trainHits":819,"trainRate":99.514,"valN":202,"valHits":201,"valRate":99.505,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-6","lags":[3,7,12,13],"bands":[2,1,1,1],"trainN":763,"trainHits":758,"trainRate":99.3447,"valN":193,"valHits":192,"valRate":99.4819,"testN":39,"testHits":39,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-7","lags":[3,5,12,15],"bands":[2,1,1,1],"trainN":805,"trainHits":803,"trainRate":99.7516,"valN":191,"valHits":190,"valRate":99.4764,"testN":40,"testHits":40,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-8","lags":[3,13,14,18],"bands":[1,1,2,1],"trainN":803,"trainHits":799,"trainRate":99.5019,"valN":191,"valHits":190,"valRate":99.4764,"testN":35,"testHits":35,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-9","lags":[3,4,11,14],"bands":[1,1,2,1],"trainN":781,"trainHits":778,"trainRate":99.6159,"valN":178,"valHits":177,"valRate":99.4382,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-10","lags":[3,7,11,18],"bands":[1,1,2,1],"trainN":767,"trainHits":763,"trainRate":99.4785,"valN":175,"valHits":174,"valRate":99.4286,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-11","lags":[3,4,5,11],"bands":[1,1,2,1],"trainN":794,"trainHits":790,"trainRate":99.4962,"valN":201,"valHits":199,"valRate":99.005,"testN":37,"testHits":37,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-12","lags":[3,7,10,17],"bands":[1,1,1,2],"trainN":771,"trainHits":766,"trainRate":99.3515,"valN":196,"valHits":194,"valRate":98.9796,"testN":42,"testHits":42,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-13","lags":[3,7,12,16],"bands":[2,1,1,1],"trainN":770,"trainHits":763,"trainRate":99.0909,"valN":196,"valHits":194,"valRate":98.9796,"testN":41,"testHits":41,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-14","lags":[3,5,12,14],"bands":[1,1,2,1],"trainN":791,"trainHits":788,"trainRate":99.6207,"valN":194,"valHits":192,"valRate":98.9691,"testN":42,"testHits":42,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-15","lags":[3,4,14,18],"bands":[1,1,2,1],"trainN":766,"trainHits":763,"trainRate":99.6084,"valN":190,"valHits":188,"valRate":98.9474,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-16","lags":[3,4,6,11],"bands":[1,1,1,2],"trainN":776,"trainHits":771,"trainRate":99.3557,"valN":187,"valHits":185,"valRate":98.9305,"testN":50,"testHits":50,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-17","lags":[3,8,11,12],"bands":[1,1,1,2],"trainN":794,"trainHits":788,"trainRate":99.2443,"valN":183,"valHits":181,"valRate":98.9071,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-18","lags":[3,9,14,16],"bands":[2,1,1,1],"trainN":759,"trainHits":752,"trainRate":99.0777,"valN":181,"valHits":179,"valRate":98.895,"testN":48,"testHits":48,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-19","lags":[3,5,11,18],"bands":[1,1,1,2],"trainN":781,"trainHits":774,"trainRate":99.1037,"valN":179,"valHits":177,"valRate":98.8827,"testN":45,"testHits":45,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-20","lags":[3,9,14,16],"bands":[1,1,1,2],"trainN":738,"trainHits":736,"trainRate":99.729,"valN":178,"valHits":176,"valRate":98.8764,"testN":49,"testHits":49,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-21","lags":[3,8,11,17],"bands":[2,1,1,1],"trainN":756,"trainHits":753,"trainRate":99.6032,"valN":177,"valHits":175,"valRate":98.8701,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-22","lags":[3,10,15,17],"bands":[1,1,0,2],"trainN":252,"trainHits":250,"trainRate":99.2063,"valN":82,"valHits":81,"valRate":98.7805,"testN":58,"testHits":58,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-23","lags":[3,8,11,18],"bands":[1,1,1,2],"trainN":764,"trainHits":758,"trainRate":99.2147,"valN":208,"valHits":205,"valRate":98.5577,"testN":45,"testHits":45,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-24","lags":[3,10,17],"bands":[1,1,2],"trainN":1305,"trainHits":1296,"trainRate":99.3103,"valN":330,"valHits":326,"valRate":98.7879,"testN":116,"testHits":114,"testRate":98.2759,"status":"plus3_candidate"},{"id":"3R-25","lags":[3,11,18],"bands":[1,1,2],"trainN":1324,"trainHits":1311,"trainRate":99.0181,"valN":339,"valHits":333,"valRate":98.2301,"testN":104,"testHits":102,"testRate":98.0769,"status":"plus3_candidate"}];
+
+const inputEl = document.getElementById('input');
+const newRoundInput = document.getElementById('newRoundInput');
+const roundsContainer = document.getElementById('roundsContainer');
+const restartNoticeEl = document.getElementById('restartNotice');
+const tickNoticeEl = document.getElementById('tickNotice');
+const parseInfo = document.getElementById('parseInfo');
+const roundsDisplay = document.getElementById('roundsDisplay');
+const latestEl = document.getElementById('latest');
+const trackerSectionEl = document.getElementById('trackerSection');
+const trackerSummaryEl = document.getElementById('trackerSummary');
+const trackerChipsEl = document.getElementById('trackerChips');
+
+const bandLabels = ['<2.00x', '2.00x–9.99x', '≥10.00x'];
+const bandOf = value => value < 2 ? 0 : (value < 10 ? 1 : 2);
+const fmt = value => Number(value).toFixed(2) + 'x';
+
+const PROJECTION_STORAGE_KEY = 'aviatorPlus3ProjectedHistory_v1';
+const ROUNDS_STORAGE_KEY = 'aviatorPlus3RoundsInput_v1';
+const projectedHistory = new Map();
+
+function saveRoundsState() {
+  try { localStorage.setItem(ROUNDS_STORAGE_KEY, inputEl.value); } catch (e) {}
+}
+function restoreRoundsState() {
+  try {
+    const savedInput = localStorage.getItem(ROUNDS_STORAGE_KEY);
+    if (typeof savedInput === 'string' && savedInput.trim()) {
+      inputEl.value = savedInput;
+    }
+  } catch (e) {}
+}
+
+function saveProjectedHistory() {
+  try { localStorage.setItem(PROJECTION_STORAGE_KEY, JSON.stringify([...projectedHistory.entries()])); } catch (e) {}
+}
+function restoreProjectedHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROJECTION_STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(entry => {
+        if (Array.isArray(entry) && Number.isInteger(Number(entry[0])) && entry[1] &&
+            ['pending', 'settled'].includes(entry[1].status) && entry[1].hadSignal === true &&
+            Array.isArray(entry[1].patternIds) && Array.isArray(entry[1].baseValues)) {
+          projectedHistory.set(Number(entry[0]), entry[1]);
+        }
+      });
+    }
+  } catch (e) {}
+}
+restoreProjectedHistory();
+
+function evaluateCrashRisk(chronologicalValues) {
+  const n = chronologicalValues.length;
+  const reasons = [];
+  for (const cr of CRASH_RISK_RULES) {
+    if (Math.max(...cr.lags) <= n &&
+        cr.lags.every((lag, i) => bandOf(chronologicalValues[n - lag]) === cr.bands[i])) {
+      reasons.push(`${cr.id}: ${cr.label} (${cr.rate}% historical <1.05x rate)`);
+    }
+  }
+  const last5 = chronologicalValues.slice(Math.max(0, n - 5));
+  const last8 = chronologicalValues.slice(Math.max(0, n - 8));
+  const sub105In5 = last5.filter(v => v < 1.05).length;
+  const sub120In8 = last8.filter(v => v < 1.20).length;
+  const last1 = n > 0 ? chronologicalValues[n - 1] : 0;
+
+  if (sub105In5 >= 1) reasons.push(`Active crash cluster: ${sub105In5} round(s) <1.05x in last 5 rounds`);
+  if (sub120In8 >= 3) reasons.push(`High micro-crash density: ${sub120In8} rounds <1.20x in last 8 rounds (6.35% crash rate)`);
+  if (last1 >= 19.0 && sub120In5 >= 1) reasons.push(`Post-spike whip-back risk: ${last1.toFixed(2)}x after recent <1.20x round(s)`);
+  return { blocked: reasons.length > 0, reasons };
+}
+
+function extractNumbers(raw) {
+  if (!raw || !raw.trim()) return [];
+  return (raw.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number).filter(v => Number.isFinite(v) && v > 0);
+}
+const parseValues = raw => extractNumbers(raw);
+const roundLabel = (index, total) => `R${total - index}`;
+const hasLag3Anchor = rule => Array.isArray(rule.lags) && rule.lags.length > 0 && Math.min(...rule.lags) === 3;
+const isPlus3Qualified = rule => hasLag3Anchor(rule) && Number.isInteger(rule.testN) && rule.testN > 0 && rule.testHits === rule.testN;
+const isPlus3Candidate = rule => hasLag3Anchor(rule) && !isPlus3Qualified(rule) && Number.isInteger(rule.testN) && rule.testN > 0 && (rule.testHits / rule.testN) >= 0.98;
+
+function matchesAtTarget(chronologicalValues, targetIndex, rule) {
+  if (!Array.isArray(rule.lags) || !rule.lags.length || Math.max(...rule.lags) > targetIndex) return false;
+  return rule.lags.every((lag, i) => bandOf(chronologicalValues[targetIndex - lag]) === rule.bands[i]);
+}
+
+const conditionIndices = rule => rule.lags.map(lag => lag - 3);
+function conditionTags(values, rule) {
+  const total = values.length;
+  return rule.lags.map((lag, i) => {
+    const index = lag - 3;
+    return `<span class="tag">${roundLabel(index, total)}: ${fmt(values[index])} (${bandLabels[rule.bands[i]]})</span>`;
+  }).join('');
+}
+
+function projectionBelongsToSequence(record, values) {
+  if (!record || !Array.isArray(record.baseValues) || values.length < record.baseValues.length) return false;
+  const suffix = values.slice(values.length - record.baseValues.length);
+  return suffix.every((v, i) => Math.abs(v - record.baseValues[i]) < 1e-9);
+}
+
+function pruneUnrelatedProjections(values) {
+  let changed = false;
+  for (const [round, record] of projectedHistory.entries()) {
+    if (!projectionBelongsToSequence(record, values)) { projectedHistory.delete(round); changed = true; }
+  }
+  if (changed) saveProjectedHistory();
+}
+
+function settlePendingProjections(values) {
+  const changed = [];
+  for (const [round, record] of projectedHistory.entries()) {
+    if (round > values.length || !projectionBelongsToSequence(record, values)) continue;
+    const actual = values[values.length - round];
+    if (!Number.isFinite(actual)) continue;
+    const passed = actual >= TARGET_MULTIPLIER;
+    if (record.status === 'pending') {
+      record.status = 'settled'; record.actual = actual; record.passed = passed; changed.push(record);
+    } else if (record.status === 'settled' && (Number(record.actual) !== actual || record.passed !== passed)) {
+      record.actual = actual; record.passed = passed; record.corrected = true; changed.push(record);
+    }
+  }
+  if (changed.length) saveProjectedHistory();
+  return changed.sort((a, b) => a.round - b.round);
+}
+
+function recordPreTargetGuards(values, chronological) {
+  let changed = false;
+  for (const [targetRound, record] of projectedHistory.entries()) {
+    if (!projectionBelongsToSequence(record, values)) continue;
+    if (!record.preGuards || typeof record.preGuards !== 'object') {
+      record.preGuards = {};
+      changed = true;
+    }
+    const baseRound = Number(record.baseRound) || (targetRound - 3);
+    const maxPreRound = Math.min(targetRound - 1, values.length);
+    for (let r = baseRound + 1; r <= maxPreRound; r++) {
+      if (r < 1) continue;
+      if (!record.preGuards[r]) {
+        const riskAtRound = evaluateCrashRisk(chronological.slice(0, r));
+        record.preGuards[r] = {
+          round: r,
+          actual: values[values.length - r],
+          safe: !riskAtRound.blocked,
+          reasons: riskAtRound.reasons
+        };
+        changed = true;
+      }
+    }
+  }
+  if (changed) saveProjectedHistory();
+}
+
+function getPreGuardForRound(round, values) {
+  for (const [targetRound, record] of projectedHistory.entries()) {
+    if (!projectionBelongsToSequence(record, values)) continue;
+    if (round < targetRound && record.preGuards && record.preGuards[round]) {
+      return record.preGuards[round];
+    }
+  }
+  return null;
+}
+
+function getArmedTrackers(values, crashRisk) {
+  const armed = [];
+  for (const [round, record] of projectedHistory.entries()) {
+    if (record.status !== 'pending' || !projectionBelongsToSequence(record, values)) continue;
+    const ticksRemaining = round - values.length;
+    if (ticksRemaining >= 1 && ticksRemaining <= 3) {
+      armed.push({ round, record, ticksRemaining, interimBlocked: crashRisk.blocked, interimReasons: crashRisk.reasons });
+    }
+  }
+  return armed.sort((a, b) => a.round - b.round);
+}
+
+function renderRoundStrip(values, triggerIndices, hasSignal, armedList) {
+  const n = values.length;
+  const r1 = n + 1, r2 = n + 2, r3 = n + 3;
+  const lockedRounds = new Set(armedList.map(a => a.round));
+  const targetIsR1 = lockedRounds.has(r1);
+  const targetIsR2 = lockedRounds.has(r2);
+  const targetIsR3 = lockedRounds.has(r3) || hasSignal;
+
+  const pillR3Class = targetIsR3 ? 'projected-best' : 'projected-none';
+  const pillR3Label = targetIsR3 ? `★ R${r3} LOCKED` : `R${r3} (+3)`;
+  const pillR3Val = targetIsR3 ? 'Target ≥1.05x' : '—';
+
+  const pillR2Class = targetIsR2 ? 'projected-best' : 'projected-tick';
+  const pillR2Label = targetIsR2 ? `★ R${r2} LOCKED` : `R${r2}`;
+  const pillR2Val = targetIsR2 ? 'Target ≥1.05x' : 'Pending';
+
+  const pillR1Class = targetIsR1 ? 'projected-best' : 'projected-tick';
+  const pillR1Label = targetIsR1 ? `★ R${r1} TARGET` : `R${r1}`;
+  const pillR1Val = targetIsR1 ? 'Enter ≥1.05x' : 'Next';
+
+  const future = `
+    <div class="round-pill ${pillR3Class}"><span class="r-num">${pillR3Label}</span><span class="r-val">${pillR3Val}</span></div>
+    <div class="round-pill ${pillR2Class}"><span class="r-num">${pillR2Label}</span><span class="r-val">${pillR2Val}</span></div>
+    <div class="round-pill ${pillR1Class}"><span class="r-num">${pillR1Label}</span><span class="r-val">${pillR1Val}</span></div>`;
+
+  const observed = values.map((value, index) => {
+    const round = n - index;
+    const rec = projectedHistory.get(round);
+    const settled = rec && projectionBelongsToSequence(rec, values) && rec.status === 'settled';
+    const mark = settled ? `<span class="outcome-mark ${rec.passed ? 'hit' : 'miss'}">${rec.passed ? '✓' : '✕'}</span>` : '';
+    const preGuard = !settled ? getPreGuardForRound(round, values) : null;
+    const guardMark = preGuard
+      ? `<span class="guard-mark ${preGuard.safe ? 'safe' : 'tripped'}" title="${preGuard.safe ? 'Safety guard passed' : preGuard.reasons.join('; ')}">${preGuard.safe ? '✓' : '✕'}</span>`
+      : '';
+    return `<div class="round-pill b-${bandOf(value)} ${triggerIndices.has(index) ? 'trigger' : ''}"><span class="r-num">${roundLabel(index, n)}</span><span class="r-val">${fmt(value)}</span>${guardMark}${mark}</div>`;
+  }).join('');
+  roundsDisplay.innerHTML = future + observed;
+  roundsDisplay.scrollLeft = 0;
+}
+
+function renderTracker(values) {
+  const realized = [...projectedHistory.values()].filter(r => r.status === 'settled' && r.round <= values.length && projectionBelongsToSequence(r, values)).sort((a, b) => a.round - b.round);
+  if (!realized.length) { trackerSectionEl.style.display = 'none'; return; }
+  trackerSectionEl.style.display = 'block';
+  const passed = realized.filter(i => i.passed).length;
+  trackerSummaryEl.textContent = `${realized.length} settled R+3 target(s): ${passed} hit ≥1.05x, ${realized.length - passed} missed.`;
+  trackerChipsEl.innerHTML = realized.slice(-24).reverse().map(i => `<span class="tracker-chip ${i.passed ? 'hit' : 'miss'}">${i.passed ? '✓' : '✕'} R${i.round} (${fmt(i.actual)})</span>`).join('');
+}
+
+function renderPattern(rule, values, isBest = false) {
+  const teRate = (rule.testHits / rule.testN) * 100;
+  const targetR = values.length + 3;
+  return `
+    <div class="pattern-match ${isBest ? 'step-best' : ''}">
+      <h4>Pattern #${rule.id} <span class="badge good">${teRate.toFixed(2)}% test (${rule.testHits}/${rule.testN})</span>${isBest ? ' <span class="badge best">★ Top Pick</span>' : ''}</h4>
+      <p class="small"><strong>Target R${targetR}</strong> · Train: ${rule.trainHits}/${rule.trainN} (${rule.trainRate.toFixed(2)}%)</p>
+      <div class="tag-list">${conditionTags(values, rule)}</div>
+    </div>`;
+}
+
+function analyze() {
+  saveRoundsState();
+  const values = parseValues(inputEl.value);
+  if (!values.length) {
+    roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+    latestEl.innerHTML = '<p style="color:var(--warn)">Enter valid multiplier numbers first.</p>';
+    return;
+  }
+  const n = values.length;
+  const chronological = values.slice().reverse();
+  pruneUnrelatedProjections(values);
+  recordPreTargetGuards(values, chronological);
+  const newlySettled = settlePendingProjections(values);
+  const crashRisk = evaluateCrashRisk(chronological);
+
+  const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
+  const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.testN - a.testN) || (b.valRate - a.valRate));
+  const rawCandidates = currentMatches.filter(isPlus3Candidate).sort((a, b) => (b.testRate - a.testRate) || (b.testN - a.testN));
+  const activeSignals = crashRisk.blocked ? [] : (rawQualified.length ? rawQualified : rawCandidates);
+
+  const triggerIndices = new Set();
+  currentMatches.forEach(r => conditionIndices(r).forEach(i => { if (i >= 0 && i < n) triggerIndices.add(i); }));
+
+  const targetRound = n + 3;
+  const existing = projectedHistory.get(targetRound);
+  const sameBase = existing && Array.isArray(existing.baseValues) && existing.baseValues.length === n &&
+    existing.baseValues.every((v, i) => Math.abs(v - values[i]) < 1e-9);
+
+  if (activeSignals.length) {
+    if (!existing || existing.status !== 'settled' || !sameBase) {
+      projectedHistory.set(targetRound, { round: targetRound, baseRound: n, patternIds: activeSignals.map(r => r.id), hadSignal: true, baseValues: values.slice(), status: 'pending' });
+      saveProjectedHistory();
+    }
+  } else if (existing && existing.status === 'pending' && !sameBase) {
+    projectedHistory.delete(targetRound);
+    saveProjectedHistory();
+  }
+
+  const armedList = getArmedTrackers(values, crashRisk);
+  parseInfo.textContent = `${n} rounds · ${activeSignals.length} new R+3 signal(s) for R${targetRound}`;
+  renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList);
+  roundsContainer.style.display = 'block';
+  renderTracker(values);
+
+  const earlierArmed = armedList.filter(a => a.round < targetRound);
+  let body = earlierArmed.map(item => {
+    const baseR = Number(item.record.baseRound) || (item.round - 3);
+    const preRounds = [baseR + 1, baseR + 2].filter(r => r < item.round);
+    const guardChips = preRounds.map(r => {
+      const g = item.record.preGuards && item.record.preGuards[r];
+      if (!g) {
+        return `<span class="guard-chip pending">R${r}: awaiting</span>`;
+      }
+      return `<span class="guard-chip ${g.safe ? 'safe' : 'tripped'}">${g.safe ? '✓' : '✕'} R${r} (${fmt(g.actual)}) ${g.safe ? 'guard OK' : 'guard tripped'}</span>`;
+    }).join('');
+    const guardText = item.interimBlocked
+      ? `<span style="color:var(--bad);font-weight:700;">Safety guard failed: ${item.interimReasons.join(' · ')}.</span>`
+      : `<span style="color:var(--good);font-weight:700;">Safety guards passed — Target R${item.round} remains active.</span>`;
+    return `<div class="step-section ${!item.interimBlocked ? 'step-best' : 'step-future-active'}">
+      <div class="step-header"><h3>Locked Target: R${item.round} (${item.ticksRemaining} ${item.ticksRemaining === 1 ? 'round' : 'rounds'} to go)</h3><span class="badge ${!item.interimBlocked ? 'best' : 'warn'}">${!item.interimBlocked ? '★ Locked R' + item.round : 'Guard Alert R' + item.round}</span></div>
+      <p class="small">From R${baseR} (${item.record.patternIds.join(', ')}). ${guardText}</p>
+      <div class="guard-pills">${guardChips}</div>
+    </div>`;
+  }).join('');
+
+  if (activeSignals.length) {
+    body += `<div class="step-section step-active"><div class="step-header"><h3>New R+3 Signal — Target R${targetRound}</h3><span class="badge good">${activeSignals.length}</span></div>` +
+      activeSignals.map((r, i) => renderPattern(r, values, i === 0)).join('') + `</div>`;
+  } else {
+    body += `<div class="step-section"><div class="step-header"><h3>No New Signal at R${n}</h3><span class="badge warn">${crashRisk.blocked ? 'Crash Guard' : 'Idle'}</span></div><p class="small">${crashRisk.blocked ? crashRisk.reasons.join(' · ') : 'No R+3 pattern matched.'}</p></div>`;
+  }
+
+  const lockedTarget = earlierArmed[0] || null;
+  const bannerRound = lockedTarget ? lockedTarget.round : targetRound;
+  const hasAnyActive = Boolean(lockedTarget || activeSignals.length);
+  const bannerStatus = lockedTarget
+    ? (lockedTarget.interimBlocked ? `Guard tripped · ${lockedTarget.interimReasons[0]}` : `Locked until R${lockedTarget.round} · ${lockedTarget.record.patternIds.join(', ')}`)
+    : (activeSignals.length ? `New signal (${activeSignals.map(r => r.id).join(', ')})` : (crashRisk.blocked ? 'Blocked by crash guard' : 'No active signal'));
+  latestEl.innerHTML = `<div class="target-banner ${hasAnyActive ? 'active' : ''}">
+    <div>
+      <div class="small" style="font-weight:700;text-transform:uppercase;">${lockedTarget ? '★ Locked Target' : (activeSignals.length ? '★ R+3 Signal' : 'R+3 Target')}</div>
+      <div class="target-main">R${bannerRound}</div>
+    </div>
+    <div class="small" style="text-align:right;color:var(--text);font-weight:600;">${bannerStatus}</div>
+  </div>${body}`;
+
+  restartNoticeEl.style.display = 'block';
+  restartNoticeEl.textContent = lockedTarget ? `Locked on R${lockedTarget.round} (${lockedTarget.ticksRemaining} round(s) remaining) · Latest signal base R${n} → R${targetRound}.` : `Base R${n} → projected target R${targetRound}.`;
+
+  if (newlySettled.length) {
+    const s = newlySettled[newlySettled.length - 1];
+    tickNoticeEl.classList.toggle('miss-note', !s.passed);
+    tickNoticeEl.style.display = 'block';
+    tickNoticeEl.textContent = `R${s.round} ${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${s.patternIds.join(', ')}`;
+  } else {
+    tickNoticeEl.style.display = 'none';
+  }
+}
+
+function appendRoundsToList(added) {
+  if (!added.length) return;
+  const formatted = added.map(v => v.toFixed(2)).join(', ');
+  inputEl.value = inputEl.value.trim() ? `${formatted}, ${inputEl.value.trim()}` : formatted;
+  saveRoundsState();
+  analyze();
+}
+
+function addNewRounds() {
+  const added = extractNumbers(newRoundInput.value);
+  if (!added.length) { newRoundInput.focus(); return; }
+  appendRoundsToList(added);
+  newRoundInput.value = '';
+  newRoundInput.focus();
+}
+
+document.querySelectorAll('[data-quick]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const val = Number(btn.getAttribute('data-quick'));
+    if (Number.isFinite(val) && val > 0) {
+      appendRoundsToList([val]);
+    }
+  });
+});
+
+document.getElementById('addRoundBtn').addEventListener('click', addNewRounds);
+newRoundInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNewRounds(); } });
+document.getElementById('analyze').addEventListener('click', analyze);
+document.getElementById('clear').addEventListener('click', () => {
+  inputEl.value = ''; newRoundInput.value = ''; projectedHistory.clear(); saveProjectedHistory(); saveRoundsState();
+  roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
+  restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+  latestEl.innerHTML = '<p>Enter completed rounds newest first to check for R+3 signals.</p>';
+});
+document.getElementById('demo').addEventListener('click', () => {
+  inputEl.value = '2.45, 1.35, 1.80, 2.30, 1.15, 3.40, 1.90, 1.25, 4.10, 1.60, 1.35, 14.80, 2.10, 1.50, 2.90, 1.40';
+  projectedHistory.clear(); saveProjectedHistory(); saveRoundsState(); analyze();
+});
+
+restoreRoundsState();
+if (inputEl.value.trim()) {
+  analyze();
+}
+</script>
+</body>
+</html>
