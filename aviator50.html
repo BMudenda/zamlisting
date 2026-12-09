@@ -51,6 +51,10 @@ textarea{
   padding:11px;
   font:14px/1.5 ui-monospace,monospace;
 }
+textarea.invalid-input{
+  border:1.5px solid var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
+}
 button{
   border:0;
   border-radius:10px;
@@ -111,6 +115,10 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   min-height:38px;
 }
 .live-add-bar input:focus{outline:none;border-color:var(--good)}
+.live-add-bar input.invalid-input{
+  border-color:var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
+}
 .status-note{
   margin-top:10px;
   padding:8px 12px;
@@ -130,6 +138,23 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   border-color:rgba(248,113,113,.6);
   background:rgba(248,113,113,.12);
   color:#ffe1e1;
+}
+.status-note.validation-error{
+  border-color:rgba(248,113,113,.65);
+  background:rgba(248,113,113,.10);
+  color:#ffe1e1;
+}
+.invalid-entry{
+  display:inline-block;
+  padding:3px 9px;
+  border-radius:6px;
+  color:#ffb4b4;
+  background:rgba(248,113,113,.16);
+  border:1px solid rgba(248,113,113,.65);
+  font-family:ui-monospace,monospace;
+  font-weight:700;
+  font-size:12px;
+  margin:3px 4px 3px 0;
 }
 .rounds-header{
   display:flex;
@@ -295,6 +320,12 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   <section class="panel">
     <h2>1. Rounds &amp; Live Entry</h2>
     <textarea id="input" placeholder="Newest first: 1.50, 1.20, 1.40, 1.60, 1.80, 2.10, ..."></textarea>
+
+    <div id="inputValidation" class="status-note validation-error" style="display:none;">
+      <strong>Invalid entries detected. Correct these entries before analysing:</strong>
+      <div id="invalidEntries" style="margin-top:6px;"></div>
+    </div>
+
     <div>
       <button id="analyze" type="button">Analyze</button>
       <button class="secondary" id="demo" type="button">Example</button>
@@ -311,6 +342,8 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
       </div>
       <button class="good-btn" id="addRoundBtn" type="button">+ Add Round</button>
     </div>
+
+    <div id="liveInputValidation" class="status-note validation-error" style="display:none;"></div>
 
     <div id="restartNotice" class="status-note" style="display:none;"></div>
     <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
@@ -371,6 +404,10 @@ const trackerSectionEl = document.getElementById('trackerSection');
 const trackerSummaryEl = document.getElementById('trackerSummary');
 const trackerChipsEl = document.getElementById('trackerChips');
 
+const inputValidationEl = document.getElementById('inputValidation');
+const invalidEntriesEl = document.getElementById('invalidEntries');
+const liveInputValidationEl = document.getElementById('liveInputValidation');
+
 const bandLabels = ['<2.00x', '2.00x–9.99x', '≥10.00x'];
 const bandOf = value => value < 2 ? 0 : (value < 10 ? 1 : 2);
 const fmt = value => Number(value).toFixed(2) + 'x';
@@ -410,6 +447,93 @@ function restoreProjectedHistory() {
 }
 restoreProjectedHistory();
 
+/*
+  STRICT INPUT VALIDATION
+
+  Each entry must be a complete positive number.
+  Examples accepted: 1.05, 2.30, 10.50
+  Examples rejected: AB2, 1.05AB, 1..05, $2.30
+
+  Invalid entries are never partially extracted.
+*/
+function inspectInput(raw) {
+  if (!raw || !raw.trim()) {
+    return { valid: [], invalid: [] };
+  }
+
+  const tokens = raw.split(/[,\s;]+/).filter(Boolean);
+  const valid = [];
+  const invalid = [];
+
+  tokens.forEach((token, index) => {
+    if (/^\d+(?:\.\d+)?$/.test(token)) {
+      const value = Number(token);
+
+      if (Number.isFinite(value) && value > 0) {
+        valid.push(value);
+      } else {
+        invalid.push({ position: index + 1, value: token });
+      }
+    } else {
+      invalid.push({ position: index + 1, value: token });
+    }
+  });
+
+  return { valid, invalid };
+}
+
+function extractNumbers(raw) {
+  const result = inspectInput(raw);
+  return result.invalid.length ? [] : result.valid;
+}
+
+const parseValues = raw => extractNumbers(raw);
+
+function updateInputValidation() {
+  const result = inspectInput(inputEl.value);
+
+  if (result.invalid.length) {
+    inputEl.classList.add('invalid-input');
+    inputValidationEl.style.display = 'block';
+
+    invalidEntriesEl.innerHTML = '';
+
+    result.invalid.forEach(item => {
+      const chip = document.createElement('span');
+      chip.className = 'invalid-entry';
+      chip.textContent = `Entry ${item.position}: ${item.value}`;
+      invalidEntriesEl.appendChild(chip);
+    });
+  } else {
+    inputEl.classList.remove('invalid-input');
+    inputValidationEl.style.display = 'none';
+    invalidEntriesEl.innerHTML = '';
+  }
+
+  return result;
+}
+
+function updateLiveInputValidation() {
+  const raw = newRoundInput.value;
+  const result = inspectInput(raw);
+
+  if (raw.trim() && result.invalid.length) {
+    newRoundInput.classList.add('invalid-input');
+    liveInputValidationEl.style.display = 'block';
+
+    liveInputValidationEl.textContent =
+      'Invalid live entry: ' +
+      result.invalid.map(item => item.value).join(', ') +
+      '. Please correct it before adding.';
+  } else {
+    newRoundInput.classList.remove('invalid-input');
+    liveInputValidationEl.style.display = 'none';
+    liveInputValidationEl.textContent = '';
+  }
+
+  return result;
+}
+
 function evaluateCrashRisk(chronologicalValues) {
   const n = chronologicalValues.length;
   const reasons = [];
@@ -432,11 +556,6 @@ function evaluateCrashRisk(chronologicalValues) {
   return { blocked: reasons.length > 0, reasons };
 }
 
-function extractNumbers(raw) {
-  if (!raw || !raw.trim()) return [];
-  return (raw.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number).filter(v => Number.isFinite(v) && v > 0);
-}
-const parseValues = raw => extractNumbers(raw);
 const roundLabel = (index, total) => `R${total - index}`;
 const hasLag3Anchor = rule => Array.isArray(rule.lags) && rule.lags.length > 0 && Math.min(...rule.lags) === 3;
 const isPlus3Qualified = rule => hasLag3Anchor(rule) && Number.isInteger(rule.testN) && rule.testN > 0 && rule.testHits === rule.testN;
@@ -599,13 +718,33 @@ function renderPattern(rule, values, isBest = false) {
 
 function analyze() {
   saveRoundsState();
+
+  // Reject the complete dataset if any entry is invalid.
+  const validation = updateInputValidation();
+
+  if (validation.invalid.length) {
+    roundsContainer.style.display = 'none';
+    trackerSectionEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none';
+    tickNoticeEl.style.display = 'none';
+
+    latestEl.innerHTML =
+      '<p style="color:var(--bad);font-weight:700;">Analysis rejected. Please correct all red-highlighted entries first.</p>';
+
+    return;
+  }
+
   const values = parseValues(inputEl.value);
+
   if (!values.length) {
-    roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
-    restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+    roundsContainer.style.display = 'none';
+    trackerSectionEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none';
+    tickNoticeEl.style.display = 'none';
     latestEl.innerHTML = '<p style="color:var(--warn)">Enter valid multiplier numbers first.</p>';
     return;
   }
+
   const n = values.length;
   const chronological = values.slice().reverse();
   pruneUnrelatedProjections(values);
@@ -706,10 +845,24 @@ function appendRoundsToList(added) {
 }
 
 function addNewRounds() {
-  const added = extractNumbers(newRoundInput.value);
-  if (!added.length) { newRoundInput.focus(); return; }
+  const result = updateLiveInputValidation();
+
+  // Reject all live entries if even one entry is invalid.
+  if (result.invalid.length) {
+    newRoundInput.focus();
+    return;
+  }
+
+  const added = result.valid;
+
+  if (!added.length) {
+    newRoundInput.focus();
+    return;
+  }
+
   appendRoundsToList(added);
   newRoundInput.value = '';
+  updateLiveInputValidation();
   newRoundInput.focus();
 }
 
@@ -723,20 +876,53 @@ document.querySelectorAll('[data-quick]').forEach(btn => {
 });
 
 document.getElementById('addRoundBtn').addEventListener('click', addNewRounds);
-newRoundInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNewRounds(); } });
+
+newRoundInput.addEventListener('input', updateLiveInputValidation);
+
+newRoundInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addNewRounds();
+  }
+});
+
+inputEl.addEventListener('input', () => {
+  updateInputValidation();
+  saveRoundsState();
+});
+
 document.getElementById('analyze').addEventListener('click', analyze);
+
 document.getElementById('clear').addEventListener('click', () => {
-  inputEl.value = ''; newRoundInput.value = ''; projectedHistory.clear(); saveProjectedHistory(); saveRoundsState();
-  roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
-  restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+  inputEl.value = '';
+  newRoundInput.value = '';
+  projectedHistory.clear();
+  saveProjectedHistory();
+  saveRoundsState();
+
+  updateInputValidation();
+  updateLiveInputValidation();
+
+  roundsContainer.style.display = 'none';
+  trackerSectionEl.style.display = 'none';
+  restartNoticeEl.style.display = 'none';
+  tickNoticeEl.style.display = 'none';
   latestEl.innerHTML = '<p>Enter completed rounds newest first to check for R+3 signals.</p>';
 });
+
 document.getElementById('demo').addEventListener('click', () => {
   inputEl.value = '2.45, 1.35, 1.80, 2.30, 1.15, 3.40, 1.90, 1.25, 4.10, 1.60, 1.35, 14.80, 2.10, 1.50, 2.90, 1.40';
-  projectedHistory.clear(); saveProjectedHistory(); saveRoundsState(); analyze();
+  projectedHistory.clear();
+  saveProjectedHistory();
+  saveRoundsState();
+  analyze();
 });
 
 restoreRoundsState();
+
+updateInputValidation();
+updateLiveInputValidation();
+
 if (inputEl.value.trim()) {
   analyze();
 }
