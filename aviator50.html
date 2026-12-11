@@ -634,6 +634,42 @@ function recordPreTargetGuards(values, chronological) {
   if (changed) saveProjectedHistory();
 }
 
+function replayStepByStepProjections(values, chronological) {
+  const n = values.length;
+  for (let k = 1; k <= n; k++) {
+    const stepChrono = chronological.slice(0, k);
+    const stepValues = stepChrono.slice().reverse();
+    const stepRisk = evaluateCrashRisk(stepChrono);
+    const stepMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(stepChrono, k + 2, r));
+    const stepQualified = stepMatches.filter(isPlus3Qualified).sort((a, b) => (b.testN - a.testN) || (b.valRate - a.valRate));
+    const stepSignals = stepRisk.blocked ? [] : stepQualified;
+    const stepTarget = k + 3;
+
+    if (stepSignals.length) {
+      const existing = projectedHistory.get(stepTarget);
+      const sameStepBase = existing && Array.isArray(existing.baseValues) &&
+        existing.baseValues.length === stepValues.length &&
+        existing.baseValues.every((v, idx) => Math.abs(v - stepValues[idx]) < 1e-9);
+
+      if (existing && existing.status === 'settled' && sameStepBase) {
+        existing.baseRound = k;
+        existing.patternIds = stepSignals.map(r => r.id);
+        existing.hadSignal = true;
+      } else {
+        projectedHistory.set(stepTarget, {
+          round: stepTarget,
+          baseRound: k,
+          patternIds: stepSignals.map(r => r.id),
+          hadSignal: true,
+          baseValues: stepValues.slice(),
+          status: 'pending',
+          preGuards: (existing && sameStepBase && existing.preGuards) ? existing.preGuards : {}
+        });
+      }
+    }
+  }
+}
+
 function getPreGuardForRound(round, values) {
   for (const [targetRound, record] of projectedHistory.entries()) {
     if (!projectionBelongsToSequence(record, values)) continue;
@@ -748,8 +784,10 @@ function analyze() {
   const n = values.length;
   const chronological = values.slice().reverse();
   pruneUnrelatedProjections(values);
+  replayStepByStepProjections(values, chronological);
   recordPreTargetGuards(values, chronological);
   const newlySettled = settlePendingProjections(values);
+  saveProjectedHistory();
   const crashRisk = evaluateCrashRisk(chronological);
 
   const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
@@ -887,8 +925,7 @@ newRoundInput.addEventListener('keydown', e => {
 });
 
 inputEl.addEventListener('input', () => {
-  updateInputValidation();
-  saveRoundsState();
+  analyze();
 });
 
 document.getElementById('analyze').addEventListener('click', analyze);
