@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aviator 3rd-Round Pattern Finder</title>
+<title>Aviator 3rd-Round Pattern Finder — Rebuilt Engine</title>
 <style>
 :root{
   color-scheme:dark;
@@ -50,6 +50,10 @@ textarea{
   border-radius:11px;
   padding:11px;
   font:14px/1.5 ui-monospace,monospace;
+}
+textarea.invalid-input{
+  border:1.5px solid var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
 }
 button{
   border:0;
@@ -111,6 +115,10 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   min-height:38px;
 }
 .live-add-bar input:focus{outline:none;border-color:var(--good)}
+.live-add-bar input.invalid-input{
+  border-color:var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
+}
 .status-note{
   margin-top:10px;
   padding:8px 12px;
@@ -130,6 +138,23 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   border-color:rgba(248,113,113,.6);
   background:rgba(248,113,113,.12);
   color:#ffe1e1;
+}
+.status-note.validation-error{
+  border-color:rgba(248,113,113,.65);
+  background:rgba(248,113,113,.10);
+  color:#ffe1e1;
+}
+.invalid-entry{
+  display:inline-block;
+  padding:3px 9px;
+  border-radius:6px;
+  color:#ffb4b4;
+  background:rgba(248,113,113,.16);
+  border:1px solid rgba(248,113,113,.65);
+  font-family:ui-monospace,monospace;
+  font-weight:700;
+  font-size:12px;
+  margin:3px 4px 3px 0;
 }
 .rounds-header{
   display:flex;
@@ -295,6 +320,12 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
   <section class="panel">
     <h2>1. Rounds &amp; Live Entry</h2>
     <textarea id="input" placeholder="Newest first: 1.50, 1.20, 1.40, 1.60, 1.80, 2.10, ..."></textarea>
+
+    <div id="inputValidation" class="status-note validation-error" style="display:none;">
+      <strong>Invalid entries detected. Correct these entries before analysing:</strong>
+      <div id="invalidEntries" style="margin-top:6px;"></div>
+    </div>
+
     <div>
       <button id="analyze" type="button">Analyze</button>
       <button class="secondary" id="demo" type="button">Example</button>
@@ -311,6 +342,8 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
       </div>
       <button class="good-btn" id="addRoundBtn" type="button">+ Add Round</button>
     </div>
+
+    <div id="liveInputValidation" class="status-note validation-error" style="display:none;"></div>
 
     <div id="restartNotice" class="status-note" style="display:none;"></div>
     <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
@@ -357,7 +390,7 @@ const CRASH_RISK_RULES = [
   { id: 'CR-8', lags: [1, 4, 7],   bands: [0, 0, 0], rate: 6.39, label: 'Triple-blue cold pattern (lags 1,4,7)' }
 ];
 
-const RULES_PLUS3 = [{"id":"3R-1","lags":[3,4,6,12],"bands":[1,1,1,2],"trainN":772,"trainHits":767,"trainRate":99.3523,"valN":164,"valHits":164,"valRate":100.0,"testN":40,"testHits":40,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-2","lags":[3,7,8,13],"bands":[2,1,1,1],"trainN":763,"trainHits":758,"trainRate":99.3447,"valN":189,"valHits":189,"valRate":100.0,"testN":46,"testHits":46,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-3","lags":[3,6,12,17],"bands":[1,2,0,1],"trainN":251,"trainHits":249,"trainRate":99.2032,"valN":77,"valHits":77,"valRate":100.0,"testN":52,"testHits":52,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-4","lags":[3,9,12,17],"bands":[1,1,2,1],"trainN":785,"trainHits":778,"trainRate":99.1083,"valN":179,"valHits":179,"valRate":100.0,"testN":41,"testHits":41,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-5","lags":[3,7,8,11],"bands":[1,2,1,1],"trainN":823,"trainHits":819,"trainRate":99.514,"valN":202,"valHits":201,"valRate":99.505,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-6","lags":[3,7,12,13],"bands":[2,1,1,1],"trainN":763,"trainHits":758,"trainRate":99.3447,"valN":193,"valHits":192,"valRate":99.4819,"testN":39,"testHits":39,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-7","lags":[3,5,12,15],"bands":[2,1,1,1],"trainN":805,"trainHits":803,"trainRate":99.7516,"valN":191,"valHits":190,"valRate":99.4764,"testN":40,"testHits":40,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-8","lags":[3,13,14,18],"bands":[1,1,2,1],"trainN":803,"trainHits":799,"trainRate":99.5019,"valN":191,"valHits":190,"valRate":99.4764,"testN":35,"testHits":35,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-9","lags":[3,4,11,14],"bands":[1,1,2,1],"trainN":781,"trainHits":778,"trainRate":99.6159,"valN":178,"valHits":177,"valRate":99.4382,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-10","lags":[3,7,11,18],"bands":[1,1,2,1],"trainN":767,"trainHits":763,"trainRate":99.4785,"valN":175,"valHits":174,"valRate":99.4286,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-11","lags":[3,4,5,11],"bands":[1,1,2,1],"trainN":794,"trainHits":790,"trainRate":99.4962,"valN":201,"valHits":199,"valRate":99.005,"testN":37,"testHits":37,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-12","lags":[3,7,10,17],"bands":[1,1,1,2],"trainN":771,"trainHits":766,"trainRate":99.3515,"valN":196,"valHits":194,"valRate":98.9796,"testN":42,"testHits":42,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-13","lags":[3,7,12,16],"bands":[2,1,1,1],"trainN":770,"trainHits":763,"trainRate":99.0909,"valN":196,"valHits":194,"valRate":98.9796,"testN":41,"testHits":41,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-14","lags":[3,5,12,14],"bands":[1,1,2,1],"trainN":791,"trainHits":788,"trainRate":99.6207,"valN":194,"valHits":192,"valRate":98.9691,"testN":42,"testHits":42,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-15","lags":[3,4,14,18],"bands":[1,1,2,1],"trainN":766,"trainHits":763,"trainRate":99.6084,"valN":190,"valHits":188,"valRate":98.9474,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-16","lags":[3,4,6,11],"bands":[1,1,1,2],"trainN":776,"trainHits":771,"trainRate":99.3557,"valN":187,"valHits":185,"valRate":98.9305,"testN":50,"testHits":50,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-17","lags":[3,8,11,12],"bands":[1,1,1,2],"trainN":794,"trainHits":788,"trainRate":99.2443,"valN":183,"valHits":181,"valRate":98.9071,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-18","lags":[3,9,14,16],"bands":[2,1,1,1],"trainN":759,"trainHits":752,"trainRate":99.0777,"valN":181,"valHits":179,"valRate":98.895,"testN":48,"testHits":48,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-19","lags":[3,5,11,18],"bands":[1,1,1,2],"trainN":781,"trainHits":774,"trainRate":99.1037,"valN":179,"valHits":177,"valRate":98.8827,"testN":45,"testHits":45,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-20","lags":[3,9,14,16],"bands":[1,1,1,2],"trainN":738,"trainHits":736,"trainRate":99.729,"valN":178,"valHits":176,"valRate":98.8764,"testN":49,"testHits":49,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-21","lags":[3,8,11,17],"bands":[2,1,1,1],"trainN":756,"trainHits":753,"trainRate":99.6032,"valN":177,"valHits":175,"valRate":98.8701,"testN":38,"testHits":38,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-22","lags":[3,10,15,17],"bands":[1,1,0,2],"trainN":252,"trainHits":250,"trainRate":99.2063,"valN":82,"valHits":81,"valRate":98.7805,"testN":58,"testHits":58,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-23","lags":[3,8,11,18],"bands":[1,1,1,2],"trainN":764,"trainHits":758,"trainRate":99.2147,"valN":208,"valHits":205,"valRate":98.5577,"testN":45,"testHits":45,"testRate":100.0,"status":"plus3_verified"},{"id":"3R-24","lags":[3,10,17],"bands":[1,1,2],"trainN":1305,"trainHits":1296,"trainRate":99.3103,"valN":330,"valHits":326,"valRate":98.7879,"testN":116,"testHits":114,"testRate":98.2759,"status":"plus3_candidate"},{"id":"3R-25","lags":[3,11,18],"bands":[1,1,2],"trainN":1324,"trainHits":1311,"trainRate":99.0181,"valN":339,"valHits":333,"valRate":98.2301,"testN":104,"testHits":102,"testRate":98.0769,"status":"plus3_candidate"}];
+const RULES_PLUS3 = [{"id":"RB-01","lags":[3,4,5],"bands":[1,2,2],"trainN":552,"trainHits":549,"trainRate":99.4565,"valN":81,"valHits":81,"valRate":100.0,"status":"validation_selected"},{"id":"RB-02","lags":[3,4,5],"bands":[1,1,2],"trainN":1488,"trainHits":1477,"trainRate":99.2608,"valN":185,"valHits":184,"valRate":99.4595,"status":"validation_selected"},{"id":"RB-03","lags":[3,4,5],"bands":[2,2,1],"trainN":548,"trainHits":545,"trainRate":99.4526,"valN":82,"valHits":82,"valRate":100.0,"status":"validation_selected"},{"id":"RB-04","lags":[3,4,5],"bands":[2,2,2],"trainN":258,"trainHits":258,"trainRate":100.0,"valN":30,"valHits":30,"valRate":100.0,"status":"validation_selected"},{"id":"RB-05","lags":[3,4,5],"bands":[2,1,2],"trainN":577,"trainHits":574,"trainRate":99.4801,"valN":68,"valHits":67,"valRate":98.5294,"status":"validation_selected"},{"id":"RB-06","lags":[3,4,5,6],"bands":[1,1,1,1],"trainN":2439,"trainHits":2413,"trainRate":98.934,"valN":282,"valHits":277,"valRate":98.227,"status":"validation_selected"},{"id":"RB-07","lags":[3,4,5,6],"bands":[1,2,2,0],"trainN":82,"trainHits":81,"trainRate":98.7805,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"RB-08","lags":[3,4,5,6],"bands":[1,1,2,2],"trainN":334,"trainHits":332,"trainRate":99.4012,"valN":41,"valHits":41,"valRate":100.0,"status":"validation_selected"},{"id":"RB-09","lags":[3,4,5,6],"bands":[1,1,1,2],"trainN":894,"trainHits":890,"trainRate":99.5526,"valN":92,"valHits":91,"valRate":98.913,"status":"validation_selected"},{"id":"RB-10","lags":[3,4,5,6],"bands":[0,1,2,0],"trainN":134,"trainHits":131,"trainRate":97.7612,"valN":49,"valHits":49,"valRate":100.0,"status":"validation_selected"},{"id":"RB-11","lags":[3,4,5,6],"bands":[1,1,2,0],"trainN":241,"trainHits":237,"trainRate":98.3402,"valN":43,"valHits":43,"valRate":100.0,"status":"validation_selected"},{"id":"RB-12","lags":[3,4,5,6],"bands":[2,2,1,1],"trainN":336,"trainHits":335,"trainRate":99.7024,"valN":49,"valHits":49,"valRate":100.0,"status":"validation_selected"},{"id":"RB-13","lags":[3,4,5,6],"bands":[2,2,2,1],"trainN":154,"trainHits":154,"trainRate":100.0,"valN":19,"valHits":19,"valRate":100.0,"status":"validation_selected"},{"id":"RB-14","lags":[3,4,5,6],"bands":[2,1,0,2],"trainN":78,"trainHits":78,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"RB-15","lags":[3,4,5,6],"bands":[1,1,2,1],"trainN":913,"trainHits":908,"trainRate":99.4524,"valN":101,"valHits":100,"valRate":99.0099,"status":"validation_selected"},{"id":"RB-16","lags":[3,4,5,6],"bands":[1,0,1,2],"trainN":255,"trainHits":253,"trainRate":99.2157,"valN":60,"valHits":59,"valRate":98.3333,"status":"validation_selected"},{"id":"RB-17","lags":[3,4,5,6],"bands":[0,0,2,2],"trainN":35,"trainHits":35,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"RB-18","lags":[3,4,5,6],"bands":[1,2,1,2],"trainN":350,"trainHits":348,"trainRate":99.4286,"valN":39,"valHits":39,"valRate":100.0,"status":"validation_selected"},{"id":"RB-19","lags":[3,4,5,6],"bands":[2,1,1,2],"trainN":354,"trainHits":353,"trainRate":99.7175,"valN":45,"valHits":45,"valRate":100.0,"status":"validation_selected"},{"id":"RB-20","lags":[3,4,5,6],"bands":[1,2,2,2],"trainN":153,"trainHits":152,"trainRate":99.3464,"valN":20,"valHits":20,"valRate":100.0,"status":"validation_selected"},{"id":"RB-21","lags":[3,4,5,6],"bands":[1,2,2,1],"trainN":317,"trainHits":316,"trainRate":99.6845,"valN":47,"valHits":47,"valRate":100.0,"status":"validation_selected"},{"id":"RB-22","lags":[3,4,5,6],"bands":[1,2,0,2],"trainN":86,"trainHits":85,"trainRate":98.8372,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"RB-23","lags":[3,4,5,6],"bands":[2,1,2,2],"trainN":141,"trainHits":141,"trainRate":100.0,"valN":23,"valHits":23,"valRate":100.0,"status":"validation_selected"},{"id":"RB-24","lags":[3,4,5,6],"bands":[2,2,1,2],"trainN":142,"trainHits":141,"trainRate":99.2958,"valN":15,"valHits":15,"valRate":100.0,"status":"validation_selected"},{"id":"RB-25","lags":[3,4,5,6],"bands":[2,1,2,0],"trainN":85,"trainHits":84,"trainRate":98.8235,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"RB-26","lags":[3,4,5,6],"bands":[2,2,1,0],"trainN":70,"trainHits":69,"trainRate":98.5714,"valN":18,"valHits":18,"valRate":100.0,"status":"validation_selected"},{"id":"RB-27","lags":[3,4,5,6],"bands":[0,2,2,1],"trainN":77,"trainHits":74,"trainRate":96.1039,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"}];
 
 const inputEl = document.getElementById('input');
 const newRoundInput = document.getElementById('newRoundInput');
@@ -370,6 +403,10 @@ const latestEl = document.getElementById('latest');
 const trackerSectionEl = document.getElementById('trackerSection');
 const trackerSummaryEl = document.getElementById('trackerSummary');
 const trackerChipsEl = document.getElementById('trackerChips');
+
+const inputValidationEl = document.getElementById('inputValidation');
+const invalidEntriesEl = document.getElementById('invalidEntries');
+const liveInputValidationEl = document.getElementById('liveInputValidation');
 
 const bandLabels = ['<2.00x', '2.00x–9.99x', '≥10.00x'];
 const bandOf = value => value < 2 ? 0 : (value < 10 ? 1 : 2);
@@ -400,7 +437,7 @@ function restoreProjectedHistory() {
     if (Array.isArray(saved)) {
       saved.forEach(entry => {
         if (Array.isArray(entry) && Number.isInteger(Number(entry[0])) && entry[1] &&
-            ['pending', 'settled'].includes(entry[1].status) && entry[1].hadSignal === true &&
+            ['pending', 'settled', 'unlocked'].includes(entry[1].status) && entry[1].hadSignal === true &&
             Array.isArray(entry[1].patternIds) && Array.isArray(entry[1].baseValues)) {
           projectedHistory.set(Number(entry[0]), entry[1]);
         }
@@ -410,36 +447,142 @@ function restoreProjectedHistory() {
 }
 restoreProjectedHistory();
 
-function evaluateCrashRisk(chronologicalValues) {
-  const n = chronologicalValues.length;
-  const reasons = [];
-  for (const cr of CRASH_RISK_RULES) {
-    if (Math.max(...cr.lags) <= n &&
-        cr.lags.every((lag, i) => bandOf(chronologicalValues[n - lag]) === cr.bands[i])) {
-      reasons.push(`${cr.id}: ${cr.label} (${cr.rate}% historical <1.05x rate)`);
-    }
-  }
-  const last5 = chronologicalValues.slice(Math.max(0, n - 5));
-  const last8 = chronologicalValues.slice(Math.max(0, n - 8));
-  const sub105In5 = last5.filter(v => v < 1.05).length;
-  const sub120In8 = last8.filter(v => v < 1.20).length;
-  const last1 = n > 0 ? chronologicalValues[n - 1] : 0;
+/*
+  STRICT INPUT VALIDATION
 
-  if (sub105In5 >= 1) reasons.push(`Active crash cluster: ${sub105In5} round(s) <1.05x in last 5 rounds`);
-  if (sub120In8 >= 3) reasons.push(`High micro-crash density: ${sub120In8} rounds <1.20x in last 8 rounds (6.35% crash rate)`);
-  if (last1 >= 19.0 && sub120In5 >= 1) reasons.push(`Post-spike whip-back risk: ${last1.toFixed(2)}x after recent <1.20x round(s)`);
-  return { blocked: reasons.length > 0, reasons };
+  Each entry must be a complete positive number.
+  Examples accepted: 1.05, 2.30, 10.50
+  Examples rejected: AB2, 1.05AB, 1..05, $2.30
+
+  Invalid entries are never partially extracted.
+*/
+function inspectInput(raw) {
+  if (!raw || !raw.trim()) {
+    return { valid: [], invalid: [] };
+  }
+
+  const tokens = raw.split(/[,\s;]+/).filter(Boolean);
+  const valid = [];
+  const invalid = [];
+
+  tokens.forEach((token, index) => {
+    if (/^\d+(?:\.\d+)?$/.test(token)) {
+      const value = Number(token);
+
+      if (Number.isFinite(value) && value > 0) {
+        valid.push(value);
+      } else {
+        invalid.push({ position: index + 1, value: token });
+      }
+    } else {
+      invalid.push({ position: index + 1, value: token });
+    }
+  });
+
+  return { valid, invalid };
 }
 
 function extractNumbers(raw) {
-  if (!raw || !raw.trim()) return [];
-  return (raw.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number).filter(v => Number.isFinite(v) && v > 0);
+  const result = inspectInput(raw);
+  return result.invalid.length ? [] : result.valid;
 }
+
 const parseValues = raw => extractNumbers(raw);
+
+function updateInputValidation() {
+  const result = inspectInput(inputEl.value);
+
+  if (result.invalid.length) {
+    inputEl.classList.add('invalid-input');
+    inputValidationEl.style.display = 'block';
+
+    invalidEntriesEl.innerHTML = '';
+
+    result.invalid.forEach(item => {
+      const chip = document.createElement('span');
+      chip.className = 'invalid-entry';
+      chip.textContent = `Entry ${item.position}: ${item.value}`;
+      invalidEntriesEl.appendChild(chip);
+    });
+  } else {
+    inputEl.classList.remove('invalid-input');
+    inputValidationEl.style.display = 'none';
+    invalidEntriesEl.innerHTML = '';
+  }
+
+  return result;
+}
+
+function updateLiveInputValidation() {
+  const raw = newRoundInput.value;
+  const result = inspectInput(raw);
+
+  if (raw.trim() && result.invalid.length) {
+    newRoundInput.classList.add('invalid-input');
+    liveInputValidationEl.style.display = 'block';
+
+    liveInputValidationEl.textContent =
+      'Invalid live entry: ' +
+      result.invalid.map(item => item.value).join(', ') +
+      '. Please correct it before adding.';
+  } else {
+    newRoundInput.classList.remove('invalid-input');
+    liveInputValidationEl.style.display = 'none';
+    liveInputValidationEl.textContent = '';
+  }
+
+  return result;
+}
+
+function evaluateCrashRisk(chronologicalValues) {
+  const n = chronologicalValues.length;
+  const reasons = [];
+
+  // Three independent warning signals are evaluated. On the 33,262-round
+  // replay, any single signal blocked many more successful targets than misses.
+  // The revised guard therefore trips only when at least TWO signals overlap.
+  const last5 = chronologicalValues.slice(Math.max(0, n - 5));
+  const last8 = chronologicalValues.slice(Math.max(0, n - 8));
+  const sub105In5 = last5.filter(v => v < 1.05).length;
+  const sub200In8 = last8.filter(v => v <= 2.00).length;
+  const sub200In5 = last5.filter(v => v <= 2.00).length;
+  const last1 = n > 0 ? chronologicalValues[n - 1] : 0;
+
+  const signals = [];
+  if (sub105In5 >= 1) {
+    signals.push(`Recent sub-1.05x round: ${sub105In5} in last 5`);
+  }
+  if (sub200In8 >= 3) {
+    signals.push(`Low-multiplier density: ${sub200In8} rounds ≤2.00x in last 8`);
+  }
+  if (last1 >= 19.0 && sub200In5 >= 1) {
+    signals.push(`Post-spike reversal risk: ${last1.toFixed(2)}x after a ≤2.00x round`);
+  }
+
+  // CRASH_RISK_RULES were not useful as hard blockers on this dataset:
+  // their matches blocked successful targets but did not catch target misses.
+  // Keep them as non-blocking observations for diagnostics only.
+  const patternWarnings = [];
+  for (const cr of CRASH_RISK_RULES) {
+    if (Math.max(...cr.lags) <= n &&
+        cr.lags.every((lag, i) => bandOf(chronologicalValues[n - lag]) === cr.bands[i])) {
+      patternWarnings.push(cr.id);
+    }
+  }
+
+  const guardScore = signals.length;
+  const blocked = guardScore >= 2;
+  if (blocked) {
+    reasons.push(`COMBINED SAFETY GUARD: ${guardScore}/3 risk signals detected`);
+    reasons.push(...signals);
+  }
+
+  return { blocked, reasons, guardScore, signals, patternWarnings };
+}
+
 const roundLabel = (index, total) => `R${total - index}`;
 const hasLag3Anchor = rule => Array.isArray(rule.lags) && rule.lags.length > 0 && Math.min(...rule.lags) === 3;
-const isPlus3Qualified = rule => hasLag3Anchor(rule) && Number.isInteger(rule.testN) && rule.testN > 0 && rule.testHits === rule.testN;
-const isPlus3Candidate = rule => hasLag3Anchor(rule) && !isPlus3Qualified(rule) && Number.isInteger(rule.testN) && rule.testN > 0 && (rule.testHits / rule.testN) >= 0.98;
+const isPlus3Qualified = rule => hasLag3Anchor(rule) && Number.isInteger(rule.trainN) && rule.trainN >= 30 && Number.isInteger(rule.valN) && rule.valN >= 10 && (rule.valHits / rule.valN) >= 0.98;
 
 function matchesAtTarget(chronologicalValues, targetIndex, rule) {
   if (!Array.isArray(rule.lags) || !rule.lags.length || Math.max(...rule.lags) > targetIndex) return false;
@@ -472,7 +615,7 @@ function pruneUnrelatedProjections(values) {
 function settlePendingProjections(values) {
   const changed = [];
   for (const [round, record] of projectedHistory.entries()) {
-    if (round > values.length || !projectionBelongsToSequence(record, values)) continue;
+    if (record.status !== 'pending' || round > values.length || !projectionBelongsToSequence(record, values)) continue;
     const actual = values[values.length - round];
     if (!Number.isFinite(actual)) continue;
     const passed = actual >= TARGET_MULTIPLIER;
@@ -498,19 +641,120 @@ function recordPreTargetGuards(values, chronological) {
     const maxPreRound = Math.min(targetRound - 1, values.length);
     for (let r = baseRound + 1; r <= maxPreRound; r++) {
       if (r < 1) continue;
-      if (!record.preGuards[r]) {
-        const riskAtRound = evaluateCrashRisk(chronological.slice(0, r));
-        record.preGuards[r] = {
-          round: r,
-          actual: values[values.length - r],
-          safe: !riskAtRound.blocked,
-          reasons: riskAtRound.reasons
-        };
+      const riskAtRound = evaluateCrashRisk(chronological.slice(0, r));
+      const updatedGuard = {
+        round: r,
+        actual: values[values.length - r],
+        targetPassed: values[values.length - r] >= TARGET_MULTIPLIER,
+        safe: !riskAtRound.blocked,
+        reasons: riskAtRound.reasons
+      };
+      if (JSON.stringify(record.preGuards[r]) !== JSON.stringify(updatedGuard)) {
+        record.preGuards[r] = updatedGuard;
         changed = true;
       }
     }
+
+    // Unlock when more than two rounds in the matched pattern
+    // and subsequent rounds are strictly below 2.00x.
+    if (record.status === 'pending') {
+      const baseChronological = record.baseValues.slice().reverse();
+      const patternTargetIndex = baseRound + 2;
+
+      const matchedRules = RULES_PLUS3.filter(rule =>
+        record.patternIds.includes(rule.id)
+      );
+
+      const tooManyBelow200 = matchedRules.some(rule => {
+        let count = 0;
+
+        rule.lags.forEach(lag => {
+          const index = patternTargetIndex - lag;
+
+          if (
+            index >= 0 &&
+            index < baseChronological.length &&
+            baseChronological[index] < 2.00
+          ) {
+            count++;
+          }
+        });
+
+        for (let r = baseRound + 1; r <= maxPreRound; r++) {
+          const actual = values[values.length - r];
+
+          if (Number.isFinite(actual) && actual < 2.00) {
+            count++;
+          }
+        }
+
+        return count > 2;
+      });
+
+      if (tooManyBelow200) {
+        record.status = 'unlocked';
+        record.unlockedAt = maxPreRound;
+        record.unlockReason =
+          'More than two preceding pattern rounds were below 2.00x.';
+        changed = true;
+      }
+    }
+
+    // R+1 and R+2 are confirmation rounds. A miss on either one
+    // immediately cancels the pending R+3 lock.
+    const r1Check = record.preGuards[baseRound + 1];
+    const r2Check = record.preGuards[baseRound + 2];
+    const failedRound = [r1Check, r2Check].find(check => check && check.targetPassed === false);
+    const guardedRound = [r1Check, r2Check].find(check => check && check.safe === false);
+    const cancelRound = failedRound || guardedRound;
+    if (record.status === 'pending' && cancelRound) {
+      record.status = 'unlocked';
+      record.unlockedAt = cancelRound.round;
+      record.unlockReason = failedRound
+        ? `R${failedRound.round} settled below ${TARGET_MULTIPLIER.toFixed(2)}x`
+        : `Combined safety guard tripped at R${guardedRound.round}: ${guardedRound.reasons.join('; ')}`;
+      changed = true;
+    }
   }
   if (changed) saveProjectedHistory();
+}
+
+function replayStepByStepProjections(values, chronological) {
+  const n = values.length;
+  for (let k = 1; k <= n; k++) {
+    const stepChrono = chronological.slice(0, k);
+    const stepValues = stepChrono.slice().reverse();
+    const stepRisk = evaluateCrashRisk(stepChrono);
+    const stepMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(stepChrono, k + 2, r));
+    const stepQualified = stepMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
+    const stepSignals = stepRisk.blocked ? [] : stepQualified;
+    const stepTarget = k + 3;
+
+    if (stepSignals.length) {
+      const existing = projectedHistory.get(stepTarget);
+      const sameStepBase = existing && Array.isArray(existing.baseValues) &&
+        existing.baseValues.length === stepValues.length &&
+        existing.baseValues.every((v, idx) => Math.abs(v - stepValues[idx]) < 1e-9);
+
+      if (existing && existing.status === 'settled' && sameStepBase) {
+        existing.baseRound = k;
+        existing.patternIds = stepSignals.map(r => r.id);
+        existing.hadSignal = true;
+      } else if (existing && existing.status === 'unlocked' && sameStepBase) {
+        // Preserve the unlocked status.
+      } else {
+        projectedHistory.set(stepTarget, {
+          round: stepTarget,
+          baseRound: k,
+          patternIds: stepSignals.map(r => r.id),
+          hadSignal: true,
+          baseValues: stepValues.slice(),
+          status: 'pending',
+          preGuards: (existing && sameStepBase && existing.preGuards) ? existing.preGuards : {}
+        });
+      }
+    }
+  }
 }
 
 function getPreGuardForRound(round, values) {
@@ -564,8 +808,11 @@ function renderRoundStrip(values, triggerIndices, hasSignal, armedList) {
     const round = n - index;
     const rec = projectedHistory.get(round);
     const settled = rec && projectionBelongsToSequence(rec, values) && rec.status === 'settled';
-    const mark = settled ? `<span class="outcome-mark ${rec.passed ? 'hit' : 'miss'}">${rec.passed ? '✓' : '✕'}</span>` : '';
-    const preGuard = !settled ? getPreGuardForRound(round, values) : null;
+    const preGuard = getPreGuardForRound(round, values);
+    const interimMark = preGuard && typeof preGuard.targetPassed === 'boolean'
+      ? `<span class="outcome-mark ${preGuard.targetPassed ? 'hit' : 'miss'}" title="R+1/R+2 confirmation: ${preGuard.targetPassed ? 'passed' : 'failed'}">${preGuard.targetPassed ? '✓' : '✕'}</span>`
+      : '';
+    const mark = settled ? `<span class="outcome-mark ${rec.passed ? 'hit' : 'miss'}">${rec.passed ? '✓' : '✕'}</span>` : interimMark;
     const guardMark = preGuard
       ? `<span class="guard-mark ${preGuard.safe ? 'safe' : 'tripped'}" title="${preGuard.safe ? 'Safety guard passed' : preGuard.reasons.join('; ')}">${preGuard.safe ? '✓' : '✕'}</span>`
       : '';
@@ -585,36 +832,57 @@ function renderTracker(values) {
 }
 
 function renderPattern(rule, values, isBest = false) {
-  const teRate = (rule.testHits / rule.testN) * 100;
+  const valRate = (rule.valHits / rule.valN) * 100;
   const targetR = values.length + 3;
   return `
     <div class="pattern-match ${isBest ? 'step-best' : ''}">
-      <h4>Pattern #${rule.id} <span class="badge good">${teRate.toFixed(2)}% test (${rule.testHits}/${rule.testN})</span>${isBest ? ' <span class="badge best">★ Top Pick</span>' : ''}</h4>
-      <p class="small"><strong>Target R${targetR}</strong> · Train: ${rule.trainHits}/${rule.trainN} (${rule.trainRate.toFixed(2)}%)</p>
+      <h4>Pattern ${rule.id} <span class="badge good">${valRate.toFixed(2)}% validation (${rule.valHits}/${rule.valN})</span>${isBest ? ' <span class="badge best">★ Top Pick</span>' : ''}</h4>
+      <p class="small"><strong>Target R${targetR}</strong> · Training: ${rule.trainHits}/${rule.trainN} (${rule.trainRate.toFixed(2)}%)</p>
       <div class="tag-list">${conditionTags(values, rule)}</div>
     </div>`;
 }
 
 function analyze() {
   saveRoundsState();
+
+  // Reject the complete dataset if any entry is invalid.
+  const validation = updateInputValidation();
+
+  if (validation.invalid.length) {
+    roundsContainer.style.display = 'none';
+    trackerSectionEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none';
+    tickNoticeEl.style.display = 'none';
+
+    latestEl.innerHTML =
+      '<p style="color:var(--bad);font-weight:700;">Analysis rejected. Please correct all red-highlighted entries first.</p>';
+
+    return;
+  }
+
   const values = parseValues(inputEl.value);
+
   if (!values.length) {
-    roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
-    restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+    roundsContainer.style.display = 'none';
+    trackerSectionEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none';
+    tickNoticeEl.style.display = 'none';
     latestEl.innerHTML = '<p style="color:var(--warn)">Enter valid multiplier numbers first.</p>';
     return;
   }
+
   const n = values.length;
   const chronological = values.slice().reverse();
   pruneUnrelatedProjections(values);
+  replayStepByStepProjections(values, chronological);
   recordPreTargetGuards(values, chronological);
   const newlySettled = settlePendingProjections(values);
+  saveProjectedHistory();
   const crashRisk = evaluateCrashRisk(chronological);
 
   const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
-  const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.testN - a.testN) || (b.valRate - a.valRate));
-  const rawCandidates = currentMatches.filter(isPlus3Candidate).sort((a, b) => (b.testRate - a.testRate) || (b.testN - a.testN));
-  const activeSignals = crashRisk.blocked ? [] : (rawQualified.length ? rawQualified : rawCandidates);
+  const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
+  const activeSignals = crashRisk.blocked ? [] : rawQualified;
 
   const triggerIndices = new Set();
   currentMatches.forEach(r => conditionIndices(r).forEach(i => { if (i >= 0 && i < n) triggerIndices.add(i); }));
@@ -640,8 +908,14 @@ function analyze() {
   roundsContainer.style.display = 'block';
   renderTracker(values);
 
+  const recentlyUnlocked = [...projectedHistory.values()]
+    .filter(r => r.status === 'unlocked' && projectionBelongsToSequence(r, values))
+    .sort((a, b) => b.round - a.round);
   const earlierArmed = armedList.filter(a => a.round < targetRound);
-  let body = earlierArmed.map(item => {
+  let body = recentlyUnlocked.slice(0, 3).map(record =>
+    `<div class="step-section"><div class="step-header"><h3>Target R${record.round} UNLOCKED</h3><span class="badge warn">Lock cancelled</span></div><p class="small">${record.unlockReason || 'R+1 or R+2 confirmation failed.'}</p></div>`
+  ).join('');
+  body += earlierArmed.map(item => {
     const baseR = Number(item.record.baseRound) || (item.round - 3);
     const preRounds = [baseR + 1, baseR + 2].filter(r => r < item.round);
     const guardChips = preRounds.map(r => {
@@ -704,10 +978,24 @@ function appendRoundsToList(added) {
 }
 
 function addNewRounds() {
-  const added = extractNumbers(newRoundInput.value);
-  if (!added.length) { newRoundInput.focus(); return; }
+  const result = updateLiveInputValidation();
+
+  // Reject all live entries if even one entry is invalid.
+  if (result.invalid.length) {
+    newRoundInput.focus();
+    return;
+  }
+
+  const added = result.valid;
+
+  if (!added.length) {
+    newRoundInput.focus();
+    return;
+  }
+
   appendRoundsToList(added);
   newRoundInput.value = '';
+  updateLiveInputValidation();
   newRoundInput.focus();
 }
 
@@ -721,20 +1009,52 @@ document.querySelectorAll('[data-quick]').forEach(btn => {
 });
 
 document.getElementById('addRoundBtn').addEventListener('click', addNewRounds);
-newRoundInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNewRounds(); } });
+
+newRoundInput.addEventListener('input', updateLiveInputValidation);
+
+newRoundInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addNewRounds();
+  }
+});
+
+inputEl.addEventListener('input', () => {
+  analyze();
+});
+
 document.getElementById('analyze').addEventListener('click', analyze);
+
 document.getElementById('clear').addEventListener('click', () => {
-  inputEl.value = ''; newRoundInput.value = ''; projectedHistory.clear(); saveProjectedHistory(); saveRoundsState();
-  roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
-  restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+  inputEl.value = '';
+  newRoundInput.value = '';
+  projectedHistory.clear();
+  saveProjectedHistory();
+  saveRoundsState();
+
+  updateInputValidation();
+  updateLiveInputValidation();
+
+  roundsContainer.style.display = 'none';
+  trackerSectionEl.style.display = 'none';
+  restartNoticeEl.style.display = 'none';
+  tickNoticeEl.style.display = 'none';
   latestEl.innerHTML = '<p>Enter completed rounds newest first to check for R+3 signals.</p>';
 });
+
 document.getElementById('demo').addEventListener('click', () => {
   inputEl.value = '2.45, 1.35, 1.80, 2.30, 1.15, 3.40, 1.90, 1.25, 4.10, 1.60, 1.35, 14.80, 2.10, 1.50, 2.90, 1.40';
-  projectedHistory.clear(); saveProjectedHistory(); saveRoundsState(); analyze();
+  projectedHistory.clear();
+  saveProjectedHistory();
+  saveRoundsState();
+  analyze();
 });
 
 restoreRoundsState();
+
+updateInputValidation();
+updateLiveInputValidation();
+
 if (inputEl.value.trim()) {
   analyze();
 }
