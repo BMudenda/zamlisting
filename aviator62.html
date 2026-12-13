@@ -644,10 +644,12 @@ function recordPreTargetGuards(values, chronological) {
     for (let r = baseRound + 1; r <= maxPreRound; r++) {
       if (r < 1) continue;
       const riskAtRound = evaluateCrashRisk(chronological.slice(0, r));
+      const actualVal = values[values.length - r];
+      const passThreshold = (r === baseRound + 1) ? 2.00 : TARGET_MULTIPLIER;
       const updatedGuard = {
         round: r,
-        actual: values[values.length - r],
-        targetPassed: values[values.length - r] >= TARGET_MULTIPLIER,
+        actual: actualVal,
+        targetPassed: actualVal >= passThreshold,
         safe: !riskAtRound.blocked,
         reasons: riskAtRound.reasons
       };
@@ -712,8 +714,9 @@ function recordPreTargetGuards(values, chronological) {
     if (record.status === 'pending' && cancelRound) {
       record.status = 'unlocked';
       record.unlockedAt = cancelRound.round;
+      const failThreshold = (failedRound && failedRound.round === baseRound + 1) ? 2.00 : TARGET_MULTIPLIER;
       record.unlockReason = failedRound
-        ? `R${failedRound.round} settled below ${TARGET_MULTIPLIER.toFixed(2)}x`
+        ? `R${failedRound.round} settled below ${failThreshold.toFixed(2)}x`
         : `Combined safety guard tripped at R${guardedRound.round}: ${guardedRound.reasons.join('; ')}`;
       changed = true;
     }
