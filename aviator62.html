@@ -774,10 +774,14 @@ function getPreGuardForRound(round, values) {
 
 function getArmedTrackers(values, crashRisk) {
   const armed = [];
+  const r1Val = values.length > 0 ? values[0] : null;
+  const r1IsBelow200 = Number.isFinite(r1Val) && r1Val < 2.00;
   for (const [round, record] of projectedHistory.entries()) {
     if (record.status !== 'pending' || !projectionBelongsToSequence(record, values)) continue;
     const ticksRemaining = round - values.length;
     if (ticksRemaining >= 1 && ticksRemaining <= 3) {
+      const baseRound = Number(record.baseRound) || (round - 3);
+      if (r1IsBelow200 && (ticksRemaining === 3 || baseRound + 1 === 1)) continue;
       armed.push({ round, record, ticksRemaining, interimBlocked: crashRisk.blocked, interimReasons: crashRisk.reasons });
     }
   }
@@ -887,7 +891,8 @@ function analyze() {
 
   const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
   const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
-  const activeSignals = crashRisk.blocked ? [] : rawQualified;
+  const r1Blocked = values[0] < 2.00;
+  const activeSignals = (crashRisk.blocked || r1Blocked) ? [] : rawQualified;
 
   const triggerIndices = new Set();
   currentMatches.forEach(r => conditionIndices(r).forEach(i => { if (i >= 0 && i < n) triggerIndices.add(i); }));
