@@ -1353,16 +1353,87 @@ function evaluateAllPreLockAdvisories(chronologicalValues) {
   return { developing, brokenTracked };
 }
 
+/* ============================================================
+   HISTORICAL PATTERN PRIORITY CLASSIFICATION ENGINE
+   Computes historical frequency & sample metrics from dataset rule
+   records without altering pre-lock ranking or target-lock logic.
+   ============================================================ */
+const HISTORICAL_PRIORITY_CACHE = new Map();
+
+function computeHistoricalPatternMetrics(rule) {
+  if (!rule || !rule.id) return null;
+  if (HISTORICAL_PRIORITY_CACHE.has(rule.id)) {
+    return HISTORICAL_PRIORITY_CACHE.get(rule.id);
+  }
+  const trainSampleSize = Number.isFinite(Number(rule.trainN)) ? Number(rule.trainN) : 0;
+  const trainHits = Number.isFinite(Number(rule.trainHits)) ? Number(rule.trainHits) : 0;
+  const validationSampleSize = Number.isFinite(Number(rule.valN)) ? Number(rule.valN) : 0;
+  const validationHits = Number.isFinite(Number(rule.valHits)) ? Number(rule.valHits) : 0;
+
+  const totalHistoricalOccurrences = trainSampleSize + validationSampleSize;
+  const successfulTargetOutcomes = trainHits + validationHits;
+  const unsuccessfulTargetOutcomes = Math.max(0, totalHistoricalOccurrences - successfulTargetOutcomes);
+  const historicalHitPercentage = totalHistoricalOccurrences > 0
+    ? (successfulTargetOutcomes / totalHistoricalOccurrences) * 100
+    : 0;
+  const validationHitPercentage = validationSampleSize > 0
+    ? (validationHits / validationSampleSize) * 100
+    : 0;
+
+  let priorityTier = 3;
+  let priorityLabel = '3 – LOW FREQUENCY';
+  if (totalHistoricalOccurrences >= 100 && validationSampleSize >= 10 && validationHitPercentage >= 99) {
+    priorityTier = 1;
+    priorityLabel = '1 – HIGH FREQUENCY';
+  } else if (totalHistoricalOccurrences >= 40 && validationSampleSize >= 5 && validationHitPercentage >= 99) {
+    priorityTier = 2;
+    priorityLabel = '2 – MEDIUM FREQUENCY';
+  }
+
+  const metrics = {
+    patternId: rule.id,
+    totalHistoricalOccurrences,
+    successfulTargetOutcomes,
+    unsuccessfulTargetOutcomes,
+    historicalHitPercentage,
+    trainingSampleSize: trainSampleSize,
+    validationSampleSize,
+    validationHitPercentage,
+    priorityTier,
+    priorityLabel
+  };
+  HISTORICAL_PRIORITY_CACHE.set(rule.id, metrics);
+  return metrics;
+}
+
+function formatValidationPercent(metrics) {
+  if (!metrics) return '0%';
+  const pct = metrics.validationHitPercentage;
+  return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`;
+}
+
 function buildCompactPreLockSummary(developingList) {
   if (!developingList || !developingList.length) return '';
   const top = developingList[0];
   const seqStr = `[${top.rule.bands.join(',')}]`;
   const matchedStr = `${top.matchedCount}/${top.totalConditions} MATCHED`;
   const leftStr = `${top.additionalRoundsNeeded} LEFT → R${top.projectedTargetRound}`;
-  return `PRE-LOCK PRIORITY\n\n${seqStr}  ${matchedStr}  ${leftStr}`;
+  const hist = computeHistoricalPatternMetrics(top.rule);
+  const priorityLine = hist ? `Pattern Priority: ${hist.priorityLabel}` : '';
+  const freqLine = hist ? `Historical Frequency: ${hist.totalHistoricalOccurrences} occurrences` : '';
+  const valLine = hist ? `Historical Validation: ${formatValidationPercent(hist)}` : '';
+  return [
+    'PRE-LOCK PRIORITY',
+    '',
+    `${seqStr}  ${matchedStr}  ${leftStr}`,
+    priorityLine,
+    freqLine,
+    valLine
+  ].filter(Boolean).join('\n');
 }
 
 function analyze() {
+  HISTORICAL_PRIORITY_CACHE.clear();
   saveRoundsState();
   const validation = updateInputValidation();
   if (validation.invalid.length) {
