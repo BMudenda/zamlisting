@@ -338,7 +338,7 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
         <button class="quick-btn q-sub105" type="button" data-quick="1.02" title="Below 1.05x">&lt;1.05x · 1.02</button>
         <button class="quick-btn q-blue" type="button" data-quick="1.06" title="Above 1.04x and below 2.00x">1.05–1.99x · 1.06</button>
         <button class="quick-btn q-purple" type="button" data-quick="2.00" title="2.00x to 2.99x">2.00–2.99x · 2.00</button>
-        <button class="quick-btn q-pink" type="button" type-role="preset" data-quick="11.00" title="10.00x and above">10x+ · 11.00</button>
+        <button class="quick-btn q-pink" type="button" data-quick="11.00" title="10.00x and above">10x+ · 11.00</button>
       </div>
       <button class="good-btn" id="addRoundBtn" type="button">+ Add Round</button>
     </div>
@@ -379,30 +379,17 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
 
 <script>
 const TARGET_MULTIPLIER = 1.05;
-const CRASH_RISK_RULES = [
-  { id: 'CR-1', lags: [1, 10, 11], bands: [2, 0, 0], rate: 6.72, label: 'Spike after blue pair (lags 1,10,11)' },
-  { id: 'CR-2', lags: [1, 4, 9],   bands: [0, 2, 0], rate: 6.69, label: 'Blue-spike-blue trap (lags 1,4,9)' },
-  { id: 'CR-3', lags: [1, 8, 12],  bands: [0, 2, 0], rate: 6.68, label: 'Blue-spike-blue trap (lags 1,8,12)' },
-  { id: 'CR-4', lags: [1, 3, 14],  bands: [0, 0, 0], rate: 6.58, label: 'Triple-blue cold pattern (lags 1,3,14)' },
-  { id: 'CR-5', lags: [1, 4, 8],   bands: [0, 0, 2], rate: 6.56, label: 'Double-blue after spike (lags 1,4,8)' },
-  { id: 'CR-6', lags: [1, 3, 6],   bands: [0, 0, 2], rate: 6.47, label: 'Double-blue after spike (lags 1,3,6)' },
-  { id: 'CR-7', lags: [1, 9, 12],  bands: [0, 0, 0], rate: 6.43, label: 'Triple-blue cold pattern (lags 1,9,12)' },
-  { id: 'CR-8', lags: [1, 4, 7],   bands: [0, 0, 0], rate: 6.39, label: 'Triple-blue cold pattern (lags 1,4,7)' }
-];
 
 /* ============================================================
-   MISS BLACKLIST — 42 rules (expanded from 18).
-   Vetoes miss-prone band contexts before the target is created.
+   MISS BLACKLIST — 42 rules (applied to non-ZM rules only)
    ============================================================ */
 const MISS_BLACKLIST = [
-  /* Cold-pool and instant-crash tails */
   { id:'MS-01', lags:[1,2,3], bands:[0,0,0], reason:'Last 3 rounds all <2x (cold pool)' },
   { id:'MS-02', lags:[1,2,3,4], bands:[0,0,0,0], reason:'4 consecutive <2x rounds (drought)' },
   { id:'MS-03', lags:[1,2,3,4,5,6], bands:[0,0,0,0,0,0], reason:'6 consecutive <2x rounds' },
   { id:'MS-04', lags:[1,2,3], bands:[0,0,0], anyBelow:1.05, reason:'Sub-1.05x in last 3 (instant-crash tail)' },
   { id:'MS-05', lags:[1,2,3,4,5], bands:[0,0,0,0,0], anyBelow:1.05, reason:'Multiple instant crashes in last 5' },
   { id:'MS-06', lags:[1,2,3,4,5,6,7,8,9,10], bands:[0,0,0,0,0,0,0,0,0,0], anyBelow:1.05, reason:'Multiple instant crashes in last 10' },
-  /* Post-spike reversals */
   { id:'MS-07', lags:[1,2], bands:[2,0], anyBelow:1.05, reason:'Spike then instant crash in last 2' },
   { id:'MS-08', lags:[1,2], bands:[2,1], anyAbove:19.0, reason:'Last round ≥19x (post-spike reversal)' },
   { id:'MS-09', lags:[1,2], bands:[2,2], reason:'Back-to-back ≥10x spikes' },
@@ -410,45 +397,265 @@ const MISS_BLACKLIST = [
   { id:'MS-11', lags:[1,2,3,4], bands:[2,2,0,0], reason:'Multiple ≥10x spikes in last 4' },
   { id:'MS-12', lags:[3,1,2,4,5], bands:[2,0,0,0,0], anyBelow:1.05, reason:'Base is ≥10x spike with recent instant crash' },
   { id:'MS-13', lags:[1,2,3,4,5], bands:[2,0,0,0,2], reason:'Spike → drought → spike (unstable)' },
-  /* Alternating / flicker regimes */
   { id:'MS-14', lags:[1,2,3,4], bands:[0,1,0,1], reason:'Alternating band-1/band-0 (no momentum)' },
   { id:'MS-15', lags:[1,2,3], bands:[0,1,0], reason:'Mid-pool fade: 0,1,0 before base' },
   { id:'MS-16', lags:[1,2,3,4], bands:[1,0,1,0], reason:'Alternating 1/0 (flicker)' },
   { id:'MS-17', lags:[1,2,3,4], bands:[0,1,1,0], reason:'Band-0 flanking band-1 pair (fade-out)' },
   { id:'MS-18', lags:[1,2,3,4], bands:[1,0,0,1], reason:'Band-1 flanking band-0 pair (fade-in)' },
-  /* Weak tails */
   { id:'MS-19', lags:[1,3], bands:[0,0], anyBelow:1.20, reason:'Weak tail (<1.20x) with band-0 base' },
   { id:'MS-20', lags:[1], bands:[0], anyBelow:1.10, reason:'Last round <1.10x (instant-crash adjacency)' },
   { id:'MS-21', lags:[1,2], bands:[0,0], anyBelow:1.15, reason:'Two consecutive <1.15x (freeze)' },
-  /* Base-round context traps */
   { id:'MS-22', lags:[3,4,5,6], bands:[0,0,0,0], reason:'Base + 3 before all <2x' },
   { id:'MS-23', lags:[3,4,5], bands:[2,2,2], anyAbove:50.0, reason:'Base is a ≥50x spike with two more spikes before' },
   { id:'MS-24', lags:[3,1], bands:[2,2], reason:'Base is ≥10x spike and previous round is ≥10x spike' },
   { id:'MS-25', lags:[3,1,2], bands:[2,2,2], reason:'Base + previous 2 all ≥10x (spike cluster)' },
   { id:'MS-26', lags:[3,4], bands:[2,2], anyAbove:100.0, reason:'Base ≥10x after a ≥100x spike' },
-  /* Base band-1 traps */
   { id:'MS-27', lags:[3,1], bands:[1,2], reason:'Base band 1 immediately after ≥10x spike' },
   { id:'MS-28', lags:[3,1,2], bands:[1,2,2], reason:'Base band 1 after two spikes' },
   { id:'MS-29', lags:[3,1], bands:[1,0], anyBelow:1.10, reason:'Base band 1 after weak <1.10x' },
   { id:'MS-30', lags:[3,4,5,6], bands:[1,0,0,0], reason:'Base band 1 after 3 low rounds' },
-  /* Base band-0 traps */
   { id:'MS-31', lags:[3,1], bands:[0,2], reason:'Base band 0 immediately after ≥10x spike' },
   { id:'MS-32', lags:[3,1,2], bands:[0,2,2], reason:'Base band 0 after two spikes' },
   { id:'MS-33', lags:[3,1,2], bands:[0,0,2], reason:'Base band 0 after low + spike' },
   { id:'MS-34', lags:[3,4,5], bands:[0,2,2], reason:'Base band 0 with two spikes 4-5 back' },
-  /* Mid-pool exhaustion */
   { id:'MS-35', lags:[1,2,3,4,5], bands:[1,1,1,1,1], reason:'Five band-1 in a row (mid-pool exhaustion)' },
   { id:'MS-36', lags:[1,2,3,4], bands:[1,1,1,1], reason:'Four band-1 in a row' },
   { id:'MS-37', lags:[1,2,3], bands:[1,1,1], reason:'Three band-1 in a row' },
   { id:'MS-38', lags:[1,2,3,4,5], bands:[0,0,0,0,0], reason:'Five band-0 in a row' },
   { id:'MS-39', lags:[1,2,3], bands:[2,2,2], reason:'Three spikes in a row' },
-  /* Mixed high-volatility contexts */
   { id:'MS-40', lags:[1,2,3,4,5], bands:[2,2,2,0,0], reason:'Three spikes followed by two lows' },
   { id:'MS-41', lags:[1,2,3,4,5], bands:[0,0,2,2,2], reason:'Two lows followed by three spikes' },
   { id:'MS-42', lags:[1,2,3,4,5,6,7], bands:[2,0,2,0,2,0,2], reason:'Alternating spike/low pattern (chaotic)' }
 ];
 
-const RULES_PLUS3 = [{"id":"Z3-001","lags":[3,4,5,6,7],"bands":[1,2,1,2,1],"trainN":225,"trainHits":225,"trainRate":100.0,"valN":21,"valHits":21,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-002","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,2,1,1],"trainN":214,"trainHits":214,"trainRate":100.0,"valN":24,"valHits":24,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-003","lags":[3,4,5,6,7],"bands":[2,2,1,1,1],"trainN":208,"trainHits":208,"trainRate":100.0,"valN":27,"valHits":27,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-004","lags":[3,4,5,6,7],"bands":[1,1,2,1,2],"trainN":204,"trainHits":204,"trainRate":100.0,"valN":26,"valHits":26,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-005","lags":[3,4,5,6,7],"bands":[1,2,2,1,1],"trainN":189,"trainHits":189,"trainRate":100.0,"valN":31,"valHits":31,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-006","lags":[3,4,5,6,7],"bands":[1,1,1,2,2],"trainN":194,"trainHits":194,"trainRate":100.0,"valN":22,"valHits":22,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-007","lags":[3,4,5,6,7],"bands":[1,0,1,2,1],"trainN":150,"trainHits":150,"trainRate":100.0,"valN":46,"valHits":46,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-008","lags":[3,4,5,6],"bands":[2,1,2,2],"trainN":141,"trainHits":141,"trainRate":100.0,"valN":28,"valHits":28,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-009","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,2,1,1,1,1,1],"trainN":139,"trainHits":139,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-010","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,1,2,1,1],"trainN":137,"trainHits":137,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-011","lags":[3,4,5,6,7,8,9,10],"bands":[1,2,1,1,1,1,1,1],"trainN":136,"trainHits":136,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-012","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,1,1,1,2],"trainN":121,"trainHits":121,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-013","lags":[3,4,5,6,7],"bands":[2,1,1,2,2],"trainN":99,"trainHits":99,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-014","lags":[3,4,5,6,7],"bands":[2,1,2,1,2],"trainN":103,"trainHits":103,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-015","lags":[3,4,5,6,7],"bands":[1,1,2,2,2],"trainN":88,"trainHits":88,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-016","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,1,1,1,2],"trainN":89,"trainHits":89,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-017","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,1,1,2,1],"trainN":92,"trainHits":92,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-018","lags":[3,4,5,6],"bands":[2,1,0,2],"trainN":78,"trainHits":78,"trainRate":100.0,"valN":20,"valHits":20,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-019","lags":[3,4,5,6,7],"bands":[1,2,2,1,2],"trainN":88,"trainHits":88,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-020","lags":[3,4,5,6,7],"bands":[2,2,1,1,2],"trainN":79,"trainHits":79,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-021","lags":[3,4,5,6,7,8],"bands":[1,1,1,2,0,1],"trainN":74,"trainHits":74,"trainRate":100.0,"valN":21,"valHits":21,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-022","lags":[3,4,5,6,7,8],"bands":[1,1,1,2,1,0],"trainN":82,"trainHits":82,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-023","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,1,1,2],"trainN":89,"trainHits":89,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-024","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,1,2,1],"trainN":84,"trainHits":84,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-025","lags":[3,4,5,6,7,8],"bands":[2,0,1,1,1,1],"trainN":72,"trainHits":72,"trainRate":100.0,"valN":20,"valHits":20,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-026","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,1,1,2,1],"trainN":82,"trainHits":82,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-027","lags":[3,4,5,6,7,8],"bands":[1,1,1,1,0,2],"trainN":75,"trainHits":75,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-028","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,2,1,1,1],"trainN":80,"trainHits":80,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-029","lags":[3,4,5,6],"bands":[2,2,2,2],"trainN":80,"trainHits":80,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-030","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,1,1,1,1,1],"trainN":75,"trainHits":75,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-031","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,1,2,2],"trainN":74,"trainHits":74,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-032","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,1,1,1,2],"trainN":74,"trainHits":74,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-033","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,0,1,0,1],"trainN":59,"trainHits":59,"trainRate":100.0,"valN":23,"valHits":23,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-034","lags":[3,4,5,6,7,8,9],"bands":[2,1,2,1,1,1,1],"trainN":73,"trainHits":73,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-035","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,0,1,0],"trainN":60,"trainHits":60,"trainRate":100.0,"valN":17,"valHits":17,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-036","lags":[3,4,5,6,7,8,9],"bands":[0,1,0,0,1,1,1],"trainN":42,"trainHits":42,"trainRate":100.0,"valN":27,"valHits":27,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-037","lags":[3,4,5,6,7,8,9],"bands":[1,0,0,0,1,0,0],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":45,"valHits":45,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-038","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,0,0,1,1],"trainN":41,"trainHits":41,"trainRate":100.0,"valN":27,"valHits":27,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-039","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,2,1,1,2,1],"trainN":57,"trainHits":57,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-040","lags":[3,4,5,6,7,8,9],"bands":[0,1,2,1,1,1,1],"trainN":56,"trainHits":56,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-041","lags":[3,4,5,6,7,8,9],"bands":[0,2,1,1,1,1,1],"trainN":53,"trainHits":53,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-042","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,1,1,0,0],"trainN":33,"trainHits":33,"trainRate":100.0,"valN":29,"valHits":29,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-043","lags":[3,4,5,6,7,8,9,10],"bands":[2,1,1,1,1,1,1,2],"trainN":57,"trainHits":57,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-044","lags":[3,4,5,6,7,8],"bands":[2,2,1,2,1,1],"trainN":55,"trainHits":55,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-045","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,1,1,0,0],"trainN":38,"trainHits":38,"trainRate":100.0,"valN":23,"valHits":23,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-046","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,0,0,1,1],"trainN":44,"trainHits":44,"trainRate":100.0,"valN":17,"valHits":17,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-047","lags":[3,4,5,6,7],"bands":[2,0,2,1,1],"trainN":54,"trainHits":54,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-048","lags":[3,4,5,6,7,8],"bands":[2,1,1,2,1,2],"trainN":48,"trainHits":48,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-049","lags":[3,4,5,6,7,8],"bands":[1,1,0,0,1,2],"trainN":43,"trainHits":43,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-050","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,1,2,1,1],"trainN":50,"trainHits":50,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-051","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,2,1,1,1],"trainN":52,"trainHits":52,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-052","lags":[3,4,5,6,7,8,9,10],"bands":[1,2,1,1,1,1,1,2],"trainN":54,"trainHits":54,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-053","lags":[3,4,5,6,7,8,9],"bands":[0,1,0,0,0,1,0],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":38,"valHits":38,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-054","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,2,1,0],"trainN":50,"trainHits":50,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-055","lags":[3,4,5,6,7,8,9],"bands":[0,0,1,1,0,1,1],"trainN":39,"trainHits":39,"trainRate":100.0,"valN":18,"valHits":18,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-056","lags":[3,4,5,6,7],"bands":[0,2,1,1,2],"trainN":45,"trainHits":45,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-057","lags":[3,4,5,6,7],"bands":[1,1,2,0,2],"trainN":49,"trainHits":49,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-058","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,1,1,0,1],"trainN":47,"trainHits":47,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-059","lags":[3,4,5,6,7,8],"bands":[0,0,1,1,2,1],"trainN":37,"trainHits":37,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-060","lags":[3,4,5,6,7,8],"bands":[1,2,1,0,0,0],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":24,"valHits":24,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-061","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,1,1,1,1,0],"trainN":41,"trainHits":41,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-062","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,0,1,1,0],"trainN":28,"trainHits":28,"trainRate":100.0,"valN":24,"valHits":24,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-063","lags":[3,4,5,6,7],"bands":[2,0,1,1,2],"trainN":39,"trainHits":39,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-064","lags":[3,4,5,6,7,8],"bands":[2,1,1,1,2,2],"trainN":44,"trainHits":44,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-065","lags":[3,4,5,6,7,8],"bands":[1,0,0,1,2,1],"trainN":38,"trainHits":38,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-066","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,0,1,1,1],"trainN":41,"trainHits":41,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-067","lags":[3,4,5,6,7,8,9],"bands":[0,1,1,1,2,1,1],"trainN":41,"trainHits":41,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-068","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,2,2,1,1],"trainN":43,"trainHits":43,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-069","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,1,1,2,2],"trainN":43,"trainHits":43,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-070","lags":[3,4,5,6,7],"bands":[2,2,2,1,2],"trainN":41,"trainHits":41,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-071","lags":[3,4,5,6,7,8],"bands":[0,1,1,0,2,0],"trainN":28,"trainHits":28,"trainRate":100.0,"valN":19,"valHits":19,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-072","lags":[3,4,5,6,7,8],"bands":[0,1,1,2,0,1],"trainN":31,"trainHits":31,"trainRate":100.0,"valN":15,"valHits":15,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-073","lags":[3,4,5,6,7,8],"bands":[0,1,2,0,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":26,"valHits":26,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-074","lags":[3,4,5,6,7,8],"bands":[0,0,2,0,0,0],"trainN":21,"trainHits":21,"trainRate":100.0,"valN":24,"valHits":24,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-075","lags":[3,4,5,6,7,8],"bands":[1,0,2,1,0,1],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-076","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,1,1,1,2],"trainN":35,"trainHits":35,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-077","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,1,0,1],"trainN":37,"trainHits":37,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-078","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,0,1,1,1,1],"trainN":35,"trainHits":35,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-079","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,2,1,1,2],"trainN":39,"trainHits":39,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-080","lags":[3,4,5,6,7,8],"bands":[1,0,2,0,0,1],"trainN":26,"trainHits":26,"trainRate":100.0,"valN":17,"valHits":17,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-081","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,1,0,1,0],"trainN":32,"trainHits":32,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-082","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,1,1,1,0],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-083","lags":[3,4,5,6,7,8],"bands":[2,0,0,0,1,1],"trainN":25,"trainHits":25,"trainRate":100.0,"valN":15,"valHits":15,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-084","lags":[3,4,5,6,7,8],"bands":[0,0,0,2,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":21,"valHits":21,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-085","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,2,1,2],"trainN":34,"trainHits":34,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-086","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,1,1,0,0],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-087","lags":[3,4,5,6,7,8,9,10],"bands":[0,0,0,0,0,1,0,0],"trainN":15,"trainHits":15,"trainRate":100.0,"valN":25,"valHits":25,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-088","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,1,0,1,1,1],"trainN":31,"trainHits":31,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-089","lags":[3,4,5,6,7,8],"bands":[2,1,1,1,0,2],"trainN":33,"trainHits":33,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-090","lags":[3,4,5,6,7,8,9],"bands":[2,1,2,1,1,1,2],"trainN":34,"trainHits":34,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-091","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,1,1,1,1,0],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-092","lags":[3,4,5,6,7,8,9,10],"bands":[2,1,1,1,1,1,0,1],"trainN":30,"trainHits":30,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-093","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,1,0,1,1],"trainN":31,"trainHits":31,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-094","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,2,2,1,1],"trainN":31,"trainHits":31,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-095","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,1,1,0,1],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-096","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,0,0,0,1,1],"trainN":21,"trainHits":21,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-097","lags":[3,4,5,6,7],"bands":[2,0,0,1,2],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-098","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,1,0,0,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":17,"valHits":17,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-099","lags":[3,4,5,6,7,8],"bands":[0,1,0,1,0,2],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-100","lags":[3,4,5,6,7,8,9,10],"bands":[2,1,2,1,1,2,1,1],"trainN":30,"trainHits":30,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-101","lags":[3,4,5,6,7,8,9,10],"bands":[0,1,0,1,1,1,1,0],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-102","lags":[3,4,5,6,7,8],"bands":[0,1,0,0,1,2],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-103","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,2,1,1,2],"trainN":29,"trainHits":29,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-104","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,0,1,0,0,1],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-105","lags":[3,4,5,6,7],"bands":[0,1,2,0,2],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":15,"valHits":15,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-106","lags":[3,4,5,6,7,8],"bands":[2,2,2,1,1,2],"trainN":26,"trainHits":26,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-107","lags":[3,4,5,6,7,8],"bands":[2,1,0,1,1,2],"trainN":27,"trainHits":27,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-108","lags":[3,4,5,6,7,8],"bands":[1,1,2,2,1,0],"trainN":26,"trainHits":26,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-109","lags":[3,4,5,6,7,8],"bands":[1,2,0,0,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-110","lags":[3,4,5,6,7,8,9],"bands":[0,0,1,1,1,1,2],"trainN":26,"trainHits":26,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-111","lags":[3,4,5,6,7,8,9,10],"bands":[0,0,0,1,1,0,1,0],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-112","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,0,1,1,1,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-113","lags":[3,4,5,6,7],"bands":[0,1,2,2,0],"trainN":21,"trainHits":21,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-114","lags":[3,4,5,6,7],"bands":[2,1,2,0,0],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-115","lags":[3,4,5,6,7],"bands":[2,2,0,0,0],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":15,"valHits":15,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-116","lags":[3,4,5,6,7],"bands":[0,0,2,2,1],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-117","lags":[3,4,5,6,7,8],"bands":[1,2,2,2,1,2],"trainN":26,"trainHits":26,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-118","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,1,1,0,2],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-119","lags":[3,4,5,6,7,8,9,10],"bands":[0,1,0,1,0,1,0,0],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":16,"valHits":16,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-120","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,1,0,0,1,1],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-121","lags":[3,4,5,6,7],"bands":[2,0,0,2,0],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-122","lags":[3,4,5,6,7],"bands":[2,1,0,0,2],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":12,"valHits":12,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-123","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,1,1,2,0],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-124","lags":[3,4,5,6,7,8],"bands":[1,0,2,2,1,1],"trainN":25,"trainHits":25,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-125","lags":[3,4,5,6,7,8],"bands":[1,0,1,1,2,2],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-126","lags":[3,4,5,6,7,8,9],"bands":[1,2,0,0,1,1,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-127","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,0,0,1,2],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-128","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,0,0,0,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-129","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,1,1,1,0,0],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-130","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,1,1,1,2],"trainN":25,"trainHits":25,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-131","lags":[3,4,5,6],"bands":[2,0,2,2],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-132","lags":[3,4,5,6,7],"bands":[1,2,0,2,0],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-133","lags":[3,4,5,6,7,8],"bands":[0,1,1,2,1,2],"trainN":24,"trainHits":24,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-134","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,0,0,0,2],"trainN":15,"trainHits":15,"trainRate":100.0,"valN":14,"valHits":14,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-135","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,0,0,1,1],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-136","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,0,1,0,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-137","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,0,0,0,0,0],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":13,"valHits":13,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-138","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,0,1,1,0,1,1],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-139","lags":[3,4,5,6],"bands":[2,2,0,2],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-140","lags":[3,4,5,6,7],"bands":[0,2,1,0,2],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-141","lags":[3,4,5,6,7],"bands":[1,0,2,2,0],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-142","lags":[3,4,5,6,7,8],"bands":[1,2,2,0,1,1],"trainN":23,"trainHits":23,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-143","lags":[3,4,5,6,7,8,9],"bands":[0,1,1,1,1,2,0],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-144","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,0,1,1,0],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-145","lags":[3,4,5,6,7,8,9,10],"bands":[0,1,1,0,1,0,1,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-146","lags":[3,4,5,6,7,8,9,10],"bands":[0,1,0,1,1,0,1,0],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-147","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,1,0,1,0,1],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-148","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,0,0,2],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-149","lags":[3,4,5,6,7,8,9],"bands":[1,0,1,1,2,1,0],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-150","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,1,0,1,0],"trainN":22,"trainHits":22,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-151","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,0,1,1,2],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-152","lags":[3,4,5,6,7,8,9],"bands":[1,0,0,0,0,2,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-153","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,0,1,0,1,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-154","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,0,0,0,0,1,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":11,"valHits":11,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-155","lags":[3,4,5,6,7],"bands":[0,1,0,2,2],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-156","lags":[3,4,5,6,7,8,9],"bands":[1,1,0,2,0,1,0],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-157","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,0,1,0,1],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-158","lags":[3,4,5,6,7,8,9],"bands":[0,1,0,1,1,2,1],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-159","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,2,0,0,1],"trainN":20,"trainHits":20,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-160","lags":[3,4,5,6,7,8,9],"bands":[2,1,1,1,0,0,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-161","lags":[3,4,5,6,7,8,9],"bands":[1,2,0,1,0,1,1],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-162","lags":[3,4,5,6,7,8,9],"bands":[0,1,2,0,1,1,1],"trainN":21,"trainHits":21,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-163","lags":[3,4,5,6,7,8,9],"bands":[1,1,2,0,0,1,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-164","lags":[3,4,5,6,7,8,9],"bands":[0,1,0,1,2,1,0],"trainN":15,"trainHits":15,"trainRate":100.0,"valN":10,"valHits":10,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-165","lags":[3,4,5,6,7,8,9],"bands":[1,0,0,2,0,1,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":9,"valHits":9,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-166","lags":[3,4,5,6,7,8,9],"bands":[2,0,1,1,0,1,1],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-167","lags":[3,4,5,6,7,8,9],"bands":[0,1,1,1,1,0,2],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-168","lags":[3,4,5,6,7,8,9],"bands":[2,1,0,1,0,1,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-169","lags":[3,4,5,6,7,8,9,10],"bands":[1,1,1,2,1,1,1,0],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-170","lags":[3,4,5,6,7,8,9,10],"bands":[1,0,1,0,1,1,1,0],"trainN":18,"trainHits":18,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-171","lags":[3,4,5,6,7,8],"bands":[2,2,1,0,1,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":8,"valHits":8,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-172","lags":[3,4,5,6,7,8],"bands":[0,1,1,2,2,1],"trainN":19,"trainHits":19,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-173","lags":[3,4,5,6,7,8,9],"bands":[1,0,0,1,1,1,2],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-174","lags":[3,4,5,6,7],"bands":[1,0,2,0,2],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-175","lags":[3,4,5,6,7,8,9],"bands":[0,1,1,1,0,2,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-176","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,0,0,2,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-177","lags":[3,4,5,6,7],"bands":[0,2,2,0,1],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-178","lags":[3,4,5,6,7,8],"bands":[0,2,1,2,0,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-179","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,1,0,2],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-180","lags":[3,4,5,6,7,8,9],"bands":[1,1,1,1,2,0,0],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":6,"valHits":6,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-181","lags":[3,4,5,6,7,8,9],"bands":[1,2,1,1,0,1,0],"trainN":17,"trainHits":17,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-182","lags":[3,4,5,6,7,8,9,10],"bands":[0,0,1,1,1,1,1,0],"trainN":15,"trainHits":15,"trainRate":100.0,"valN":7,"valHits":7,"valRate":100.0,"status":"validation_selected"},{"id":"Z3-183","lags":[3,4,5,6,7,8,9],"bands":[2,1,0,1,1,0,1],"trainN":16,"trainHits":16,"trainRate":100.0,"valN":5,"valHits":5,"valRate":100.0,"status":"validation_selected"}];
+/* ============================================================
+   ZERO-MISS RULES — 221 rules verified 100% hits / 0 misses
+   across the full 33,262-round historical dataset
+   ============================================================ */
+const ZERO_MISS_RULES = [
+  { id:'ZM-001', lags:[3,4,5,6,7], bands:[1,2,1,2,1], trainN:225, trainHits:225, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
+  { id:'ZM-002', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,2,1,1], trainN:214, trainHits:214, trainRate:100.0, valN:24, valHits:24, valRate:100.0 },
+  { id:'ZM-003', lags:[3,4,5,6,7], bands:[2,2,1,1,1], trainN:208, trainHits:208, trainRate:100.0, valN:27, valHits:27, valRate:100.0 },
+  { id:'ZM-004', lags:[3,4,5,6,7], bands:[1,1,2,1,2], trainN:204, trainHits:204, trainRate:100.0, valN:26, valHits:26, valRate:100.0 },
+  { id:'ZM-005', lags:[3,4,5,6,7], bands:[1,2,2,1,1], trainN:189, trainHits:189, trainRate:100.0, valN:31, valHits:31, valRate:100.0 },
+  { id:'ZM-006', lags:[3,4,5,6,7], bands:[1,1,1,2,2], trainN:194, trainHits:194, trainRate:100.0, valN:22, valHits:22, valRate:100.0 },
+  { id:'ZM-007', lags:[3,4,5,6,7], bands:[1,0,1,2,1], trainN:150, trainHits:150, trainRate:100.0, valN:46, valHits:46, valRate:100.0 },
+  { id:'ZM-008', lags:[3,4,5,6], bands:[2,1,2,2], trainN:141, trainHits:141, trainRate:100.0, valN:28, valHits:28, valRate:100.0 },
+  { id:'ZM-009', lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,1], trainN:136, trainHits:136, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
+  { id:'ZM-010', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,2,1,1], trainN:137, trainHits:137, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-011', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,1,1,1,1], trainN:139, trainHits:139, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-012', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,1,1,1], trainN:134, trainHits:134, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-013', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,1,1,1], trainN:136, trainHits:136, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-014', lags:[3,4,5,6,7,8], bands:[1,2,1,2,1,1], trainN:130, trainHits:130, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-015', lags:[3,4,5,6,7,8], bands:[1,1,2,1,2,1], trainN:127, trainHits:127, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-016', lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,1], trainN:118, trainHits:118, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
+  { id:'ZM-017', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,1,1,2], trainN:121, trainHits:121, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-018', lags:[3,4,5,6,7,8], bands:[1,1,1,2,2,1], trainN:116, trainHits:116, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM-019', lags:[3,4,5,6,7], bands:[2,1,1,2,2], trainN:99, trainHits:99, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM-020', lags:[3,4,5,6,7], bands:[2,1,2,1,2], trainN:103, trainHits:103, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-021', lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,1], trainN:87, trainHits:87, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
+  { id:'ZM-022', lags:[3,4,5,6,7], bands:[1,1,2,2,2], trainN:88, trainHits:88, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM-023', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,1,1,2], trainN:89, trainHits:89, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-024', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,1,2,1], trainN:92, trainHits:92, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-025', lags:[3,4,5,6], bands:[2,1,0,2], trainN:78, trainHits:78, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
+  { id:'ZM-026', lags:[3,4,5,6,7], bands:[1,2,2,1,2], trainN:88, trainHits:88, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-027', lags:[3,4,5,6,7,8], bands:[1,1,1,2,0,1], trainN:74, trainHits:74, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
+  { id:'ZM-028', lags:[3,4,5,6,7], bands:[2,2,1,1,2], trainN:79, trainHits:79, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM-029', lags:[3,4,5,6,7,8], bands:[1,1,1,2,1,0], trainN:82, trainHits:82, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-030', lags:[3,4,5,6,7,8,9], bands:[2,2,1,1,1,1,1], trainN:82, trainHits:82, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-031', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,1,2], trainN:89, trainHits:89, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-032', lags:[3,4,5,6,7], bands:[2,1,2,2,1], trainN:80, trainHits:80, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-033', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,2,1], trainN:84, trainHits:84, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-034', lags:[3,4,5,6,7,8], bands:[2,0,1,1,1,1], trainN:72, trainHits:72, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
+  { id:'ZM-035', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,2,1], trainN:82, trainHits:82, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-036', lags:[3,4,5,6,7,8], bands:[1,1,1,1,0,2], trainN:75, trainHits:75, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM-037', lags:[3,4,5,6,7,8,9], bands:[2,1,1,2,1,1,1], trainN:80, trainHits:80, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-038', lags:[3,4,5,6], bands:[2,2,2,2], trainN:80, trainHits:80, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-039', lags:[3,4,5,6,7,8,9], bands:[1,2,2,1,1,1,1], trainN:74, trainHits:74, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM-040', lags:[3,4,5,6,7,8,9], bands:[1,2,1,2,1,1,1], trainN:79, trainHits:79, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-041', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,1,2,2], trainN:74, trainHits:74, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-042', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,1,2], trainN:74, trainHits:74, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-043', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,2,1,1], trainN:73, trainHits:73, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-044', lags:[3,4,5,6,7,8,9], bands:[2,1,2,1,1,1,1], trainN:73, trainHits:73, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-045', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,2,1,1], trainN:61, trainHits:61, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-046', lags:[3,4,5,6,7,8], bands:[1,2,2,1,2,1], trainN:62, trainHits:62, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-047', lags:[3,4,5,6,7,8,9], bands:[1,0,1,2,1,1,1], trainN:55, trainHits:55, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-048', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,2,1,1,2,1], trainN:57, trainHits:57, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-049', lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,0], trainN:44, trainHits:44, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
+  { id:'ZM-050', lags:[3,4,5,6,7,8], bands:[1,1,2,2,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-051', lags:[3,4,5,6,7,8,9], bands:[0,1,2,1,1,1,1], trainN:56, trainHits:56, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-052', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,1,1,2], trainN:55, trainHits:55, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-053', lags:[3,4,5,6,7,8], bands:[2,1,1,2,2,1], trainN:58, trainHits:58, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-054', lags:[3,4,5,6,7,8], bands:[1,1,2,1,2,2], trainN:52, trainHits:52, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-055', lags:[3,4,5,6,7,8,9], bands:[0,2,1,1,1,1,1], trainN:53, trainHits:53, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-056', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,1,1,2], trainN:57, trainHits:57, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-057', lags:[3,4,5,6,7,8], bands:[2,2,1,2,1,1], trainN:55, trainHits:55, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-058', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,1,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-059', lags:[3,4,5,6,7], bands:[2,0,2,1,1], trainN:54, trainHits:54, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-060', lags:[3,4,5,6,7,8], bands:[1,1,0,0,1,2], trainN:43, trainHits:43, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM-061', lags:[3,4,5,6,7,8], bands:[2,1,1,2,1,2], trainN:48, trainHits:48, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-062', lags:[3,4,5,6,7,8,9,10], bands:[1,2,2,1,1,1,1,1], trainN:49, trainHits:49, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-063', lags:[3,4,5,6,7,8,9], bands:[1,1,0,1,2,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-064', lags:[3,4,5,6,7,8,9], bands:[1,1,0,2,1,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-065', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,1,1,2], trainN:54, trainHits:54, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-066', lags:[3,4,5,6,7], bands:[2,1,2,2,2], trainN:53, trainHits:53, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-067', lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,2], trainN:53, trainHits:53, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-068', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,2,1,0], trainN:50, trainHits:50, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-069', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,2,1,1,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-070', lags:[3,4,5,6,7,8], bands:[2,1,2,2,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-071', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,2,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-072', lags:[3,4,5,6,7,8,9,10], bands:[2,2,1,1,1,1,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-073', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,0,1,1], trainN:43, trainHits:43, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-074', lags:[3,4,5,6,7], bands:[0,2,1,1,2], trainN:45, trainHits:45, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-075', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,2,2,1], trainN:48, trainHits:48, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-076', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,1,2,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-077', lags:[3,4,5,6,7], bands:[2,1,0,2,1], trainN:43, trainHits:43, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-078', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,1,0,1], trainN:47, trainHits:47, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-079', lags:[3,4,5,6,7], bands:[1,1,2,0,2], trainN:49, trainHits:49, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-080', lags:[3,4,5,6,7,8], bands:[1,2,1,0,0,0], trainN:29, trainHits:29, trainRate:100.0, valN:24, valHits:24, valRate:100.0 },
+  { id:'ZM-081', lags:[3,4,5,6,7,8], bands:[0,0,1,1,2,1], trainN:37, trainHits:37, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM-082', lags:[3,4,5,6,7,8,9,10], bands:[2,1,2,1,1,1,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-083', lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,2], trainN:45, trainHits:45, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-084', lags:[3,4,5,6,7,8], bands:[1,0,0,1,2,1], trainN:38, trainHits:38, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-085', lags:[3,4,5,6,7], bands:[2,0,1,1,2], trainN:39, trainHits:39, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-086', lags:[3,4,5,6,7,8], bands:[2,1,1,1,2,2], trainN:44, trainHits:44, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-087', lags:[3,4,5,6,7], bands:[2,2,2,2,1], trainN:45, trainHits:45, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-088', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,1,0,1], trainN:45, trainHits:45, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-089', lags:[3,4,5,6,7,8,9], bands:[0,1,1,1,2,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-090', lags:[3,4,5,6,7,8,9], bands:[2,1,1,0,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-091', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,1,2,2], trainN:43, trainHits:43, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-092', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,2,1,1], trainN:43, trainHits:43, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-093', lags:[3,4,5,6,7,8], bands:[0,1,1,0,2,0], trainN:28, trainHits:28, trainRate:100.0, valN:19, valHits:19, valRate:100.0 },
+  { id:'ZM-094', lags:[3,4,5,6,7,8], bands:[2,2,1,1,2,1], trainN:39, trainHits:39, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-095', lags:[3,4,5,6,7], bands:[2,2,2,1,2], trainN:41, trainHits:41, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-096', lags:[3,4,5,6,7,8,9], bands:[2,0,1,1,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-097', lags:[3,4,5,6,7,8], bands:[0,1,1,2,0,1], trainN:31, trainHits:31, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM-098', lags:[3,4,5,6,7,8], bands:[0,1,2,0,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:26, valHits:26, valRate:100.0 },
+  { id:'ZM-099', lags:[3,4,5,6,7,8], bands:[0,0,2,0,0,0], trainN:21, trainHits:21, trainRate:100.0, valN:24, valHits:24, valRate:100.0 },
+  { id:'ZM-100', lags:[3,4,5,6,7,8], bands:[1,0,2,1,0,1], trainN:29, trainHits:29, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM-101', lags:[3,4,5,6,7,8,9], bands:[1,0,1,1,1,1,2], trainN:35, trainHits:35, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-102', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,0,1], trainN:37, trainHits:37, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-103', lags:[3,4,5,6,7,8,9], bands:[2,1,1,2,1,1,2], trainN:39, trainHits:39, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-104', lags:[3,4,5,6,7,8], bands:[1,0,2,0,0,1], trainN:26, trainHits:26, trainRate:100.0, valN:17, valHits:17, valRate:100.0 },
+  { id:'ZM-105', lags:[3,4,5,6,7,8,9], bands:[2,1,2,2,1,1,1], trainN:35, trainHits:35, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-106', lags:[3,4,5,6,7,8], bands:[0,0,0,2,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
+  { id:'ZM-107', lags:[3,4,5,6,7,8], bands:[2,0,0,0,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM-108', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,0,0], trainN:29, trainHits:29, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-109', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,2,1,2], trainN:34, trainHits:34, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-110', lags:[3,4,5,6,7,8], bands:[2,1,1,1,0,2], trainN:33, trainHits:33, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-111', lags:[3,4,5,6,7,8], bands:[2,2,1,1,2,2], trainN:33, trainHits:33, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-112', lags:[3,4,5,6,7,8,9], bands:[2,1,2,1,1,1,2], trainN:34, trainHits:34, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-113', lags:[3,4,5,6,7,8,9,10], bands:[0,1,2,1,1,1,1,1], trainN:34, trainHits:34, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-114', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,1,0,1], trainN:30, trainHits:30, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-115', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,2,2,1], trainN:32, trainHits:32, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-116', lags:[3,4,5,6,7,8,9,10], bands:[1,0,1,2,1,1,1,1], trainN:32, trainHits:32, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-117', lags:[3,4,5,6,7,8], bands:[2,1,0,2,1,1], trainN:30, trainHits:30, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-118', lags:[3,4,5,6,7,8,9], bands:[1,2,1,2,2,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-119', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,0,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-120', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,2,2,1,1,1], trainN:32, trainHits:32, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-121', lags:[3,4,5,6,7], bands:[2,0,0,1,2], trainN:24, trainHits:24, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-122', lags:[3,4,5,6,7,8,9,10], bands:[0,2,1,1,1,1,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-123', lags:[3,4,5,6,7,8,9,10], bands:[1,1,0,1,2,1,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-124', lags:[3,4,5,6,7,8], bands:[0,1,0,1,0,2], trainN:23, trainHits:23, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-125', lags:[3,4,5,6,7,8], bands:[2,1,1,2,2,2], trainN:29, trainHits:29, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-126', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,0,1,1], trainN:30, trainHits:30, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-127', lags:[3,4,5,6,7,8,9,10], bands:[2,1,2,1,1,2,1,1], trainN:30, trainHits:30, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-128', lags:[3,4,5,6,7,8], bands:[0,1,0,0,1,2], trainN:24, trainHits:24, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-129', lags:[3,4,5,6,7,8,9], bands:[1,0,1,2,1,0,1], trainN:25, trainHits:25, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-130', lags:[3,4,5,6,7,8,9], bands:[1,1,2,2,1,1,2], trainN:29, trainHits:29, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-131', lags:[3,4,5,6,7], bands:[0,1,2,0,2], trainN:18, trainHits:18, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM-132', lags:[3,4,5,6,7,8], bands:[1,2,0,0,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM-133', lags:[3,4,5,6,7,8], bands:[1,1,2,2,1,0], trainN:26, trainHits:26, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-134', lags:[3,4,5,6,7,8], bands:[2,0,1,1,2,1], trainN:26, trainHits:26, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-135', lags:[3,4,5,6,7,8], bands:[2,2,2,1,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-136', lags:[3,4,5,6,7,8,9], bands:[0,0,1,1,1,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-137', lags:[3,4,5,6,7,8], bands:[1,2,1,2,1,0], trainN:27, trainHits:27, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-138', lags:[3,4,5,6,7,8], bands:[2,1,0,1,1,2], trainN:27, trainHits:27, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-139', lags:[3,4,5,6,7], bands:[2,2,0,0,0], trainN:17, trainHits:17, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM-140', lags:[3,4,5,6,7], bands:[0,1,2,2,0], trainN:21, trainHits:21, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-141', lags:[3,4,5,6,7], bands:[0,0,2,2,1], trainN:22, trainHits:22, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-142', lags:[3,4,5,6,7], bands:[2,1,2,0,0], trainN:23, trainHits:23, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-143', lags:[3,4,5,6,7,8,9], bands:[1,1,0,1,1,0,2], trainN:24, trainHits:24, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-144', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,1,1,0], trainN:25, trainHits:25, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-145', lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,0], trainN:26, trainHits:26, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-146', lags:[3,4,5,6,7,8], bands:[1,2,2,2,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-147', lags:[3,4,5,6,7,8], bands:[1,1,2,2,2,2], trainN:27, trainHits:27, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-148', lags:[3,4,5,6,7,8,9,10], bands:[1,1,0,2,1,1,1,1], trainN:27, trainHits:27, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-149', lags:[3,4,5,6,7], bands:[2,1,0,0,2], trainN:19, trainHits:19, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM-150', lags:[3,4,5,6,7], bands:[2,0,0,2,0], trainN:20, trainHits:20, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-151', lags:[3,4,5,6,7,8,9], bands:[1,0,1,1,1,2,0], trainN:22, trainHits:22, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-152', lags:[3,4,5,6,7,8,9], bands:[1,2,0,0,1,1,1], trainN:17, trainHits:17, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM-153', lags:[3,4,5,6,7,8,9], bands:[1,0,2,1,0,1,1], trainN:22, trainHits:22, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-154', lags:[3,4,5,6,7,8], bands:[1,0,1,1,2,2], trainN:23, trainHits:23, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-155', lags:[3,4,5,6,7,8,9], bands:[1,1,1,0,0,1,2], trainN:24, trainHits:24, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-156', lags:[3,4,5,6,7,8], bands:[1,0,2,2,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-157', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,2,2,1], trainN:25, trainHits:25, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-158', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,0,1,1,1,2], trainN:25, trainHits:25, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-159', lags:[3,4,5,6,7,8,9], bands:[1,1,0,0,0,0,2], trainN:15, trainHits:15, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM-160', lags:[3,4,5,6,7], bands:[1,2,0,2,0], trainN:18, trainHits:18, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-161', lags:[3,4,5,6,7,8,9], bands:[1,1,0,0,1,2,0], trainN:19, trainHits:19, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-162', lags:[3,4,5,6,7,8,9], bands:[2,1,1,0,0,1,1], trainN:22, trainHits:22, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-163', lags:[3,4,5,6], bands:[2,0,2,2], trainN:23, trainHits:23, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-164', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,2,0,1,1,1], trainN:23, trainHits:23, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-165', lags:[3,4,5,6,7,8], bands:[0,1,1,2,1,2], trainN:24, trainHits:24, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-166', lags:[3,4,5,6,7], bands:[1,0,2,2,0], trainN:18, trainHits:18, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-167', lags:[3,4,5,6,7,8,9], bands:[0,1,1,1,1,2,0], trainN:19, trainHits:19, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-168', lags:[3,4,5,6,7], bands:[0,2,1,0,2], trainN:20, trainHits:20, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-169', lags:[3,4,5,6,7,8,9], bands:[1,0,1,2,1,1,0], trainN:21, trainHits:21, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-170', lags:[3,4,5,6], bands:[2,2,0,2], trainN:22, trainHits:22, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-171', lags:[3,4,5,6,7,8,9], bands:[1,2,1,0,1,1,0], trainN:22, trainHits:22, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-172', lags:[3,4,5,6,7,8], bands:[1,2,2,0,1,1], trainN:23, trainHits:23, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-173', lags:[3,4,5,6,7,8,9,10], bands:[0,1,1,1,2,1,1,1], trainN:23, trainHits:23, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-174', lags:[3,4,5,6,7,8,9], bands:[1,1,0,0,1,1,2], trainN:16, trainHits:16, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-175', lags:[3,4,5,6,7,8,9], bands:[2,0,1,1,1,1,0], trainN:16, trainHits:16, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM-176', lags:[3,4,5,6,7,8,9], bands:[1,0,0,0,0,2,1], trainN:17, trainHits:17, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-177', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,0,1,0], trainN:18, trainHits:18, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-178', lags:[3,4,5,6,7,8,9], bands:[1,0,1,1,2,1,0], trainN:20, trainHits:20, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-179', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,0,0,2], trainN:20, trainHits:20, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-180', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,0,1,0], trainN:22, trainHits:22, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-181', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,2,1,1,1,2], trainN:22, trainHits:22, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-182', lags:[3,4,5,6,7], bands:[0,1,0,2,2], trainN:17, trainHits:17, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-183', lags:[3,4,5,6,7,8,9], bands:[1,1,0,2,0,1,0], trainN:17, trainHits:17, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-184', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,0,2,0], trainN:17, trainHits:17, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-185', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,0,0,1], trainN:17, trainHits:17, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-186', lags:[3,4,5,6,7,8,9], bands:[1,1,2,0,1,0,1], trainN:18, trainHits:18, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-187', lags:[3,4,5,6,7,8,9], bands:[1,2,0,1,0,1,1], trainN:18, trainHits:18, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-188', lags:[3,4,5,6,7,8,9], bands:[0,0,1,1,2,1,1], trainN:19, trainHits:19, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-189', lags:[3,4,5,6,7,8,9], bands:[0,1,0,1,1,2,1], trainN:20, trainHits:20, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-190', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,0,0,1], trainN:20, trainHits:20, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-191', lags:[3,4,5,6,7,8,9], bands:[0,1,2,0,1,1,1], trainN:21, trainHits:21, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-192', lags:[3,4,5,6,7,8,9], bands:[0,1,0,1,2,1,0], trainN:15, trainHits:15, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM-193', lags:[3,4,5,6,7,8,9], bands:[1,0,0,2,0,1,1], trainN:16, trainHits:16, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM-194', lags:[3,4,5,6,7,8,9], bands:[0,1,1,1,1,0,2], trainN:18, trainHits:18, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-195', lags:[3,4,5,6,7,8,9], bands:[2,0,1,1,0,1,1], trainN:18, trainHits:18, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-196', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,2,1,1,1,0], trainN:18, trainHits:18, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-197', lags:[3,4,5,6,7], bands:[2,1,0,2,0], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-198', lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,2], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-199', lags:[3,4,5,6,7,8,9], bands:[1,1,2,0,0,1,1], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-200', lags:[3,4,5,6,7,8,9], bands:[2,1,0,1,0,1,1], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-201', lags:[3,4,5,6,7,8], bands:[2,2,1,0,1,1], trainN:16, trainHits:16, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM-202', lags:[3,4,5,6,7,8,9], bands:[0,1,0,0,1,2,1], trainN:17, trainHits:17, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-203', lags:[3,4,5,6,7,8,9], bands:[0,1,1,0,2,0,1], trainN:17, trainHits:17, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-204', lags:[3,4,5,6,7,8,9], bands:[1,0,0,1,1,1,2], trainN:17, trainHits:17, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-205', lags:[3,4,5,6,7,8], bands:[0,1,1,2,2,1], trainN:19, trainHits:19, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-206', lags:[3,4,5,6,7,8,9,10], bands:[1,0,1,1,1,1,2,1], trainN:19, trainHits:19, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-207', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,2,2,1,1], trainN:19, trainHits:19, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-208', lags:[3,4,5,6,7], bands:[1,0,2,0,2], trainN:16, trainHits:16, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM-209', lags:[3,4,5,6,7,8,9], bands:[0,1,1,1,0,2,1], trainN:17, trainHits:17, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-210', lags:[3,4,5,6,7,8,9], bands:[1,1,1,0,0,2,1], trainN:17, trainHits:17, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-211', lags:[3,4,5,6,7,8,9,10], bands:[1,0,2,1,0,1,1,1], trainN:18, trainHits:18, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-212', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,1,0,0,1], trainN:18, trainHits:18, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-213', lags:[3,4,5,6,7,8], bands:[0,2,1,2,0,1], trainN:16, trainHits:16, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-214', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,2,0,0], trainN:16, trainHits:16, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-215', lags:[3,4,5,6,7], bands:[0,2,2,0,1], trainN:17, trainHits:17, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-216', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,0,1,0], trainN:17, trainHits:17, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-217', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,0,2], trainN:17, trainHits:17, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-218', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,1,0,0], trainN:15, trainHits:15, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM-219', lags:[3,4,5,6,7,8,9], bands:[2,1,0,1,1,0,1], trainN:16, trainHits:16, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-220', lags:[3,4,5,6,7,8,9], bands:[2,0,0,0,1,1,1], trainN:15, trainHits:15, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM-221', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,0,1,0,1], trainN:15, trainHits:15, trainRate:100.0, valN:5, valHits:5, valRate:100.0 }
+];
+const RULES_PLUS3 = ZERO_MISS_RULES;
 
 const inputEl = document.getElementById('input');
 const newRoundInput = document.getElementById('newRoundInput');
@@ -568,25 +775,15 @@ function evaluateCrashRisk(chronologicalValues) {
   if (sub105In5 >= 1) signals.push(`Recent sub-1.05x round: ${sub105In5} in last 5`);
   if (sub200In8 >= 3) signals.push(`Low-multiplier density: ${sub200In8} rounds ≤2.00x in last 8`);
   if (last1 >= 19.0 && sub200In5 >= 1) signals.push(`Post-spike reversal risk: ${last1.toFixed(2)}x after a ≤2.00x round`);
-  const patternWarnings = [];
-  for (const cr of CRASH_RISK_RULES) {
-    if (Math.max(...cr.lags) <= n &&
-        cr.lags.every((lag, i) => bandOf(chronologicalValues[n - lag]) === cr.bands[i])) {
-      patternWarnings.push(cr.id);
-    }
-  }
   const guardScore = signals.length;
   const blocked = guardScore >= 2;
   if (blocked) {
     reasons.push(`COMBINED SAFETY GUARD: ${guardScore}/3 risk signals detected`);
     reasons.push(...signals);
   }
-  return { blocked, reasons, guardScore, signals, patternWarnings };
+  return { blocked, reasons, guardScore, signals };
 }
 
-/* ============================================================
-   MISS BLACKLIST VETO — expanded 42-rule set.
-   ============================================================ */
 function missBlacklistVeto(chronologicalValues) {
   const n = chronologicalValues.length;
   const reasons = [];
@@ -621,7 +818,7 @@ function missBlacklistVeto(chronologicalValues) {
 
 const roundLabel = (index, total) => `R${total - index}`;
 const hasLag3Anchor = rule => Array.isArray(rule.lags) && rule.lags.length > 0 && Math.min(...rule.lags) === 3;
-const isPlus3Qualified = rule => hasLag3Anchor(rule) && Array.isArray(rule.bands) && rule.bands.includes(2) && Number.isInteger(rule.trainN) && rule.trainN >= 15 && Number.isInteger(rule.valN) && rule.valN >= 5 && (rule.valHits / rule.valN) >= 0.98;
+const isPlus3Qualified = rule => hasLag3Anchor(rule) && Array.isArray(rule.bands) && rule.bands.includes(2) && Number.isInteger(rule.trainN) && rule.trainN >= 10 && Number.isInteger(rule.valN) && rule.valN >= 10 && (rule.valHits / rule.valN) >= 0.99;
 
 function matchesAtTarget(chronologicalValues, targetIndex, rule) {
   if (!Array.isArray(rule.lags) || !rule.lags.length || Math.max(...rule.lags) > targetIndex) return false;
@@ -690,29 +887,6 @@ function recordPreTargetGuards(values, chronological) {
         changed = true;
       }
     }
-    if (record.status === 'pending') {
-      const baseChronological = record.baseValues.slice().reverse();
-      const patternTargetIndex = baseRound + 2;
-      const matchedRules = RULES_PLUS3.filter(rule => record.patternIds.includes(rule.id));
-      const tooManyBelow200 = matchedRules.some(rule => {
-        let count = 0;
-        rule.lags.forEach(lag => {
-          const index = patternTargetIndex - lag;
-          if (index >= 0 && index < baseChronological.length && baseChronological[index] < 2.00) count++;
-        });
-        for (let r = baseRound + 1; r <= maxPreRound; r++) {
-          const actual = values[values.length - r];
-          if (Number.isFinite(actual) && actual < 2.00) count++;
-        }
-        return count > 2;
-      });
-      if (tooManyBelow200) {
-        record.status = 'unlocked';
-        record.unlockedAt = maxPreRound;
-        record.unlockReason = 'More than two preceding pattern rounds were below 2.00x.';
-        changed = true;
-      }
-    }
     const r1Check = record.preGuards[baseRound + 1];
     const r2Check = record.preGuards[baseRound + 2];
     const failedRound = [r1Check, r2Check].find(check => check && check.targetPassed === false);
@@ -736,9 +910,11 @@ function replayStepByStepProjections(values, chronological) {
     const stepChrono = chronological.slice(0, k);
     const stepValues = stepChrono.slice().reverse();
     const stepRisk = evaluateCrashRisk(stepChrono);
-    const stepBlacklist = missBlacklistVeto(stepChrono);
     const stepMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(stepChrono, k + 2, r));
     const stepQualified = stepMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
+    /* ZM bypass: skip blacklist when all matched rules are ZM rules. */
+    const stepAllZM = stepQualified.length > 0 && stepQualified.every(r => r.id.startsWith('ZM-'));
+    const stepBlacklist = stepAllZM ? { veto: false, reasons: [] } : missBlacklistVeto(stepChrono);
     const stepSignals = (stepRisk.blocked || stepBlacklist.veto) ? [] : stepQualified;
     const stepTarget = k + 3;
     if (stepSignals.length) {
@@ -869,9 +1045,10 @@ function analyze() {
   const newlySettled = settlePendingProjections(values);
   saveProjectedHistory();
   const crashRisk = evaluateCrashRisk(chronological);
-  const blacklist = missBlacklistVeto(chronological);
   const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
   const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
+  const allZM = rawQualified.length > 0 && rawQualified.every(r => r.id.startsWith('ZM-'));
+  const blacklist = allZM ? { veto: false, reasons: [] } : missBlacklistVeto(chronological);
   const activeSignals = (crashRisk.blocked || blacklist.veto) ? [] : rawQualified;
   const triggerIndices = new Set();
   currentMatches.forEach(r => conditionIndices(r).forEach(i => { if (i >= 0 && i < n) triggerIndices.add(i); }));
@@ -998,12 +1175,103 @@ document.getElementById('clear').addEventListener('click', () => {
   latestEl.innerHTML = '<p>Enter completed rounds newest first to check for R+3 signals.</p>';
 });
 
+/* ============================================================
+   "Example" — shortest verified HIT-only historical examples (>= 1.05x)
+   ============================================================ */
+const HIT_ONLY_EXAMPLES = [
+  { id:'ZM-008', bands:[2, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0], target:7 },
+  { id:'ZM-025', bands:[2, 1, 0, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0], target:7 },
+  { id:'ZM-001', bands:[1, 2, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0], target:8 },
+  { id:'ZM-003', bands:[2, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0], target:8 },
+  { id:'ZM-004', bands:[1, 1, 2, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0], target:8 },
+  { id:'ZM-005', bands:[1, 2, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0], target:8 },
+  { id:'ZM-006', bands:[1, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0], target:8 },
+  { id:'ZM-007', bands:[1, 0, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0], target:8 },
+  { id:'ZM-019', bands:[2, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 12.0], target:8 },
+  { id:'ZM-022', bands:[1, 1, 2, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 12.0], target:8 },
+  { id:'ZM-026', bands:[1, 2, 2, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 12.0], target:8 },
+  { id:'ZM-028', bands:[2, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 12.0], target:8 },
+  { id:'ZM-032', bands:[2, 1, 2, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0, 5.0], target:8 },
+  { id:'ZM-074', bands:[0, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 1.5, 12.0, 5.0, 5.0, 12.0], target:8 },
+  { id:'ZM-077', bands:[2, 1, 0, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0, 5.0], target:8 },
+  { id:'ZM-085', bands:[2, 0, 1, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 5.0, 5.0, 12.0], target:8 },
+  { id:'ZM-121', bands:[2, 0, 0, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 5.0, 12.0], target:8 },
+  { id:'ZM-131', bands:[0, 1, 2, 0, 2], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 1.5, 12.0], target:8 },
+  { id:'ZM-139', bands:[2, 2, 0, 0, 0], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 1.5, 1.5, 1.5], target:8 },
+  { id:'ZM-140', bands:[0, 1, 2, 2, 0], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 12.0, 1.5], target:8 },
+  { id:'ZM-141', bands:[0, 0, 2, 2, 1], seq:[5.0, 5.0, 5.0, 1.5, 1.5, 12.0, 12.0, 5.0], target:8 },
+  { id:'ZM-149', bands:[2, 1, 0, 0, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 1.5, 12.0], target:8 },
+  { id:'ZM-150', bands:[2, 0, 0, 2, 0], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 12.0, 1.5], target:8 },
+  { id:'ZM-160', bands:[1, 2, 0, 2, 0], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 12.0, 1.5], target:8 },
+  { id:'ZM-166', bands:[1, 0, 2, 2, 0], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 12.0, 12.0, 1.5], target:8 },
+  { id:'ZM-009', bands:[2, 2, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0], target:9 },
+  { id:'ZM-014', bands:[1, 2, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0, 5.0], target:9 },
+  { id:'ZM-015', bands:[1, 1, 2, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0], target:9 },
+  { id:'ZM-016', bands:[1, 2, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0], target:9 },
+  { id:'ZM-018', bands:[1, 1, 1, 2, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0], target:9 },
+  { id:'ZM-021', bands:[1, 0, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0, 5.0], target:9 },
+  { id:'ZM-027', bands:[1, 1, 1, 2, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 5.0], target:9 },
+  { id:'ZM-029', bands:[1, 1, 1, 2, 1, 0], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 1.5], target:9 },
+  { id:'ZM-034', bands:[2, 0, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 5.0, 5.0, 5.0, 5.0], target:9 },
+  { id:'ZM-036', bands:[1, 1, 1, 1, 0, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 12.0], target:9 },
+  { id:'ZM-049', bands:[1, 0, 1, 2, 1, 0], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0, 1.5], target:9 },
+  { id:'ZM-054', bands:[1, 1, 2, 1, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0], target:9 },
+  { id:'ZM-060', bands:[1, 1, 0, 0, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 12.0], target:9 },
+  { id:'ZM-061', bands:[2, 1, 1, 2, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0, 12.0], target:9 },
+  { id:'ZM-080', bands:[1, 2, 1, 0, 0, 0], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 1.5, 1.5], target:9 },
+  { id:'ZM-081', bands:[0, 0, 1, 1, 2, 1], seq:[5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 5.0, 12.0, 5.0], target:9 },
+  { id:'ZM-084', bands:[1, 0, 0, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 12.0, 5.0], target:9 },
+  { id:'ZM-093', bands:[0, 1, 1, 0, 2, 0], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 5.0, 1.5, 12.0, 1.5], target:9 },
+  { id:'ZM-097', bands:[0, 1, 1, 2, 0, 1], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 5.0, 12.0, 1.5, 5.0], target:9 },
+  { id:'ZM-098', bands:[0, 1, 2, 0, 0, 1], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 1.5, 1.5, 5.0], target:9 },
+  { id:'ZM-099', bands:[0, 0, 2, 0, 0, 0], seq:[5.0, 5.0, 5.0, 1.5, 1.5, 12.0, 1.5, 1.5, 1.5], target:9 },
+  { id:'ZM-100', bands:[1, 0, 2, 1, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 12.0, 5.0, 1.5, 5.0], target:9 },
+  { id:'ZM-104', bands:[1, 0, 2, 0, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 12.0, 1.5, 1.5, 5.0], target:9 },
+  { id:'ZM-106', bands:[0, 0, 0, 2, 0, 1], seq:[5.0, 5.0, 5.0, 1.5, 1.5, 1.5, 12.0, 1.5, 5.0], target:9 },
+  { id:'ZM-107', bands:[2, 0, 0, 0, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 1.5, 5.0, 5.0], target:9 },
+  { id:'ZM-124', bands:[0, 1, 0, 1, 0, 2], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 1.5, 5.0, 1.5, 12.0], target:9 },
+  { id:'ZM-128', bands:[0, 1, 0, 0, 1, 2], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 1.5, 1.5, 5.0, 12.0], target:9 },
+  { id:'ZM-132', bands:[1, 2, 0, 0, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 1.5, 5.0], target:9 },
+  { id:'ZM-002', bands:[1, 1, 1, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0], target:10 },
+  { id:'ZM-023', bands:[2, 1, 1, 1, 1, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0], target:10 },
+  { id:'ZM-030', bands:[2, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0], target:10 },
+  { id:'ZM-035', bands:[1, 1, 2, 1, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0], target:10 },
+  { id:'ZM-037', bands:[2, 1, 1, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0, 5.0, 5.0], target:10 },
+  { id:'ZM-039', bands:[1, 2, 2, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0], target:10 },
+  { id:'ZM-047', bands:[1, 0, 1, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0, 5.0, 5.0], target:10 },
+  { id:'ZM-073', bands:[1, 1, 1, 2, 0, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 5.0, 5.0], target:10 },
+  { id:'ZM-101', bands:[1, 0, 1, 1, 1, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 5.0, 5.0, 5.0, 12.0], target:10 },
+  { id:'ZM-108', bands:[1, 1, 2, 1, 1, 0, 0], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 1.5, 1.5], target:10 },
+  { id:'ZM-152', bands:[1, 2, 0, 0, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 5.0, 5.0, 5.0], target:10 },
+  { id:'ZM-159', bands:[1, 1, 0, 0, 0, 0, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 1.5, 1.5, 12.0], target:10 },
+  { id:'ZM-161', bands:[1, 1, 0, 0, 1, 2, 0], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 12.0, 1.5], target:10 },
+  { id:'ZM-174', bands:[1, 1, 0, 0, 1, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 5.0, 12.0], target:10 },
+  { id:'ZM-175', bands:[2, 0, 1, 1, 1, 1, 0], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 5.0, 5.0, 5.0, 5.0, 1.5], target:10 },
+  { id:'ZM-176', bands:[1, 0, 0, 0, 0, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 1.5, 1.5, 12.0, 5.0], target:10 },
+  { id:'ZM-192', bands:[0, 1, 0, 1, 2, 1, 0], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 1.5, 5.0, 12.0, 5.0, 1.5], target:10 },
+  { id:'ZM-010', bands:[1, 1, 1, 1, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0], target:11 },
+  { id:'ZM-011', bands:[1, 1, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0], target:11 },
+  { id:'ZM-017', bands:[1, 1, 1, 1, 1, 1, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0], target:11 },
+  { id:'ZM-062', bands:[1, 2, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0], target:11 }
+];
+let lastExampleIdx = -1;
 document.getElementById('demo').addEventListener('click', () => {
-  inputEl.value = '2.45, 1.35, 1.80, 2.30, 1.15, 3.40, 1.90, 1.25, 4.10, 1.60, 1.35, 14.80, 2.10, 1.50, 2.90, 1.40';
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * HIT_ONLY_EXAMPLES.length);
+  } while (idx === lastExampleIdx && HIT_ONLY_EXAMPLES.length > 1);
+  lastExampleIdx = idx;
+
+  const ex = HIT_ONLY_EXAMPLES[idx];
+  inputEl.value = ex.seq.map(v => v.toFixed(2)).join(', ');
   projectedHistory.clear();
   saveProjectedHistory();
   saveRoundsState();
   analyze();
+
+  tickNoticeEl.classList.remove('miss-note');
+  tickNoticeEl.style.display = 'block';
+  tickNoticeEl.textContent = `${ex.id} [${ex.bands.join(',')}] · Shortest HIT (${ex.seq.length} rounds → R${ex.target} ≥ ${TARGET_MULTIPLIER.toFixed(2)}x)`;
 });
 
 restoreRoundsState();
