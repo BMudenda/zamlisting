@@ -1189,21 +1189,28 @@ function getArmedTrackers(values, crashRisk) {
   return armed.sort((a, b) => a.round - b.round);
 }
 
-function renderRoundStrip(values, triggerIndices, hasSignal, armedList) {
+function renderRoundStrip(values, triggerIndices, hasSignal, armedList, activeSignals = []) {
   const n = values.length;
   const r1 = n + 1, r2 = n + 2, r3 = n + 3;
-  const lockedRounds = new Set(armedList.map(a => a.round));
-  const targetIsR1 = lockedRounds.has(r1);
-  const targetIsR2 = lockedRounds.has(r2);
-  const targetIsR3 = lockedRounds.has(r3) || hasSignal;
-  const pillR3Class = targetIsR3 ? 'projected-best' : 'projected-none';
-  const pillR3Label = targetIsR3 ? `★ R${r3} LOCKED` : `R${r3} (+3)`;
-  const pillR3Val = targetIsR3 ? 'Target ≥1.05x' : '—';
+  const lockedByRound = new Map(armedList.map(a => [a.round, a.record]));
+  const targetIsR1 = lockedByRound.has(r1);
+  const targetIsR2 = lockedByRound.has(r2);
+  const targetIsR3 = lockedByRound.has(r3);
+  const r3Record = lockedByRound.get(r3) || getLockedRecordForRound(r3, values) || (hasSignal ? { patternIds: activeSignals.map(r => r.id) } : null);
+  const pillR3Class = (targetIsR3 || hasSignal) ? 'projected-best' : 'projected-none';
+  const pillR3Label = (targetIsR3 || hasSignal)
+    ? `R${r3} LOCKED · ${formatLockedTargetPriorityBadge(r3Record)}`
+    : `R${r3} (+3)`;
+  const pillR3Val = (targetIsR3 || hasSignal) ? 'Target ≥1.05x' : '—';
   const pillR2Class = targetIsR2 ? 'projected-best' : 'projected-tick';
-  const pillR2Label = targetIsR2 ? `★ R${r2} LOCKED` : `R${r2}`;
+  const pillR2Label = targetIsR2
+    ? `R${r2} LOCKED · ${formatLockedTargetPriorityBadge(lockedByRound.get(r2))}`
+    : `R${r2}`;
   const pillR2Val = targetIsR2 ? 'Target ≥1.05x' : 'Pending';
   const pillR1Class = targetIsR1 ? 'projected-best' : 'projected-tick';
-  const pillR1Label = targetIsR1 ? `★ R${r1} TARGET` : `R${r1}`;
+  const pillR1Label = targetIsR1
+    ? `R${r1} TARGET · ${formatLockedTargetPriorityBadge(lockedByRound.get(r1))}`
+    : `R${r1}`;
   const pillR1Val = targetIsR1 ? 'Enter ≥1.05x' : 'Next';
   const future = `
     <div class="round-pill ${pillR3Class}"><span class="r-num">${pillR3Label}</span><span class="r-val">${pillR3Val}</span></div>
@@ -1646,6 +1653,43 @@ function appendStatusEvent(round, event, reason = '') {
   saveDecisionStatusHistory();
 }
 
+function formatLockedTargetPriorityBadge(record) {
+  const patternIds = record && Array.isArray(record.patternIds) ? record.patternIds : [];
+  if (!patternIds.length) return '';
+  const ruleMap = new Map(RULES_PLUS3.map(r => [r.id, r]));
+  const matchedRules = patternIds
+    .map(id => ruleMap.get(id))
+    .filter(Boolean)
+    .sort((a, b) => {
+      const ha = computeHistoricalPatternMetrics(a);
+      const hb = computeHistoricalPatternMetrics(b);
+      const ta = ha ? ha.priorityTier : 3;
+      const tb = hb ? hb.priorityTier : 3;
+      if (ta !== tb) return ta - tb;
+      const fa = ha ? ha.totalHistoricalOccurrences : 0;
+      const fb = hb ? hb.totalHistoricalOccurrences : 0;
+      if (fb !== fa) return fb - fa;
+      return (b.valN - a.valN) || (b.valRate - a.valRate) || (b.trainN - a.trainN);
+    });
+  const topRule = matchedRules[0] || null;
+  if (!topRule) return '';
+  const hist = computeHistoricalPatternMetrics(topRule);
+  if (!hist) return '';
+  if (hist.priorityTier === 1) return '★★★ HIGH';
+  if (hist.priorityTier === 2) return '★★ MEDIUM';
+  if (hist.priorityTier === 3) return '★ LOW';
+  return '';
+}
+
+function getLockedRecordForRound(round, values) {
+  for (const [targetRound, record] of projectedHistory.entries()) {
+    if (targetRound === round && record && record.status === 'pending' && projectionBelongsToSequence(record, values)) {
+      return record;
+    }
+  }
+  return null;
+}
+
 function getOriginatingPatternLabel(record, values) {
   const patternIds = record && Array.isArray(record.patternIds) ? record.patternIds : [];
   if (!patternIds.length) return 'LOW';
@@ -1913,7 +1957,7 @@ function analyze() {
     saveProjectedHistory();
   }
   const armedList = getArmedTrackers(values, crashRisk);
-  renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList);
+  renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList, activeSignals);
   roundsContainer.style.display = 'block';
   renderTracker(values);
   const recentlyUnlockedForSummary = [...projectedHistory.values()]
