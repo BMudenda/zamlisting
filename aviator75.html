@@ -128,9 +128,9 @@ button.quick-btn{
   white-space:nowrap;
 }
 button.quick-btn.q-sub105{border-color:rgba(248,113,113,.55);color:var(--bad);background:rgba(248,113,113,.09)}
-button.quick-btn.q-blue{border-color:rgba(56,189,248,.5);color:var(--band-blue);background:rgba(56,189,248,.09)}
-button.quick-btn.q-purple{border-color:rgba(192,132,252,.5);color:var(--band-purple);background:rgba(192,132,252,.09)}
-button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink);background:rgba(244,114,182,.10)}
+button.quick-btn.b-0{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:var(--band-blue)}
+button.quick-btn.b-1{background:rgba(192,132,252,.14);border-color:rgba(192,132,252,.45);color:var(--band-purple)}
+button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,182,.5);color:var(--band-pink)}
 .live-add-bar input{
   flex:1;
   min-width:160px;
@@ -380,31 +380,31 @@ button.quick-btn.q-pink{border-color:rgba(244,114,182,.55);color:var(--band-pink
         <div class="quick-section">
           <span class="quick-section-label">2. Lower Multipliers</span>
           <div class="quick-add-group">
-            <button class="quick-btn q-blue" type="button" data-quick="1.05">1.05</button>
-            <button class="quick-btn q-blue" type="button" data-quick="1.10">1.10</button>
-            <button class="quick-btn q-blue" type="button" data-quick="1.20">1.20</button>
-            <button class="quick-btn q-blue" type="button" data-quick="1.40">1.40</button>
-            <button class="quick-btn q-blue" type="button" data-quick="1.70">1.70</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.05">1.05</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.10">1.10</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.20">1.20</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.40">1.40</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.70">1.70</button>
           </div>
         </div>
         <div class="quick-section">
           <span class="quick-section-label">3. Medium Multipliers</span>
           <div class="quick-add-group">
-            <button class="quick-btn q-purple" type="button" data-quick="2.00">2.00</button>
-            <button class="quick-btn q-purple" type="button" data-quick="3.00">3.00</button>
-            <button class="quick-btn q-purple" type="button" data-quick="4.00">4.00</button>
-            <button class="quick-btn q-purple" type="button" data-quick="5.00">5.00</button>
-            <button class="quick-btn q-purple" type="button" data-quick="7.00">7.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="2.00">2.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="3.00">3.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="4.00">4.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="5.00">5.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="7.00">7.00</button>
           </div>
         </div>
         <div class="quick-section">
           <span class="quick-section-label">4. High Multipliers</span>
           <div class="quick-add-group">
-            <button class="quick-btn q-pink" type="button" data-quick="10.00">10.00</button>
-            <button class="quick-btn q-pink" type="button" data-quick="50.00">50.00</button>
-            <button class="quick-btn q-pink" type="button" data-quick="100.00">100.00</button>
-            <button class="quick-btn q-pink" type="button" data-quick="500.00">500.00</button>
-            <button class="quick-btn q-pink" type="button" data-quick="1000.00">1000.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="10.00">10.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="50.00">50.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="100.00">100.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="500.00">500.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="1000.00">1000.00</button>
           </div>
         </div>
       </div>
@@ -1480,6 +1480,11 @@ function addNewRounds() {
   newRoundInput.focus();
 }
 document.querySelectorAll('[data-quick]').forEach(btn => {
+  const presetVal = Number(btn.getAttribute('data-quick'));
+  if (!btn.classList.contains('q-sub105') && Number.isFinite(presetVal) && presetVal > 0) {
+    btn.classList.remove('b-0', 'b-1', 'b-2');
+    btn.classList.add(`b-${bandOf(presetVal)}`);
+  }
   btn.addEventListener('click', () => {
     const val = Number(btn.getAttribute('data-quick'));
     if (Number.isFinite(val) && val > 0) appendRoundsToList([val]);
