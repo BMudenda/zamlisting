@@ -147,6 +147,30 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   border-color:var(--bad);
   box-shadow:0 0 0 1px rgba(248,113,113,.15);
 }
+.action-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:8px;
+}
+.action-buttons{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  flex:0 0 auto;
+}
+.action-buttons button{
+  margin:0;
+}
+.prelock-inline-slot{
+  display:flex;
+  align-items:center;
+  flex:1 1 220px;
+  min-width:0;
+  max-width:100%;
+}
 .status-note{
   margin-top:10px;
   padding:8px 12px;
@@ -157,10 +181,17 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   font-size:12px;
 }
 .status-note.tick-note{
+  margin-top:0;
+  padding:6px 10px;
   border-color:rgba(54,211,153,.55);
   background:rgba(54,211,153,.12);
   color:#d9fff0;
   font-weight:700;
+  font-size:11.5px;
+  line-height:1.3;
+  max-width:100%;
+  min-width:0;
+  overflow-wrap:anywhere;
 }
 .status-note.tick-note.miss-note{
   border-color:rgba(248,113,113,.6);
@@ -336,7 +367,10 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
 .tracker-chip.hit{border-color:rgba(54,211,153,.45);color:var(--good)}
 .tracker-chip.miss{border-color:rgba(248,113,113,.45);color:var(--bad)}
 @media(max-width:540px){
-  button:not(.good-btn):not(.quick-btn){width:100%;margin-right:0}
+  .action-row{flex-direction:column;align-items:stretch;gap:6px}
+  .action-buttons{flex-direction:column;align-items:stretch;gap:6px}
+  .prelock-inline-slot{flex:0 0 auto;width:100%}
+  button:not(.good-btn):not(.quick-btn){width:100%;margin:0}
   .live-add-bar{flex-direction:column;align-items:stretch}
   .quick-sections{grid-template-columns:1fr;gap:4px}
   .quick-add-group{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2.5px}
@@ -357,10 +391,15 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
       <div id="invalidEntries" style="margin-top:6px;"></div>
     </div>
 
-    <div>
-      <button id="analyze" type="button">Analyze</button>
-      <button class="secondary" id="demo" type="button">Example</button>
-      <button class="secondary" id="clear" type="button">Clear</button>
+    <div class="action-row">
+      <div class="action-buttons">
+        <button id="analyze" type="button">Analyze</button>
+        <button class="secondary" id="demo" type="button">Example</button>
+        <button class="secondary" id="clear" type="button">Clear</button>
+      </div>
+      <div class="prelock-inline-slot">
+        <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
+      </div>
     </div>
 
     <div class="live-add-bar">
@@ -413,19 +452,9 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
     <div id="liveInputValidation" class="status-note validation-error" style="display:none;"></div>
 
     <div id="restartNotice" class="status-note" style="display:none;"></div>
-    <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
 
     <div id="roundsContainer" style="display:none;">
       <div class="rounds-header">
-        <span id="parseInfo" class="small" style="color:var(--text);font-weight:600;"></span>
-        <div class="legend">
-          <span><i class="dot" style="background:var(--band-blue)"></i>&lt;2.00x</span>
-          <span><i class="dot" style="background:var(--band-purple)"></i>2.00x–9.99x</span>
-          <span><i class="dot" style="background:var(--band-pink)"></i>&ge;10.00x</span>
-          <span><i class="dot" style="border:1px dashed var(--warn)"></i>Countdown</span>
-          <span><i class="dot" style="background:var(--accent)"></i>R+3 Target</span>
-          <span><i class="dot" style="background:var(--good)"></i>Guard OK / R+3 Hit</span>
-        </div>
       </div>
       <div id="roundsDisplay" class="rounds-grid"></div>
     </div>
@@ -729,7 +758,6 @@ const newRoundInput = document.getElementById('newRoundInput');
 const roundsContainer = document.getElementById('roundsContainer');
 const restartNoticeEl = document.getElementById('restartNotice');
 const tickNoticeEl = document.getElementById('tickNotice');
-const parseInfo = document.getElementById('parseInfo');
 const roundsDisplay = document.getElementById('roundsDisplay');
 const latestEl = document.getElementById('latest');
 const trackerSectionEl = document.getElementById('trackerSection');
@@ -1385,7 +1413,6 @@ function analyze() {
     saveProjectedHistory();
   }
   const armedList = getArmedTrackers(values, crashRisk);
-  parseInfo.textContent = `${n} rounds · ${activeSignals.length} new R+3 signal(s) for R${targetRound}`;
   renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList);
   roundsContainer.style.display = 'block';
   renderTracker(values);
