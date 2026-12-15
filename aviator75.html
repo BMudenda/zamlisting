@@ -1646,17 +1646,27 @@ function appendStatusEvent(round, event, reason = '') {
   saveDecisionStatusHistory();
 }
 
-function getOriginatingPatternPriority(patternIds) {
-  if (!Array.isArray(patternIds) || !patternIds.length) return 'UNCLASSIFIED';
+function getOriginatingPatternLabel(record, values) {
+  const patternIds = record && Array.isArray(record.patternIds) ? record.patternIds : [];
+  if (!patternIds.length) return 'LOW';
   const ruleMap = new Map(RULES_PLUS3.map(r => [r.id, r]));
   const matchedRules = patternIds
     .map(id => ruleMap.get(id))
     .filter(Boolean)
-    .sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate) || (b.trainN - a.trainN));
-  if (!matchedRules.length) return 'UNCLASSIFIED';
-  const hist = computeHistoricalPatternMetrics(matchedRules[0]);
-  if (!hist) return 'UNCLASSIFIED';
-  return formatCompactPriorityToken(hist);
+    .sort((a, b) => {
+      const ha = computeHistoricalPatternMetrics(a);
+      const hb = computeHistoricalPatternMetrics(b);
+      const ta = ha ? ha.priorityTier : 3;
+      const tb = hb ? hb.priorityTier : 3;
+      if (ta !== tb) return ta - tb;
+      const fa = ha ? ha.totalHistoricalOccurrences : 0;
+      const fb = hb ? hb.totalHistoricalOccurrences : 0;
+      if (fb !== fa) return fb - fa;
+      return (b.valN - a.valN) || (b.valRate - a.valRate) || (b.trainN - a.trainN);
+    });
+  const topRule = matchedRules[0] || null;
+  const hist = topRule ? computeHistoricalPatternMetrics(topRule) : null;
+  return hist ? formatCompactPriorityToken(hist) : 'LOW';
 }
 
 function renderConsolidatedSummaries({
@@ -1834,8 +1844,8 @@ function renderConsolidatedSummaries({
     ? `<div class="settled-rows">` + realized.map(r => {
         const mark = r.passed ? '✓' : '✕';
         const outcomeWord = r.passed ? 'HIT' : 'MISS';
-        const prioClass = getOriginatingPatternPriority(r.patternIds);
-        return `<div class="settled-row ${r.passed ? 'hit' : 'miss'}">${mark} R${r.round} · ${fmt(r.actual)} · ${outcomeWord} · ${prioClass}</div>`;
+        const patternOrigin = getOriginatingPatternLabel(r, values);
+        return `<div class="settled-row ${r.passed ? 'hit' : 'miss'}">${mark} R${r.round} · ${fmt(r.actual)} · ${outcomeWord} · ${patternOrigin}</div>`;
       }).join('') + `</div>`
     : '';
 
