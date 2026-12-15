@@ -377,6 +377,67 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   button.quick-btn{min-height:28px;height:28px;padding:0 1px;font-size:clamp(8.5px, 2.5vw, 10px)}
   button.good-btn{width:100%}
 }
+
+/* Structured compact Pre-Lock & Pattern lines aligned beside Clear button */
+.prelock-lines-card{
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  padding:4px 9px;
+  border-radius:8px;
+  border:1px solid rgba(54,211,153,.5);
+  background:rgba(11,21,36,.95);
+  font-family:ui-monospace,monospace;
+  font-size:10px;
+  line-height:1.25;
+  color:var(--text);
+  max-width:100%;
+}
+.prelock-lines-card.miss-note{
+  border-color:rgba(248,113,113,.6);
+  background:rgba(248,113,113,.09);
+}
+.prelock-line-title{
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+.prelock-line{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px;
+  font-size:10px;
+  font-weight:600;
+  color:var(--text);
+}
+.prelock-sep{
+  color:var(--muted);
+  font-weight:700;
+}
+.prelock-seq{
+  font-family:ui-monospace,monospace;
+  font-size:11px;
+  font-weight:700;
+  color:var(--accent);
+}
+.prelock-prio-1{color:var(--good);font-weight:700}
+.prelock-prio-2{color:var(--warn);font-weight:700}
+.prelock-prio-3{color:var(--muted);font-weight:700}
+.prelock-hit{color:var(--good);font-weight:700}
+.prelock-miss{color:var(--bad);font-weight:700}
+@media(max-width:540px){
+  .prelock-lines-card{
+    width:100%;
+    padding:4px 8px;
+  }
+  .prelock-line-title{font-size:10px}
+  .prelock-line{font-size:9.5px;gap:3px}
+  .prelock-seq{font-size:10.5px}
+}
 </style>
 </head>
 <body>
@@ -1412,6 +1473,13 @@ function formatValidationPercent(metrics) {
   return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`;
 }
 
+function formatCompactPriorityToken(hist) {
+  if (!hist) return 'LOW';
+  if (hist.priorityTier === 1) return 'HIGH';
+  if (hist.priorityTier === 2) return 'MEDIUM';
+  return 'LOW';
+}
+
 function buildCompactPreLockSummary(developingList) {
   if (!developingList || !developingList.length) return '';
   const top = developingList[0];
@@ -1430,6 +1498,37 @@ function buildCompactPreLockSummary(developingList) {
     freqLine,
     valLine
   ].filter(Boolean).join('\n');
+}
+
+function renderStructuredPreLockLines(developingList, newlySettledList) {
+  if (!developingList || !developingList.length) return '';
+  const top = developingList[0];
+  const hist = computeHistoricalPatternMetrics(top.rule);
+  const seqStr = `[${top.rule.bands.join(',')}]`;
+  const matchedStr = `${top.matchedCount}/${top.totalConditions} MATCHED`;
+  const remStr = `${top.additionalRoundsNeeded}`;
+  const evalStr = `R${top.projectedTargetRound}`;
+  const prioToken = formatCompactPriorityToken(hist);
+  const prioClass = hist ? `prelock-prio-${hist.priorityTier}` : 'prelock-prio-3';
+  const freqStr = hist ? `${hist.totalHistoricalOccurrences}` : '0';
+  const valStr = hist ? formatValidationPercent(hist) : '0%';
+
+  let settledLine = '';
+  if (newlySettledList && newlySettledList.length) {
+    const s = newlySettledList[newlySettledList.length - 1];
+    const sClass = s.passed ? 'prelock-hit' : 'prelock-miss';
+    const sText = `${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${s.patternIds.join(', ')}`;
+    settledLine = `<div class="prelock-line"><span>R${s.round}:</span><span class="${sClass}">${sText}</span></div>`;
+  }
+
+  return `<div class="prelock-lines-card" aria-label="Pre-Lock Priority">` +
+    `<div class="prelock-line-title">PRE-LOCK PRIORITY</div>` +
+    `<div class="prelock-line"><span>Pattern:</span><span class="prelock-seq">${seqStr}</span></div>` +
+    `<div class="prelock-line"><span>Progress:</span><span>${matchedStr}</span><span class="prelock-sep">|</span><span>Remaining:</span><span>${remStr}</span></div>` +
+    `<div class="prelock-line"><span>Evaluation:</span><span>${evalStr}</span></div>` +
+    `<div class="prelock-line"><span>Historical Priority:</span><span class="${prioClass}">${prioToken}</span><span class="prelock-sep">|</span><span>Freq:</span><span>${freqStr}</span><span class="prelock-sep">|</span><span>Validation:</span><span>${valStr}</span></div>` +
+    settledLine +
+    `</div>`;
 }
 
 function analyze() {
@@ -1538,24 +1637,48 @@ function analyze() {
   restartNoticeEl.textContent = lockedTarget ? `Locked on R${lockedTarget.round} (${lockedTarget.ticksRemaining} round(s) remaining) · Latest signal base R${n} → R${targetRound}.` : `Base R${n} → projected target R${targetRound}.`;
   const preLockSummary = evaluateAllPreLockAdvisories(chronological);
   const compactAdvisory = buildCompactPreLockSummary(preLockSummary.developing);
+  const structuredLinesHtml = renderStructuredPreLockLines(preLockSummary.developing, newlySettled);
 
-  if (newlySettled.length) {
+  if (structuredLinesHtml) {
+    const lastSettled = newlySettled.length ? newlySettled[newlySettled.length - 1] : null;
+    tickNoticeEl.className = 'status-note tick-note' + (lastSettled && !lastSettled.passed ? ' miss-note' : '');
+    tickNoticeEl.style.whiteSpace = '';
+    tickNoticeEl.style.fontFamily = '';
+    tickNoticeEl.style.padding = '0';
+    tickNoticeEl.style.border = '0';
+    tickNoticeEl.style.background = 'transparent';
+    tickNoticeEl.style.display = 'flex';
+    tickNoticeEl.style.alignItems = 'center';
+    tickNoticeEl.innerHTML = structuredLinesHtml;
+    const cardEl = tickNoticeEl.querySelector('.prelock-lines-card');
+    if (cardEl && lastSettled && !lastSettled.passed) {
+      cardEl.classList.add('miss-note');
+    }
+  } else if (newlySettled.length) {
     const s = newlySettled[newlySettled.length - 1];
-    tickNoticeEl.classList.toggle('miss-note', !s.passed);
+    tickNoticeEl.className = 'status-note tick-note' + (!s.passed ? ' miss-note' : '');
     tickNoticeEl.style.whiteSpace = 'pre-line';
     tickNoticeEl.style.fontFamily = 'ui-monospace, monospace';
+    tickNoticeEl.style.padding = '';
+    tickNoticeEl.style.border = '';
+    tickNoticeEl.style.background = '';
     tickNoticeEl.style.display = 'block';
-    const settledText = `R${s.round} ${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${s.patternIds.join(', ')}`;
-    tickNoticeEl.textContent = compactAdvisory ? `${settledText}\n${compactAdvisory}` : settledText;
+    tickNoticeEl.textContent = `R${s.round} ${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${s.patternIds.join(', ')}`;
   } else if (compactAdvisory) {
-    tickNoticeEl.classList.remove('miss-note');
+    tickNoticeEl.className = 'status-note tick-note';
     tickNoticeEl.style.whiteSpace = 'pre-line';
     tickNoticeEl.style.fontFamily = 'ui-monospace, monospace';
+    tickNoticeEl.style.padding = '';
+    tickNoticeEl.style.border = '';
+    tickNoticeEl.style.background = '';
     tickNoticeEl.style.display = 'block';
     tickNoticeEl.textContent = compactAdvisory;
   } else {
     tickNoticeEl.style.whiteSpace = '';
     tickNoticeEl.style.fontFamily = '';
+    tickNoticeEl.style.padding = '';
+    tickNoticeEl.style.border = '';
+    tickNoticeEl.style.background = '';
     tickNoticeEl.style.display = 'none';
   }
 }
