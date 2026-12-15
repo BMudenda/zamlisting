@@ -438,6 +438,78 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   .prelock-line{font-size:9.5px;gap:3px}
   .prelock-seq{font-size:10.5px}
 }
+
+.summary-stack{
+  margin-top:10px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.summary-block{
+  padding:9px 11px;
+  border-radius:10px;
+  background:#0b1524;
+  border:1px solid var(--line);
+}
+.summary-block-title{
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 5px;
+}
+.summary-line{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px;
+  font-size:12px;
+  line-height:1.38;
+  color:var(--text);
+}
+.summary-lbl{
+  color:var(--muted);
+  font-weight:600;
+}
+.summary-val{
+  font-family:ui-monospace,monospace;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--text);
+}
+.summary-val.good{color:var(--good)}
+.summary-val.warn{color:var(--warn)}
+.summary-val.bad{color:var(--bad)}
+.summary-val.accent{color:var(--accent)}
+.history-rows{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  font-family:ui-monospace,monospace;
+  font-size:11px;
+  line-height:1.35;
+}
+.history-row{
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+.settled-rows{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  margin-top:5px;
+  font-family:ui-monospace,monospace;
+  font-size:11px;
+  line-height:1.35;
+}
+.settled-row.hit{color:var(--good)}
+.settled-row.miss{color:var(--bad)}
+@media(max-width:540px){
+  .summary-block{padding:8px 9px}
+  .summary-line{font-size:11.5px}
+  .summary-val,.history-rows,.settled-rows{font-size:10.5px}
+}
 </style>
 </head>
 <body>
@@ -526,8 +598,9 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
     <div id="latest">
       <p>Enter completed rounds newest first to check for R+3 signals.</p>
     </div>
+    <div id="consolidatedSummary" class="summary-stack" style="display:none;"></div>
     <div id="trackerSection" class="tracker-box" style="display:none;">
-      <h3>Settled R+3 Outcomes (&ge;1.05x Reference)</h3>
+      <h3>Settled R+3 Tracker</h3>
       <p id="trackerSummary" class="small"></p>
       <div id="trackerChips" class="tracker-list"></div>
     </div>
@@ -828,6 +901,7 @@ const trackerChipsEl = document.getElementById('trackerChips');
 const inputValidationEl = document.getElementById('inputValidation');
 const invalidEntriesEl = document.getElementById('invalidEntries');
 const liveInputValidationEl = document.getElementById('liveInputValidation');
+const consolidatedSummaryEl = document.getElementById('consolidatedSummary');
 
 const bandLabels = ['<2.00x', '2.00x–9.99x', '≥10.00x'];
 const bandOf = value => value < 2 ? 0 : (value < 10 ? 1 : 2);
@@ -1531,6 +1605,250 @@ function renderStructuredPreLockLines(developingList, newlySettledList) {
     `</div>`;
 }
 
+const STATUS_HISTORY_STORAGE_KEY = 'aviatorDecisionStatusHistory_v1';
+const decisionStatusHistory = [];
+
+function saveDecisionStatusHistory() {
+  try { localStorage.setItem(STATUS_HISTORY_STORAGE_KEY, JSON.stringify(decisionStatusHistory)); } catch (e) {}
+}
+
+function restoreDecisionStatusHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATUS_HISTORY_STORAGE_KEY) || '[]');
+    if (Array.isArray(raw)) {
+      decisionStatusHistory.length = 0;
+      raw.forEach(item => {
+        if (item && Number.isInteger(Number(item.round)) && typeof item.event === 'string' && item.event.trim()) {
+          decisionStatusHistory.push({
+            round: Number(item.round),
+            event: item.event.trim(),
+            reason: typeof item.reason === 'string' ? item.reason : ''
+          });
+        }
+      });
+    }
+  } catch (e) {}
+}
+restoreDecisionStatusHistory();
+
+function appendStatusEvent(round, event, reason = '') {
+  const rNum = Number(round);
+  if (!Number.isInteger(rNum) || rNum < 1 || !event) return;
+  const cleanReason = reason ? String(reason).trim() : '';
+  const top = decisionStatusHistory[0];
+  if (top && top.round === rNum && top.event === event && top.reason === cleanReason) {
+    return;
+  }
+  decisionStatusHistory.unshift({ round: rNum, event, reason: cleanReason });
+  if (decisionStatusHistory.length > 80) {
+    decisionStatusHistory.length = 80;
+  }
+  saveDecisionStatusHistory();
+}
+
+function getOriginatingPatternPriority(patternIds) {
+  if (!Array.isArray(patternIds) || !patternIds.length) return 'UNCLASSIFIED';
+  const ruleMap = new Map(RULES_PLUS3.map(r => [r.id, r]));
+  const matchedRules = patternIds
+    .map(id => ruleMap.get(id))
+    .filter(Boolean)
+    .sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate) || (b.trainN - a.trainN));
+  if (!matchedRules.length) return 'UNCLASSIFIED';
+  const hist = computeHistoricalPatternMetrics(matchedRules[0]);
+  if (!hist) return 'UNCLASSIFIED';
+  return formatCompactPriorityToken(hist);
+}
+
+function renderConsolidatedSummaries({
+  n,
+  values,
+  chronological,
+  targetRound,
+  lockedTarget,
+  activeSignals,
+  crashRisk,
+  blacklist,
+  preLockSummary,
+  newlySettled,
+  recentlyUnlocked
+}) {
+  const devList = (preLockSummary && Array.isArray(preLockSummary.developing)) ? preLockSummary.developing : [];
+  const devCount = devList.length;
+  const topDev = devCount ? devList[0] : null;
+
+  // Determine projected round (R+1, R+2, or R+3 as applicable) and target round
+  let projOffsetLabel = 'R+3';
+  let activeTargetRound = targetRound;
+  if (lockedTarget) {
+    const diff = Math.max(1, Math.min(3, lockedTarget.round - n));
+    projOffsetLabel = `R+${diff}`;
+    activeTargetRound = lockedTarget.round;
+  } else if (activeSignals.length) {
+    projOffsetLabel = 'R+3';
+    activeTargetRound = targetRound;
+  } else if (topDev) {
+    const diffToEval = Math.max(1, Math.min(3, topDev.projectedTargetRound - n));
+    projOffsetLabel = `R+${diffToEval}`;
+    activeTargetRound = topDev.projectedTargetRound;
+  }
+
+  const hasUnlockedEvent = Boolean(recentlyUnlocked && recentlyUnlocked.length);
+  const projectionStatus = lockedTarget
+    ? (lockedTarget.interimBlocked ? 'LOCKED (GUARD ALERT)' : 'LOCKED')
+    : (activeSignals.length ? 'SIGNAL ACTIVE' : (hasUnlockedEvent ? 'UNLOCKED' : 'UNLOCKED'));
+
+  const preLockStatus = devCount
+    ? `${topDev.status} (${devCount} ${devCount === 1 ? 'pattern' : 'patterns'} developing)`
+    : 'NONE (0 patterns developing)';
+
+  const nextEvalRound = activeSignals.length
+    ? `R${n}`
+    : (topDev ? `R${topDev.evaluationRound}` : `R${n + 1}`);
+
+  const latestSignalText = activeSignals.length
+    ? `${activeSignals.map(r => r.id).join(', ')} → R${targetRound}`
+    : (lockedTarget ? `${lockedTarget.record.patternIds.join(', ')} → R${lockedTarget.round}` : 'No New Signal');
+
+  const decisionText = lockedTarget
+    ? (lockedTarget.interimBlocked ? 'HOLD / GUARD ALERT' : `TARGET R${lockedTarget.round} (≥1.05x)`)
+    : (activeSignals.length ? `TARGET R${targetRound} (≥1.05x)` : (crashRisk.blocked ? 'BLOCKED (WAIT)' : (blacklist.veto ? 'RESTRICTED (WAIT)' : 'WAIT')));
+
+  // 1. PROJECTION SUMMARY
+  const projHtml = `<div class="summary-block">
+    <div class="summary-block-title">1. PROJECTION SUMMARY</div>
+    <div class="summary-line"><span class="summary-lbl">Projected Round:</span><span class="summary-val accent">${projOffsetLabel} → R${activeTargetRound}</span><span class="summary-lbl">· Target Round:</span><span class="summary-val">R${activeTargetRound}</span><span class="summary-lbl">· Target:</span><span class="summary-val">≥${TARGET_MULTIPLIER.toFixed(2)}x</span></div>
+    <div class="summary-line"><span class="summary-lbl">Status:</span><span class="summary-val ${lockedTarget ? 'good' : (activeSignals.length ? 'accent' : 'warn')}">${projectionStatus}</span><span class="summary-lbl">· Pre-Lock:</span><span class="summary-val">${preLockStatus}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Next Evaluation:</span><span class="summary-val">${nextEvalRound}</span><span class="summary-lbl">· Latest Signal:</span><span class="summary-val">${latestSignalText}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Decision:</span><span class="summary-val ${activeSignals.length || (lockedTarget && !lockedTarget.interimBlocked) ? 'good' : (crashRisk.blocked ? 'bad' : 'warn')}">${decisionText}</span></div>
+  </div>`;
+
+  // 2. CRASH GUARD SUMMARY (exact existing rules/thresholds)
+  const last5 = chronological.slice(Math.max(0, n - 5));
+  const last8 = chronological.slice(Math.max(0, n - 8));
+  const sub105In5 = last5.filter(v => v < 1.05).length;
+  const sub200In8 = last8.filter(v => v <= 2.00).length;
+  const guardStatus = crashRisk.blocked
+    ? 'BLOCKED'
+    : (crashRisk.guardScore === 1 ? 'CAUTION' : (blacklist.veto ? 'RESTRICTED' : 'CLEAR'));
+  const targetLockPolicy = crashRisk.blocked
+    ? 'BLOCKED'
+    : (blacklist.veto ? 'RESTRICTED' : 'PERMITTED');
+  const guardReason = crashRisk.blocked
+    ? crashRisk.reasons.join('; ')
+    : (blacklist.veto
+        ? blacklist.reasons.join('; ')
+        : (crashRisk.signals.length ? crashRisk.signals.join('; ') : 'No risk signals detected'));
+
+  const guardHtml = `<div class="summary-block">
+    <div class="summary-block-title">2. CRASH GUARD SUMMARY</div>
+    <div class="summary-line"><span class="summary-lbl">Risk Signals:</span><span class="summary-val ${crashRisk.guardScore >= 2 ? 'bad' : (crashRisk.guardScore === 1 ? 'warn' : 'good')}">${crashRisk.guardScore}/3 detected</span><span class="summary-lbl">· Recent Sub-1.05x:</span><span class="summary-val">${sub105In5} in last ${last5.length} rounds</span></div>
+    <div class="summary-line"><span class="summary-lbl">Low-Multiplier Density:</span><span class="summary-val">${sub200In8} in last ${last8.length} rounds (≤2.00x)</span></div>
+    <div class="summary-line"><span class="summary-lbl">Guard Status:</span><span class="summary-val ${crashRisk.blocked ? 'bad' : (guardStatus === 'CAUTION' || guardStatus === 'RESTRICTED' ? 'warn' : 'good')}">${guardStatus}</span><span class="summary-lbl">· Target Lock:</span><span class="summary-val ${targetLockPolicy === 'BLOCKED' ? 'bad' : (targetLockPolicy === 'RESTRICTED' ? 'warn' : 'good')}">${targetLockPolicy}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Reason:</span><span class="summary-val">${guardReason}</span></div>
+  </div>`;
+
+  // Record chronological status events for current analysis tick
+  if (newlySettled && newlySettled.length) {
+    newlySettled.forEach(s => {
+      appendStatusEvent(
+        s.round,
+        s.passed ? 'SETTLED HIT' : 'SETTLED MISS',
+        `${fmt(s.actual)} (${s.patternIds.join(', ')})`
+      );
+    });
+  }
+  if (recentlyUnlocked && recentlyUnlocked.length) {
+    recentlyUnlocked.slice(0, 3).forEach(rec => {
+      const baseR = Number(rec.baseRound) || (rec.round - 3);
+      const r1Guard = rec.preGuards && rec.preGuards[baseR + 1];
+      const r2Guard = rec.preGuards && rec.preGuards[baseR + 2];
+      const failedStep = [r1Guard, r2Guard].find(g => g && g.targetPassed === false);
+      const trippedStep = [r1Guard, r2Guard].find(g => g && g.safe === false);
+      if (failedStep) {
+        appendStatusEvent(
+          failedStep.round,
+          'TARGET UNLOCKED',
+          rec.unlockReason || `R${failedStep.round} settled below ${TARGET_MULTIPLIER.toFixed(2)}x`
+        );
+      } else if (trippedStep) {
+        appendStatusEvent(
+          trippedStep.round,
+          'LOCK CANCELLED',
+          rec.unlockReason || `Combined safety guard tripped at R${trippedStep.round}`
+        );
+      } else {
+        const isCancelled = Boolean(rec.hadSignal);
+        appendStatusEvent(
+          rec.unlockedAt || rec.round,
+          isCancelled ? 'LOCK CANCELLED' : 'TARGET UNLOCKED',
+          rec.unlockReason || `Target R${rec.round} unlocked`
+        );
+      }
+    });
+  }
+  if (lockedTarget) {
+    appendStatusEvent(
+      lockedTarget.round,
+      lockedTarget.interimBlocked ? 'BLOCKED BY CRASH GUARD' : 'TARGET LOCKED',
+      lockedTarget.interimBlocked ? lockedTarget.interimReasons.join('; ') : `From R${lockedTarget.record.baseRound || (lockedTarget.round - 3)} (${lockedTarget.record.patternIds.join(', ')})`
+    );
+  } else if (activeSignals.length) {
+    appendStatusEvent(
+      targetRound,
+      'PROJECTED',
+      `Base R${n} (${activeSignals.map(r => r.id).join(', ')})`
+    );
+  } else if (crashRisk.blocked) {
+    appendStatusEvent(n, 'BLOCKED BY CRASH GUARD', crashRisk.reasons.join('; '));
+  } else {
+    appendStatusEvent(
+      n,
+      'NO NEW SIGNAL',
+      blacklist.veto ? blacklist.reasons.join('; ') : 'No R+3 pattern matched'
+    );
+  }
+
+  // 3. DECISION & STATUS HISTORY (newest first)
+  const historyRowsHtml = decisionStatusHistory.length
+    ? decisionStatusHistory.slice(0, 12).map(item =>
+        `<div class="history-row">R${item.round} · ${item.event}${item.reason ? ` — ${item.reason}` : ''}</div>`
+      ).join('')
+    : '<div class="history-row">No status events recorded yet.</div>';
+
+  const historyHtml = `<div class="summary-block">
+    <div class="summary-block-title">3. DECISION &amp; STATUS HISTORY</div>
+    <div class="history-rows">${historyRowsHtml}</div>
+  </div>`;
+
+  // 4. SETTLED R+3 RESULTS
+  const realized = [...projectedHistory.values()]
+    .filter(r => r.status === 'settled' && r.round <= n && projectionBelongsToSequence(r, values))
+    .sort((a, b) => b.round - a.round);
+
+  const totalSettled = realized.length;
+  const hitCount = realized.filter(r => r.passed).length;
+  const missCount = totalSettled - hitCount;
+  const hitRatePct = totalSettled > 0 ? ((hitCount / totalSettled) * 100).toFixed(1) + '%' : '0.0%';
+
+  const settledListHtml = totalSettled
+    ? `<div class="settled-rows">` + realized.map(r => {
+        const mark = r.passed ? '✓' : '✕';
+        const outcomeWord = r.passed ? 'HIT' : 'MISS';
+        const prioClass = getOriginatingPatternPriority(r.patternIds);
+        return `<div class="settled-row ${r.passed ? 'hit' : 'miss'}">${mark} R${r.round} · ${fmt(r.actual)} · ${outcomeWord} · ${prioClass}</div>`;
+      }).join('') + `</div>`
+    : '';
+
+  const settledHtml = `<div class="summary-block">
+    <div class="summary-block-title">4. SETTLED R+3 RESULTS</div>
+    <div class="summary-line"><span class="summary-lbl">Total:</span><span class="summary-val">${totalSettled}</span><span class="summary-lbl">· Hits:</span><span class="summary-val good">${hitCount}</span><span class="summary-lbl">· Misses:</span><span class="summary-val bad">${missCount}</span><span class="summary-lbl">· Hit Rate:</span><span class="summary-val accent">${hitRatePct}</span></div>
+    ${settledListHtml}
+  </div>`;
+
+  consolidatedSummaryEl.innerHTML = projHtml + guardHtml + historyHtml + settledHtml;
+  consolidatedSummaryEl.style.display = 'flex';
+}
+
 function analyze() {
   HISTORICAL_PRIORITY_CACHE.clear();
   saveRoundsState();
@@ -1538,6 +1856,7 @@ function analyze() {
   if (validation.invalid.length) {
     roundsContainer.style.display = 'none';
     trackerSectionEl.style.display = 'none';
+    consolidatedSummaryEl.style.display = 'none';
     restartNoticeEl.style.display = 'none';
     tickNoticeEl.style.display = 'none';
     latestEl.innerHTML = '<p style="color:var(--bad);font-weight:700;">Analysis rejected. Please correct all red-highlighted entries first.</p>';
@@ -1549,6 +1868,7 @@ function analyze() {
     activeExampleId = null;
     roundsContainer.style.display = 'none';
     trackerSectionEl.style.display = 'none';
+    consolidatedSummaryEl.style.display = 'none';
     restartNoticeEl.style.display = 'none';
     tickNoticeEl.style.display = 'none';
     latestEl.innerHTML = '<p style="color:var(--warn)">Enter valid multiplier numbers first.</p>';
@@ -1586,6 +1906,25 @@ function analyze() {
   renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList);
   roundsContainer.style.display = 'block';
   renderTracker(values);
+  const recentlyUnlockedForSummary = [...projectedHistory.values()]
+    .filter(r => r.status === 'unlocked' && projectionBelongsToSequence(r, values))
+    .sort((a, b) => b.round - a.round);
+  const earlierArmedForSummary = armedList.filter(a => a.round < targetRound);
+  const lockedTargetForSummary = earlierArmedForSummary[0] || null;
+  const preLockForSummary = evaluateAllPreLockAdvisories(chronological);
+  renderConsolidatedSummaries({
+    n,
+    values,
+    chronological,
+    targetRound,
+    lockedTarget: lockedTargetForSummary,
+    activeSignals,
+    crashRisk,
+    blacklist,
+    preLockSummary: preLockForSummary,
+    newlySettled,
+    recentlyUnlocked: recentlyUnlockedForSummary
+  });
   const recentlyUnlocked = [...projectedHistory.values()]
     .filter(r => r.status === 'unlocked' && projectionBelongsToSequence(r, values))
     .sort((a, b) => b.round - a.round);
@@ -1725,7 +2064,10 @@ document.getElementById('clear').addEventListener('click', () => {
   activeExampleId = null;
   previousPreLockStates.clear();
   projectedHistory.clear();
+  decisionStatusHistory.length = 0;
+  saveDecisionStatusHistory();
   saveProjectedHistory();
+  consolidatedSummaryEl.style.display = 'none';
   saveRoundsState();
   updateInputValidation();
   updateLiveInputValidation();
