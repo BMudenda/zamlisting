@@ -419,11 +419,32 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   font-weight:700;
 }
 .prelock-seq{
-  font-family:ui-monospace,monospace;
-  font-size:11px;
-  font-weight:700;
-  color:var(--accent);
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:3px;
+  vertical-align:middle;
 }
+.prelock-box{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:1px 4px;
+  border-radius:3px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.04);
+  color:var(--text);
+  font-family:ui-monospace,monospace;
+  font-size:9px;
+  font-weight:700;
+  line-height:1.15;
+  white-space:nowrap;
+  flex:0 0 auto;
+}
+.prelock-box.lbl-sub105{color:#ff2a4b}
+.prelock-box.lbl-blue{color:#00d4ff}
+.prelock-box.lbl-purple{color:#c084fc}
+.prelock-box.lbl-pink{color:#ff2bd6}
 .prelock-prio-1{color:var(--good);font-weight:700}
 .prelock-prio-2{color:var(--warn);font-weight:700}
 .prelock-prio-3{color:var(--muted);font-weight:700}
@@ -436,7 +457,7 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   }
   .prelock-line-title{font-size:10px}
   .prelock-line{font-size:9.5px;gap:3px}
-  .prelock-seq{font-size:10.5px}
+  .prelock-box{padding:1px 3px;font-size:8.5px}
 }
 
 .summary-stack{
@@ -1564,7 +1585,8 @@ function formatCompactPriorityToken(hist) {
 function buildCompactPreLockSummary(developingList) {
   if (!developingList || !developingList.length) return '';
   const top = developingList[0];
-  const seqStr = `[${top.rule.bands.join(',')}]`;
+  const fallbackRangeLabels = { 0: '<2.00x', 1: '2.00–9.99x', 2: '≥10.00x' };
+  const seqStr = `[${top.rule.bands.map(b => fallbackRangeLabels[(b === 0 || b === 1 || b === 2) ? b : 0]).join(', ')}]`;
   const matchedStr = `${top.matchedCount}/${top.totalConditions} MATCHED`;
   const leftStr = `${top.additionalRoundsNeeded} LEFT → R${top.projectedTargetRound}`;
   const hist = computeHistoricalPatternMetrics(top.rule);
@@ -1585,7 +1607,16 @@ function renderStructuredPreLockLines(developingList, newlySettledList) {
   if (!developingList || !developingList.length) return '';
   const top = developingList[0];
   const hist = computeHistoricalPatternMetrics(top.rule);
-  const seqStr = `[${top.rule.bands.join(',')}]`;
+  const categoryRangeMap = {
+    0: { text: '<2.00x', cls: 'lbl-blue' },
+    1: { text: '2.00–9.99x', cls: 'lbl-purple' },
+    2: { text: '≥10.00x', cls: 'lbl-pink' }
+  };
+  const seqBoxesHtml = top.rule.bands.map(band => {
+    const safeBand = (band === 0 || band === 1 || band === 2) ? band : 0;
+    const entry = categoryRangeMap[safeBand];
+    return `<span class="prelock-box ${entry.cls}">${entry.text}</span>`;
+  }).join('');
   const matchedStr = `${top.matchedCount}/${top.totalConditions} MATCHED`;
   const remStr = `${top.additionalRoundsNeeded}`;
   const evalStr = `R${top.projectedTargetRound}`;
@@ -1604,7 +1635,7 @@ function renderStructuredPreLockLines(developingList, newlySettledList) {
 
   return `<div class="prelock-lines-card" aria-label="Pre-Lock Priority">` +
     `<div class="prelock-line-title">PRE-LOCK PRIORITY</div>` +
-    `<div class="prelock-line"><span>Pattern:</span><span class="prelock-seq">${seqStr}</span></div>` +
+    `<div class="prelock-line" style="align-items:center;"><span>Pattern:</span><span class="prelock-seq" role="img" aria-label="Pattern sequence">${seqBoxesHtml}</span></div>` +
     `<div class="prelock-line"><span>Progress:</span><span>${matchedStr}</span><span class="prelock-sep">|</span><span>Remaining:</span><span>${remStr}</span></div>` +
     `<div class="prelock-line"><span>Evaluation:</span><span>${evalStr}</span></div>` +
     `<div class="prelock-line"><span>Historical Priority:</span><span class="${prioClass}">${prioToken}</span><span class="prelock-sep">|</span><span>Freq:</span><span>${freqStr}</span><span class="prelock-sep">|</span><span>Validation:</span><span>${valStr}</span></div>` +
