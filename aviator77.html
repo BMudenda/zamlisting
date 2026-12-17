@@ -441,10 +441,31 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   white-space:nowrap;
   flex:0 0 auto;
 }
-.prelock-box.lbl-sub105{color:#ff2a4b}
-.prelock-box.lbl-blue{color:#00d4ff}
-.prelock-box.lbl-purple{color:#c084fc}
-.prelock-box.lbl-pink{color:#ff2bd6}
+.prelock-box.lbl-sub105{color:#ff2a4b;--box-glow:255,42,75}
+.prelock-box.lbl-blue{color:#00d4ff;--box-glow:0,212,255}
+.prelock-box.lbl-purple{color:#c084fc;--box-glow:192,132,252}
+.prelock-box.lbl-pink{color:#ff2bd6;--box-glow:255,43,214}
+.prelock-box.is-matched{
+  border-color:rgba(var(--box-glow),.75);
+  background:rgba(var(--box-glow),.14);
+  box-shadow:0 0 6px rgba(var(--box-glow),.45);
+}
+.prelock-box.is-active{
+  border-color:rgb(var(--box-glow));
+  background:rgba(var(--box-glow),.22);
+  box-shadow:0 0 10px rgba(var(--box-glow),.85), 0 0 3px rgba(var(--box-glow),.95);
+  animation:prelockBoxPulse 1.35s ease-in-out infinite;
+}
+@keyframes prelockBoxPulse{
+  0%,100%{
+    box-shadow:0 0 7px rgba(var(--box-glow),.65), 0 0 2px rgba(var(--box-glow),.85);
+    filter:brightness(1.0);
+  }
+  50%{
+    box-shadow:0 0 14px rgba(var(--box-glow),1), 0 0 5px rgba(var(--box-glow),1);
+    filter:brightness(1.22);
+  }
+}
 .prelock-prio-1{color:var(--good);font-weight:700}
 .prelock-prio-2{color:var(--warn);font-weight:700}
 .prelock-prio-3{color:var(--muted);font-weight:700}
@@ -1500,10 +1521,28 @@ function renderStructuredPreLockLines(developingList, newlySettledList) {
     1: { text: '2.00–9.99x', cls: 'lbl-purple' },
     2: { text: '≥10.00x', cls: 'lbl-pink' }
   };
-  const seqBoxesHtml = top.rule.bands.map(band => {
+  const matchedLags = new Set(
+    Array.isArray(top.satisfiedConditions) ? top.satisfiedConditions.map(c => c.lag) : []
+  );
+  const matchedIndices = [];
+  for (let i = 0; i < top.rule.lags.length; i++) {
+    if (matchedLags.has(top.rule.lags[i])) matchedIndices.push(i);
+  }
+  // Matching progresses backwards from last position (E) towards first (A).
+  // The most recently matched position is the smallest matched index.
+  const activeIdx = (top.status !== 'PATTERN BROKEN' && matchedIndices.length > 0)
+    ? Math.min(...matchedIndices)
+    : -1;
+  const seqBoxesHtml = top.rule.bands.map((band, idx) => {
     const safeBand = (band === 0 || band === 1 || band === 2) ? band : 0;
     const entry = categoryRangeMap[safeBand];
-    return `<span class="prelock-box ${entry.cls}">${entry.text}</span>`;
+    let stateCls = '';
+    if (idx === activeIdx) {
+      stateCls = ' is-active';
+    } else if (matchedLags.has(top.rule.lags[idx])) {
+      stateCls = ' is-matched';
+    }
+    return `<span class="prelock-box ${entry.cls}${stateCls}">${entry.text}</span>`;
   }).join('');
   const matchedStr = `${top.matchedCount}/${top.totalConditions} MATCHED`;
   const remStr = `${top.additionalRoundsNeeded}`;
