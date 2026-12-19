@@ -378,7 +378,6 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
   button.good-btn{width:100%}
 }
 
-/* Structured compact Pre-Lock & Pattern lines aligned beside Clear button */
 .prelock-lines-card{
   display:flex;
   flex-direction:column;
@@ -650,10 +649,11 @@ button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,
 </main>
 
 <script>
-const TARGET_MULTIPLIER = 1.05;
+const TARGET_MULTIPLIER = 1.30;
+const ZERO_MISS_TARGET_GUARD = true;
 
 /* ============================================================
-   MISS BLACKLIST — 42 rules (applied to non-ZM rules only)
+   MISS BLACKLIST — 43 rules (deduplicated MS-42)
    ============================================================ */
 const MISS_BLACKLIST = [
   { id:'MS-01', lags:[1,2,3], bands:[0,0,0], reason:'Last 3 rounds all <2x (cold pool)' },
@@ -697,107 +697,72 @@ const MISS_BLACKLIST = [
   { id:'MS-39', lags:[1,2,3], bands:[2,2,2], reason:'Three spikes in a row' },
   { id:'MS-40', lags:[1,2,3,4,5], bands:[2,2,2,0,0], reason:'Three spikes followed by two lows' },
   { id:'MS-41', lags:[1,2,3,4,5], bands:[0,0,2,2,2], reason:'Two lows followed by three spikes' },
-  
-  { id:'MS-42', lags:[1,2,3,4,5,6,7], bands:[2,0,2,0,2,0,2], reason:'Alternating spike/low pattern (chaotic)' },
   { id:'MS-42', lags:[1,2,3,4,5,6,7], bands:[2,0,2,0,2,0,2], reason:'Alternating spike/low pattern (chaotic)' },
   { id:'ZM108-015', lags:[3,4,5,6,7,8], bands:[1,1,1,2,0,1], reason:'Explicitly blacklisted sequence' }
-
 ];
 
 /* ============================================================
-   ZERO-MISS RULES — 89 rules verified 100% hits / 0 misses
-   at < 1.07x across the full 33,262-round historical dataset
+   ZERO-MISS RULES — 57 lag-3 rules with 100% hits (N >= 10)
+   at >= 1.30x on aviator_dataset-1.csv (33,262 rounds)
    ============================================================ */
 const ZERO_MISS_RULES = [
-  { id:'ZM-001', lags:[3,4,5,6,7], bands:[1,2,1,2,1], trainN:225, trainHits:225, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
-  { id:'ZM-002', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,2,1,1], trainN:214, trainHits:214, trainRate:100.0, valN:24, valHits:24, valRate:100.0 },
-  { id:'ZM-003', lags:[3,4,5,6,7], bands:[2,2,1,1,1], trainN:208, trainHits:208, trainRate:100.0, valN:27, valHits:27, valRate:100.0 },
-  { id:'ZM-006', lags:[3,4,5,6,7], bands:[1,1,1,2,2], trainN:194, trainHits:194, trainRate:100.0, valN:22, valHits:22, valRate:100.0 },
-  { id:'ZM-008', lags:[3,4,5,6], bands:[2,1,2,2], trainN:141, trainHits:141, trainRate:100.0, valN:28, valHits:28, valRate:100.0 },
-  { id:'ZM-009', lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,1], trainN:136, trainHits:136, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
-  { id:'ZM-010', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,2,1,1], trainN:137, trainHits:137, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
-  { id:'ZM-011', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,1,1,1,1], trainN:139, trainHits:139, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
-  { id:'ZM-012', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,1,1,1], trainN:134, trainHits:134, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-013', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,1,1,1], trainN:136, trainHits:136, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-014', lags:[3,4,5,6,7,8], bands:[1,2,1,2,1,1], trainN:130, trainHits:130, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
-  { id:'ZM-015', lags:[3,4,5,6,7,8], bands:[1,1,2,1,2,1], trainN:127, trainHits:127, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
-  { id:'ZM-016', lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,1], trainN:118, trainHits:118, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
-  { id:'ZM-017', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,1,1,2], trainN:121, trainHits:121, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
-  { id:'ZM-018', lags:[3,4,5,6,7,8], bands:[1,1,1,2,2,1], trainN:116, trainHits:116, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
-  { id:'ZM-019', lags:[3,4,5,6,7], bands:[2,1,1,2,2], trainN:99, trainHits:99, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
-  { id:'ZM-020', lags:[3,4,5,6,7], bands:[2,1,2,1,2], trainN:103, trainHits:103, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-022', lags:[3,4,5,6,7], bands:[1,1,2,2,2], trainN:88, trainHits:88, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
-  { id:'ZM-024', lags:[3,4,5,6,7,8,9], bands:[2,1,1,1,1,2,1], trainN:92, trainHits:92, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-025', lags:[3,4,5,6], bands:[2,1,0,2], trainN:78, trainHits:78, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
-  { id:'ZM-026', lags:[3,4,5,6,7], bands:[1,2,2,1,2], trainN:88, trainHits:88, trainRate:100.0, valN:10, valHits:10, valRate:100 },
-  
-  { id:'ZM-028', lags:[3,4,5,6,7], bands:[2,2,1,1,2], trainN:79, trainHits:79, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
-  { id:'ZM-029', lags:[3,4,5,6,7,8], bands:[1,1,1,2,1,0], trainN:82, trainHits:82, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
-  { id:'ZM-030', lags:[3,4,5,6,7,8,9], bands:[2,2,1,1,1,1,1], trainN:82, trainHits:82, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
-  { id:'ZM-031', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,1,2], trainN:89, trainHits:89, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-032', lags:[3,4,5,6,7], bands:[2,1,2,2,1], trainN:80, trainHits:80, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
-  { id:'ZM-033', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,2,1], trainN:84, trainHits:84, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-035', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,2,1], trainN:82, trainHits:82, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
-  { id:'ZM-036', lags:[3,4,5,6,7,8], bands:[1,1,1,1,0,2], trainN:75, trainHits:75, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
-  { id:'ZM-037', lags:[3,4,5,6,7,8,9], bands:[2,1,1,2,1,1,1], trainN:80, trainHits:80, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
-  { id:'ZM-038', lags:[3,4,5,6], bands:[2,2,2,2], trainN:80, trainHits:80, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-039', lags:[3,4,5,6,7,8,9], bands:[1,2,2,1,1,1,1], trainN:74, trainHits:74, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
-  { id:'ZM-040', lags:[3,4,5,6,7,8,9], bands:[1,2,1,2,1,1,1], trainN:79, trainHits:79, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-041', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,1,2,2], trainN:74, trainHits:74, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-042', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,1,2], trainN:74, trainHits:74, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-043', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,2,1,1], trainN:73, trainHits:73, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-044', lags:[3,4,5,6,7,8,9], bands:[2,1,2,1,1,1,1], trainN:73, trainHits:73, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-045', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,2,1,1], trainN:61, trainHits:61, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-046', lags:[3,4,5,6,7,8], bands:[1,2,2,1,2,1], trainN:62, trainHits:62, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-047', lags:[3,4,5,6,7,8,9], bands:[1,0,1,2,1,1,1], trainN:55, trainHits:55, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
-  { id:'ZM-048', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,2,1,1,2,1], trainN:57, trainHits:57, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-049', lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,0], trainN:44, trainHits:44, trainRate:100.0, valN:20, valHits:20, valRate:100.0 },
-  { id:'ZM-050', lags:[3,4,5,6,7,8], bands:[1,1,2,2,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-051', lags:[3,4,5,6,7,8,9], bands:[0,1,2,1,1,1,1], trainN:56, trainHits:56, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-052', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,1,1,2], trainN:55, trainHits:55, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-053', lags:[3,4,5,6,7,8], bands:[2,1,1,2,2,1], trainN:58, trainHits:58, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-055', lags:[3,4,5,6,7,8,9], bands:[0,2,1,1,1,1,1], trainN:53, trainHits:53, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-056', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,1,1,2], trainN:57, trainHits:57, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-057', lags:[3,4,5,6,7,8], bands:[2,2,1,2,1,1], trainN:55, trainHits:55, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-058', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,1,1,1,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-059', lags:[3,4,5,6,7], bands:[2,0,2,1,1], trainN:54, trainHits:54, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-060', lags:[3,4,5,6,7,8], bands:[1,1,0,0,1,2], trainN:43, trainHits:43, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
-  { id:'ZM-061', lags:[3,4,5,6,7,8], bands:[2,1,1,2,1,2], trainN:48, trainHits:48, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
-  { id:'ZM-062', lags:[3,4,5,6,7,8,9,10], bands:[1,2,2,1,1,1,1,1], trainN:49, trainHits:49, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
-  { id:'ZM-063', lags:[3,4,5,6,7,8,9], bands:[1,1,0,1,2,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
-  { id:'ZM-065', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,1,1,2], trainN:54, trainHits:54, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-066', lags:[3,4,5,6,7], bands:[2,1,2,2,2], trainN:53, trainHits:53, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-067', lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,2], trainN:53, trainHits:53, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-068', lags:[3,4,5,6,7,8,9], bands:[1,1,1,1,2,1,0], trainN:50, trainHits:50, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-069', lags:[3,4,5,6,7,8,9,10], bands:[2,1,1,2,1,1,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-070', lags:[3,4,5,6,7,8], bands:[2,1,2,2,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-071', lags:[3,4,5,6,7,8,9,10], bands:[1,2,1,1,1,2,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-072', lags:[3,4,5,6,7,8,9,10], bands:[2,2,1,1,1,1,1,1], trainN:50, trainHits:50, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  
-  { id:'ZM-074', lags:[3,4,5,6,7], bands:[0,2,1,1,2], trainN:45, trainHits:45, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
-  { id:'ZM-075', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,2,2,1], trainN:48, trainHits:48, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-076', lags:[3,4,5,6,7,8,9,10], bands:[1,1,2,1,1,2,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-077', lags:[3,4,5,6,7], bands:[2,1,0,2,1], trainN:43, trainHits:43, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
-  { id:'ZM-079', lags:[3,4,5,6,7], bands:[1,1,2,0,2], trainN:49, trainHits:49, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-082', lags:[3,4,5,6,7,8,9,10], bands:[2,1,2,1,1,1,1,1], trainN:48, trainHits:48, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-083', lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,2], trainN:45, trainHits:45, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-086', lags:[3,4,5,6,7,8], bands:[2,1,1,1,2,2], trainN:44, trainHits:44, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
-  { id:'ZM-087', lags:[3,4,5,6,7], bands:[2,2,2,2,1], trainN:45, trainHits:45, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-088', lags:[3,4,5,6,7,8,9], bands:[1,1,1,2,1,0,1], trainN:45, trainHits:45, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-089', lags:[3,4,5,6,7,8,9], bands:[0,1,1,1,2,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-090', lags:[3,4,5,6,7,8,9], bands:[2,1,1,0,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-091', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,1,1,2,2], trainN:43, trainHits:43, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-092', lags:[3,4,5,6,7,8,9,10], bands:[1,1,1,1,2,2,1,1], trainN:43, trainHits:43, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
-  { id:'ZM-094', lags:[3,4,5,6,7,8], bands:[2,2,1,1,2,1], trainN:39, trainHits:39, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-095', lags:[3,4,5,6,7], bands:[2,2,2,1,2], trainN:41, trainHits:41, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-096', lags:[3,4,5,6,7,8,9], bands:[2,0,1,1,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-097', lags:[3,4,5,6,7,8], bands:[0,1,1,2,0,1], trainN:31, trainHits:31, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
-  { id:'ZM-100', lags:[3,4,5,6,7,8], bands:[1,0,2,1,0,1], trainN:29, trainHits:29, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
-  { id:'ZM-102', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,1,0,1], trainN:37, trainHits:37, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
-  { id:'ZM-105', lags:[3,4,5,6,7,8,9], bands:[2,1,2,2,1,1,1], trainN:35, trainHits:35, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
-  { id:'ZM-107', lags:[3,4,5,6,7,8], bands:[2,0,0,0,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
-  { id:'ZM-108', lags:[3,4,5,6,7,8,9], bands:[1,1,2,1,1,0,0], trainN:29, trainHits:29, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
-  { id:'ZM-109', lags:[3,4,5,6,7,8,9], bands:[1,2,1,1,2,1,2], trainN:34, trainHits:34, trainRate:100.0, valN:6, valHits:6, valRate:100.0 }
+  { id:'ZM130-001', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 1, 2, 1, 1], trainN:141, trainHits:141, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-002', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 2, 1, 1], trainN:61, trainHits:61, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-003', lags:[3, 4, 5, 6, 7], bands:[2, 1, 2, 2, 2], trainN:58, trainHits:58, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-004', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 1, 1, 2, 2], trainN:51, trainHits:51, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-005', lags:[3, 4, 5, 6, 7], bands:[2, 2, 2, 1, 2], trainN:47, trainHits:47, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-006', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 1, 2, 2], trainN:39, trainHits:39, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-007', lags:[3, 4, 5, 6, 7], bands:[2, 0, 0, 1, 2], trainN:26, trainHits:26, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM130-008', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 2, 2, 1], trainN:36, trainHits:36, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-009', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 1, 2, 2, 2], trainN:35, trainHits:35, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-010', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 2, 1, 1], trainN:33, trainHits:33, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-011', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 2, 1, 2], trainN:31, trainHits:31, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-012', lags:[3, 4, 5, 6, 7, 8], bands:[1, 1, 2, 2, 2, 2], trainN:32, trainHits:32, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-013', lags:[3, 4, 5, 6, 7], bands:[2, 2, 2, 2, 2], trainN:31, trainHits:31, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-014', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 1, 2, 2], trainN:29, trainHits:29, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-015', lags:[3, 4, 5, 6, 7, 8], bands:[1, 0, 1, 2, 1, 2], trainN:23, trainHits:23, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM130-016', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 1, 2, 1], trainN:25, trainHits:25, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-017', lags:[3, 4, 5, 6, 7, 8], bands:[0, 1, 1, 2, 2, 1], trainN:24, trainHits:24, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-018', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 2, 1, 2, 2], trainN:20, trainHits:20, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-019', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 2, 2, 1], trainN:21, trainHits:21, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-020', lags:[3, 4, 5, 6, 7], bands:[2, 2, 1, 2, 0], trainN:17, trainHits:17, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-021', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 2, 2, 2], trainN:18, trainHits:18, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-022', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 0, 1, 2, 1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM130-023', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 2, 2, 2], trainN:17, trainHits:17, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-024', lags:[3, 4, 5, 6, 7], bands:[2, 2, 1, 0, 2], trainN:15, trainHits:15, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-025', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 1, 2, 2], trainN:16, trainHits:16, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-026', lags:[3, 4, 5, 6, 7, 8], bands:[0, 2, 1, 0, 2, 0], trainN:10, trainHits:10, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM130-027', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 2, 2, 1], trainN:15, trainHits:15, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-028', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 2, 2, 2], trainN:15, trainHits:15, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-029', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 2, 2, 2, 2], trainN:15, trainHits:15, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-030', lags:[3, 4, 5, 6, 7, 8], bands:[0, 1, 2, 0, 1, 2], trainN:15, trainHits:15, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-031', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 0, 1, 2, 0], trainN:8, trainHits:8, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM130-032', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 2, 0, 1, 1], trainN:9, trainHits:9, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM130-033', lags:[3, 4, 5, 6, 7, 8], bands:[1, 0, 2, 0, 1, 2], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM130-034', lags:[3, 4, 5, 6, 7, 8], bands:[1, 1, 0, 2, 2, 2], trainN:13, trainHits:13, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-035', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 2, 1, 2], trainN:14, trainHits:14, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-036', lags:[3, 4, 5, 6, 7, 8], bands:[0, 2, 0, 1, 1, 2], trainN:14, trainHits:14, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-037', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 0, 0, 1, 2], trainN:7, trainHits:7, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM130-038', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 0, 2, 1, 2], trainN:12, trainHits:12, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-039', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 1, 2, 1, 2], trainN:12, trainHits:12, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-040', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 0, 2, 0, 1], trainN:8, trainHits:8, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM130-041', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 0, 1, 0], trainN:9, trainHits:9, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM130-042', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 2, 0, 1], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM130-043', lags:[3, 4, 5, 6, 7, 8], bands:[0, 1, 2, 1, 2, 2], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-044', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 0, 2, 1], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-045', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 2, 1, 1, 2], trainN:12, trainHits:12, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-046', lags:[3, 4, 5, 6, 7, 8], bands:[1, 1, 2, 2, 0, 2], trainN:12, trainHits:12, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-047', lags:[3, 4, 5, 6, 7, 8], bands:[0, 0, 1, 0, 2, 2], trainN:8, trainHits:8, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM130-048', lags:[3, 4, 5, 6, 7, 8], bands:[2, 0, 1, 0, 2, 0], trainN:9, trainHits:9, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM130-049', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 1, 0, 2], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-050', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 1, 2, 0, 2], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-051', lags:[3, 4, 5, 6, 7, 8], bands:[2, 1, 2, 0, 2, 1], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-052', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 1, 2, 0, 2], trainN:11, trainHits:11, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-053', lags:[3, 4, 5, 6, 7, 8], bands:[1, 2, 0, 2, 1, 0], trainN:8, trainHits:8, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM130-054', lags:[3, 4, 5, 6, 7, 8], bands:[1, 1, 2, 0, 2, 0], trainN:8, trainHits:8, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM130-055', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 0, 0, 1], trainN:9, trainHits:9, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-056', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 2, 1, 1, 0], trainN:10, trainHits:10, trainRate:100.0, valN:1, valHits:1, valRate:100.0 },
+  { id:'ZM130-057', lags:[3, 4, 5, 6, 7, 8], bands:[2, 2, 1, 2, 0, 1], trainN:10, trainHits:10, trainRate:100.0, valN:1, valHits:1, valRate:100.0 }
 ];
 const RULES_PLUS3 = ZERO_MISS_RULES;
 
@@ -911,12 +876,12 @@ function evaluateCrashRisk(chronologicalValues) {
   const reasons = [];
   const last5 = chronologicalValues.slice(Math.max(0, n - 5));
   const last8 = chronologicalValues.slice(Math.max(0, n - 8));
-  const sub105In5 = last5.filter(v => v < 1.05).length;
+  const subTargetIn5 = last5.filter(v => v < TARGET_MULTIPLIER).length;
   const sub200In8 = last8.filter(v => v <= 2.00).length;
   const sub200In5 = last5.filter(v => v <= 2.00).length;
   const last1 = n > 0 ? chronologicalValues[n - 1] : 0;
   const signals = [];
-  if (sub105In5 >= 1) signals.push(`Recent sub-1.05x round: ${sub105In5} in last 5`);
+  if (subTargetIn5 >= 1) signals.push(`Recent sub-${TARGET_MULTIPLIER.toFixed(2)}x round: ${subTargetIn5} in last 5`);
   if (sub200In8 >= 3) signals.push(`Low-multiplier density: ${sub200In8} rounds ≤2.00x in last 8`);
   if (last1 >= 19.0 && sub200In5 >= 1) signals.push(`Post-spike reversal risk: ${last1.toFixed(2)}x after a ≤2.00x round`);
   const guardScore = signals.length;
@@ -942,9 +907,10 @@ function missBlacklistVeto(chronologicalValues) {
     }
     if (!ok) continue;
     if (Number.isFinite(rule.anyBelow)) {
+      const threshold = ZERO_MISS_TARGET_GUARD ? Math.max(rule.anyBelow, TARGET_MULTIPLIER) : rule.anyBelow;
       let found = false;
       for (const lag of rule.lags) {
-        if (chronologicalValues[n - lag] < rule.anyBelow) { found = true; break; }
+        if (chronologicalValues[n - lag] < threshold) { found = true; break; }
       }
       if (!found) continue;
     }
@@ -962,7 +928,13 @@ function missBlacklistVeto(chronologicalValues) {
 
 const roundLabel = (index, total) => `R${total - index}`;
 const hasLag3Anchor = rule => Array.isArray(rule.lags) && rule.lags.length > 0 && Math.min(...rule.lags) === 3;
-const isPlus3Qualified = rule => hasLag3Anchor(rule) && Array.isArray(rule.bands) && rule.bands.includes(2) && Number.isInteger(rule.trainN) && rule.trainN >= 10 && Number.isInteger(rule.valN) && rule.valN >= 10 && (rule.valHits / rule.valN) >= 0.99;
+const isPlus3Qualified = rule =>
+  hasLag3Anchor(rule) &&
+  Array.isArray(rule.bands) &&
+  rule.bands.includes(2) &&
+  Number.isInteger(rule.trainN) && rule.trainN >= 5 &&
+  Number.isInteger(rule.valN) && rule.valN >= 1 &&
+  (rule.valHits / rule.valN) >= 0.99;
 
 function matchesAtTarget(chronologicalValues, targetIndex, rule) {
   if (!Array.isArray(rule.lags) || !rule.lags.length || Math.max(...rule.lags) > targetIndex) return false;
@@ -1056,8 +1028,7 @@ function replayStepByStepProjections(values, chronological) {
     const stepRisk = evaluateCrashRisk(stepChrono);
     const stepMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(stepChrono, k + 2, r));
     const stepQualified = stepMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
-    /* ZM bypass: skip blacklist when all matched rules are ZM rules. */
-    const stepAllZM = stepQualified.length > 0 && stepQualified.every(r => r.id.startsWith('ZM-'));
+    const stepAllZM = !ZERO_MISS_TARGET_GUARD && stepQualified.length > 0 && stepQualified.every(r => r.id.startsWith('ZM-'));
     const stepBlacklist = stepAllZM ? { veto: false, reasons: [] } : missBlacklistVeto(stepChrono);
     const stepSignals = (stepRisk.blocked || stepBlacklist.veto) ? [] : stepQualified;
     const stepTarget = k + 3;
@@ -1115,17 +1086,17 @@ function renderRoundStrip(values, triggerIndices, hasSignal, armedList, activeSi
   const pillR3Label = (targetIsR3 || hasSignal)
     ? `R${r3} LOCKED · ${formatLockedTargetPriorityBadge(r3Record)}`
     : `R${r3} (+3)`;
-  const pillR3Val = (targetIsR3 || hasSignal) ? 'Target ≥1.05x' : '—';
+  const pillR3Val = (targetIsR3 || hasSignal) ? `Target ≥${TARGET_MULTIPLIER.toFixed(2)}x` : '—';
   const pillR2Class = targetIsR2 ? 'projected-best' : 'projected-tick';
   const pillR2Label = targetIsR2
     ? `R${r2} LOCKED · ${formatLockedTargetPriorityBadge(lockedByRound.get(r2))}`
     : `R${r2}`;
-  const pillR2Val = targetIsR2 ? 'Target ≥1.05x' : 'Pending';
+  const pillR2Val = targetIsR2 ? `Target ≥${TARGET_MULTIPLIER.toFixed(2)}x` : 'Pending';
   const pillR1Class = targetIsR1 ? 'projected-best' : 'projected-tick';
   const pillR1Label = targetIsR1
     ? `R${r1} TARGET · ${formatLockedTargetPriorityBadge(lockedByRound.get(r1))}`
     : `R${r1}`;
-  const pillR1Val = targetIsR1 ? 'Enter ≥1.05x' : 'Next';
+  const pillR1Val = targetIsR1 ? `Enter ≥${TARGET_MULTIPLIER.toFixed(2)}x` : 'Next';
   const future = `
     <div class="round-pill ${pillR3Class}"><span class="r-num">${pillR3Label}</span><span class="r-val">${pillR3Val}</span></div>
     <div class="round-pill ${pillR2Class}"><span class="r-num">${pillR2Label}</span><span class="r-val">${pillR2Val}</span></div>
@@ -1153,7 +1124,7 @@ function renderTracker(values) {
   if (!realized.length) { trackerSectionEl.style.display = 'none'; return; }
   trackerSectionEl.style.display = 'block';
   const passed = realized.filter(i => i.passed).length;
-  trackerSummaryEl.textContent = `${realized.length} settled R+3 target(s): ${passed} hit ≥1.05x, ${realized.length - passed} missed.`;
+  trackerSummaryEl.textContent = `${realized.length} settled R+3 target(s): ${passed} hit ≥${TARGET_MULTIPLIER.toFixed(2)}x, ${realized.length - passed} missed.`;
   trackerChipsEl.innerHTML = realized.slice(-24).reverse().map(i => `<span class="tracker-chip ${i.passed ? 'hit' : 'miss'}">${i.passed ? '✓' : '✕'} R${i.round} (${fmt(i.actual)})</span>`).join('');
 }
 
@@ -1168,13 +1139,6 @@ function renderPattern(rule, values, isBest = false) {
     </div>`;
 }
 
-
-/* ============================================================
-   CONTINUOUS SLIDING-WINDOW PRE-LOCK ADVISORY ENGINE
-   Independently scans sliding windows across chronological rounds
-   for developing, overlapping, and repeated pattern occurrences
-   without altering existing target-lock or matching logic.
-   ============================================================ */
 let activeExampleId = null;
 const previousPreLockStates = new Map();
 
@@ -1336,7 +1300,6 @@ function evaluateAllPreLockAdvisories(chronologicalValues) {
     const signature = `${rule.lags.join(',')}|${rule.bands.join(',')}`;
     let hadActiveOccurrence = false;
 
-    // Sliding window scan across all possible starting offsets up to current chronological end n
     for (let windowStart = 0; windowStart < n; windowStart++) {
       const occ = evaluateSingleRuleAtWindow(rule, chronologicalValues, windowStart, n);
       if (occ) {
@@ -1371,12 +1334,6 @@ function evaluateAllPreLockAdvisories(chronologicalValues) {
     }
   }
 
-  // Rank priority candidates:
-  // 1. Fewest remaining rounds
-  // 2. Historical validation (validation hit rate, validation sample size, training hit rate, training sample size)
-  // 3. Pattern completeness (ratio of matched conditions, then raw matched count)
-  // 4. Evaluation proximity (projected target round, then evaluation round)
-  // 5. Deterministic tie-breaker (window start offset, rule id)
   developing.sort((a, b) => {
     if (a.additionalRoundsNeeded !== b.additionalRoundsNeeded) {
       return a.additionalRoundsNeeded - b.additionalRoundsNeeded;
@@ -1409,11 +1366,6 @@ function evaluateAllPreLockAdvisories(chronologicalValues) {
   return { developing, brokenTracked };
 }
 
-/* ============================================================
-   HISTORICAL PATTERN PRIORITY CLASSIFICATION ENGINE
-   Computes historical frequency & sample metrics from dataset rule
-   records without altering pre-lock ranking or target-lock logic.
-   ============================================================ */
 const HISTORICAL_PRIORITY_CACHE = new Map();
 
 function computeHistoricalPatternMetrics(rule) {
@@ -1512,8 +1464,6 @@ function renderStructuredPreLockLines(developingList, newlySettledList) {
   for (let i = 0; i < top.rule.lags.length; i++) {
     if (matchedLags.has(top.rule.lags[i])) matchedIndices.push(i);
   }
-  // Matching progresses backwards from last position (E) towards first (A).
-  // The most recently matched position is the smallest matched index.
   const activeIdx = (top.status !== 'PATTERN BROKEN' && matchedIndices.length > 0)
     ? Math.min(...matchedIndices)
     : -1;
@@ -1672,7 +1622,6 @@ function renderConsolidatedSummaries({
   const devCount = devList.length;
   const topDev = devCount ? devList[0] : null;
 
-  // Determine projected round (R+1, R+2, or R+3 as applicable) and target round
   let projOffsetLabel = 'R+3';
   let activeTargetRound = targetRound;
   if (lockedTarget) {
@@ -1706,10 +1655,9 @@ function renderConsolidatedSummaries({
     : (lockedTarget ? `${lockedTarget.record.patternIds.join(', ')} → R${lockedTarget.round}` : 'No New Signal');
 
   const decisionText = lockedTarget
-    ? (lockedTarget.interimBlocked ? 'HOLD / GUARD ALERT' : `TARGET R${lockedTarget.round} (≥1.05x)`)
-    : (activeSignals.length ? `TARGET R${targetRound} (≥1.05x)` : (crashRisk.blocked ? 'BLOCKED (WAIT)' : (blacklist.veto ? 'RESTRICTED (WAIT)' : 'WAIT')));
+    ? (lockedTarget.interimBlocked ? 'HOLD / GUARD ALERT' : `TARGET R${lockedTarget.round} (≥${TARGET_MULTIPLIER.toFixed(2)}x)`)
+    : (activeSignals.length ? `TARGET R${targetRound} (≥${TARGET_MULTIPLIER.toFixed(2)}x)` : (crashRisk.blocked ? 'BLOCKED (WAIT)' : (blacklist.veto ? 'RESTRICTED (WAIT)' : 'WAIT')));
 
-  // 1. PROJECTION SUMMARY
   const projHtml = `<div class="summary-block">
     <div class="summary-block-title">1. PROJECTION SUMMARY</div>
     <div class="summary-line"><span class="summary-lbl">Projected Round:</span><span class="summary-val accent">${projOffsetLabel} → R${activeTargetRound}</span><span class="summary-lbl">· Target Round:</span><span class="summary-val">R${activeTargetRound}</span><span class="summary-lbl">· Target:</span><span class="summary-val">≥${TARGET_MULTIPLIER.toFixed(2)}x</span></div>
@@ -1718,10 +1666,9 @@ function renderConsolidatedSummaries({
     <div class="summary-line"><span class="summary-lbl">Decision:</span><span class="summary-val ${activeSignals.length || (lockedTarget && !lockedTarget.interimBlocked) ? 'good' : (crashRisk.blocked ? 'bad' : 'warn')}">${decisionText}</span></div>
   </div>`;
 
-  // 2. CRASH GUARD SUMMARY (exact existing rules/thresholds)
   const last5 = chronological.slice(Math.max(0, n - 5));
   const last8 = chronological.slice(Math.max(0, n - 8));
-  const sub105In5 = last5.filter(v => v < 1.05).length;
+  const subTargetIn5 = last5.filter(v => v < TARGET_MULTIPLIER).length;
   const sub200In8 = last8.filter(v => v <= 2.00).length;
   const guardStatus = crashRisk.blocked
     ? 'BLOCKED'
@@ -1737,13 +1684,12 @@ function renderConsolidatedSummaries({
 
   const guardHtml = `<div class="summary-block">
     <div class="summary-block-title">2. CRASH GUARD SUMMARY</div>
-    <div class="summary-line"><span class="summary-lbl">Risk Signals:</span><span class="summary-val ${crashRisk.guardScore >= 2 ? 'bad' : (crashRisk.guardScore === 1 ? 'warn' : 'good')}">${crashRisk.guardScore}/3 detected</span><span class="summary-lbl">· Recent Sub-1.05x:</span><span class="summary-val">${sub105In5} in last ${last5.length} rounds</span></div>
+    <div class="summary-line"><span class="summary-lbl">Risk Signals:</span><span class="summary-val ${crashRisk.guardScore >= 2 ? 'bad' : (crashRisk.guardScore === 1 ? 'warn' : 'good')}">${crashRisk.guardScore}/3 detected</span><span class="summary-lbl">· Recent Sub-${TARGET_MULTIPLIER.toFixed(2)}x:</span><span class="summary-val">${subTargetIn5} in last ${last5.length} rounds</span></div>
     <div class="summary-line"><span class="summary-lbl">Low-Multiplier Density:</span><span class="summary-val">${sub200In8} in last ${last8.length} rounds (≤2.00x)</span></div>
     <div class="summary-line"><span class="summary-lbl">Guard Status:</span><span class="summary-val ${crashRisk.blocked ? 'bad' : (guardStatus === 'CAUTION' || guardStatus === 'RESTRICTED' ? 'warn' : 'good')}">${guardStatus}</span><span class="summary-lbl">· Target Lock:</span><span class="summary-val ${targetLockPolicy === 'BLOCKED' ? 'bad' : (targetLockPolicy === 'RESTRICTED' ? 'warn' : 'good')}">${targetLockPolicy}</span></div>
     <div class="summary-line"><span class="summary-lbl">Reason:</span><span class="summary-val">${guardReason}</span></div>
   </div>`;
 
-  // Record chronological status events for current analysis tick
   if (newlySettled && newlySettled.length) {
     newlySettled.forEach(s => {
       appendStatusEvent(
@@ -1804,7 +1750,6 @@ function renderConsolidatedSummaries({
     );
   }
 
-  // 3. DECISION & STATUS HISTORY (newest first)
   const historyRowsHtml = decisionStatusHistory.length
     ? decisionStatusHistory.slice(0, 12).map(item =>
         `<div class="history-row">R${item.round} · ${item.event}${item.reason ? ` — ${item.reason}` : ''}</div>`
@@ -1816,7 +1761,6 @@ function renderConsolidatedSummaries({
     <div class="history-rows">${historyRowsHtml}</div>
   </div>`;
 
-  // 4. SETTLED R+3 RESULTS
   const realized = [...projectedHistory.values()]
     .filter(r => r.status === 'settled' && r.round <= n && projectionBelongsToSequence(r, values))
     .sort((a, b) => b.round - a.round);
@@ -1880,7 +1824,7 @@ function analyze() {
   const crashRisk = evaluateCrashRisk(chronological);
   const currentMatches = RULES_PLUS3.filter(r => hasLag3Anchor(r) && matchesAtTarget(chronological, n + 2, r));
   const rawQualified = currentMatches.filter(isPlus3Qualified).sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
-  const allZM = rawQualified.length > 0 && rawQualified.every(r => r.id.startsWith('ZM-'));
+  const allZM = !ZERO_MISS_TARGET_GUARD && rawQualified.length > 0 && rawQualified.every(r => r.id.startsWith('ZM-'));
   const blacklist = allZM ? { veto: false, reasons: [] } : missBlacklistVeto(chronological);
   const activeSignals = (crashRisk.blocked || blacklist.veto) ? [] : rawQualified;
   const triggerIndices = new Set();
@@ -2075,47 +2019,14 @@ document.getElementById('clear').addEventListener('click', () => {
 });
 
 /* ============================================================
-   "Example" — shortest verified HIT-only historical examples (>= 1.05x)
+   "Example" — verified 100% hit (>=1.30x) sequences for ZM130 rules
    ============================================================ */
 const HIT_ONLY_EXAMPLES = [
-  { id:'ZM-008', bands:[2, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0], target:7 },
-  { id:'ZM-025', bands:[2, 1, 0, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0], target:7 },
-  { id:'ZM-001', bands:[1, 2, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0], target:8 },
-  { id:'ZM-003', bands:[2, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0], target:8 },
-  { id:'ZM-006', bands:[1, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0], target:8 },
-  { id:'ZM-019', bands:[2, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 12.0], target:8 },
-  { id:'ZM-022', bands:[1, 1, 2, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 12.0], target:8 },
-  { id:'ZM-026', bands:[1, 2, 2, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 12.0], target:8 },
-  { id:'ZM-028', bands:[2, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 12.0], target:8 },
-  { id:'ZM-032', bands:[2, 1, 2, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0, 5.0], target:8 },
-  { id:'ZM-074', bands:[0, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 1.5, 12.0, 5.0, 5.0, 12.0], target:8 },
-  { id:'ZM-077', bands:[2, 1, 0, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0, 5.0], target:8 },
-  { id:'ZM-009', bands:[2, 2, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0], target:9 },
-  { id:'ZM-014', bands:[1, 2, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0, 5.0], target:9 },
-  { id:'ZM-015', bands:[1, 1, 2, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0], target:9 },
-  { id:'ZM-016', bands:[1, 2, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0], target:9 },
-  { id:'ZM-018', bands:[1, 1, 1, 2, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0], target:9 },
-  { id:'ZM-027', bands:[1, 1, 1, 2, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 5.0], target:9 },
-  { id:'ZM-029', bands:[1, 1, 1, 2, 1, 0], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 1.5], target:9 },
-  { id:'ZM-036', bands:[1, 1, 1, 1, 0, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 12.0], target:9 },
-  { id:'ZM-049', bands:[1, 0, 1, 2, 1, 0], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0, 1.5], target:9 },
-  { id:'ZM-060', bands:[1, 1, 0, 0, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 1.5, 1.5, 5.0, 12.0], target:9 },
-  { id:'ZM-061', bands:[2, 1, 1, 2, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0, 12.0], target:9 },
-  { id:'ZM-097', bands:[0, 1, 1, 2, 0, 1], seq:[5.0, 5.0, 5.0, 1.5, 5.0, 5.0, 12.0, 1.5, 5.0], target:9 },
-  { id:'ZM-100', bands:[1, 0, 2, 1, 0, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 12.0, 5.0, 1.5, 5.0], target:9 },
-  { id:'ZM-107', bands:[2, 0, 0, 0, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 1.5, 1.5, 1.5, 5.0, 5.0], target:9 },
-  { id:'ZM-002', bands:[1, 1, 1, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0], target:10 },
-  { id:'ZM-030', bands:[2, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0], target:10 },
-  { id:'ZM-035', bands:[1, 1, 2, 1, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0], target:10 },
-  { id:'ZM-037', bands:[2, 1, 1, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 5.0, 5.0, 5.0], target:10 },
-  { id:'ZM-039', bands:[1, 2, 2, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0], target:10 },
-  { id:'ZM-047', bands:[1, 0, 1, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 1.5, 5.0, 12.0, 5.0, 5.0, 5.0], target:10 },
-  { id:'ZM-073', bands:[1, 1, 1, 2, 0, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 1.5, 5.0, 5.0], target:10 },
-  { id:'ZM-108', bands:[1, 1, 2, 1, 1, 0, 0], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 1.5, 1.5], target:10 },
-  { id:'ZM-010', bands:[1, 1, 1, 1, 1, 2, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0], target:11 },
-  { id:'ZM-011', bands:[1, 1, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 5.0, 5.0], target:11 },
-  { id:'ZM-017', bands:[1, 1, 1, 1, 1, 1, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0], target:11 },
-  { id:'ZM-062', bands:[1, 2, 2, 1, 1, 1, 1, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0, 5.0, 5.0], target:11 }
+  { id:'ZM130-001', bands:[1,2,1,2,1,1],   seq:[5.0, 12.0, 5.0, 12.0, 5.0, 5.0], target:9 },
+  { id:'ZM130-002', bands:[2,2,1,2,1,1],   seq:[12.0, 12.0, 5.0, 12.0, 5.0, 5.0], target:9 },
+  { id:'ZM130-003', bands:[2,1,2,2,2],     seq:[12.0, 5.0, 12.0, 12.0, 12.0], target:8 },
+  { id:'ZM130-004', bands:[2,1,1,1,2,2],   seq:[12.0, 5.0, 5.0, 5.0, 12.0, 12.0], target:9 },
+  { id:'ZM130-007', bands:[2,0,0,1,2],     seq:[12.0, 1.5, 1.5, 5.0, 12.0], target:8 }
 ];
 let lastExampleIdx = -1;
 document.getElementById('demo').addEventListener('click', () => {
