@@ -1,0 +1,2118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviator R+3 / R+4 / R+5 Pattern Finder — Zero-Miss Engine (≥1.05x)</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09111f;
+  --panel:#111d30;
+  --panel2:#17263d;
+  --line:#2b3c56;
+  --text:#edf4ff;
+  --muted:#a8b8cf;
+  --accent:#56c6f5;
+  --good:#36d399;
+  --warn:#f6c453;
+  --bad:#f87171;
+  --band-blue:#38bdf8;
+  --band-purple:#c084fc;
+  --band-pink:#f472b6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(145deg,#08101c,#101d31);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  overflow-x:hidden;
+}
+main{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 10px}
+p{margin:6px 0;color:var(--muted)}
+.panel{
+  background:rgba(17,29,48,.96);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+  margin:12px 0;
+}
+textarea{
+  width:100%;
+  min-height:90px;
+  resize:vertical;
+  background:#07101d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  border-radius:11px;
+  padding:11px;
+  font:14px/1.5 ui-monospace,monospace;
+}
+textarea.invalid-input{
+  border:1.5px solid var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:9px 15px;
+  font-weight:700;
+  cursor:pointer;
+  background:var(--accent);
+  color:#06111e;
+  margin:8px 7px 0 0;
+  min-height:38px;
+  transition:opacity .15s,transform .1s;
+}
+button:hover{opacity:.94}
+button:active{transform:translateY(1px)}
+button.secondary{background:#263a56;color:var(--text);border:1px solid #435a78}
+button.good-btn{background:var(--good);color:#04150e;margin:0;white-space:nowrap}
+.live-add-bar{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-top:12px;
+  padding:8px 10px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.quick-sections{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px 8px;
+  flex:1 1 100%;
+  width:100%;
+}
+.quick-section{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.quick-section-label{
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--muted);
+  line-height:1.1;
+}
+.quick-add-group{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:3px;
+}
+button.quick-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  margin:0;
+  padding:0 1px;
+  min-height:28px;
+  height:28px;
+  width:100%;
+  min-width:0;
+  font:700 clamp(8.5px, 1.8vw, 10px)/1 ui-monospace,monospace;
+  letter-spacing:-0.02em;
+  border-radius:6px;
+  background:#17263d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  white-space:nowrap;
+}
+button.quick-btn.q-sub105{border-color:rgba(248,113,113,.55);color:var(--bad);background:rgba(248,113,113,.09)}
+button.quick-btn.b-0{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:var(--band-blue)}
+button.quick-btn.b-1{background:rgba(192,132,252,.14);border-color:rgba(192,132,252,.45);color:var(--band-purple)}
+button.quick-btn.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,182,.5);color:var(--band-pink)}
+.live-add-bar input{
+  flex:1;
+  min-width:160px;
+  background:#07101d;
+  color:var(--text);
+  border:1px solid #3b506d;
+  border-radius:9px;
+  padding:8px 12px;
+  font:14px ui-monospace,monospace;
+  min-height:38px;
+}
+.live-add-bar input:focus{outline:none;border-color:var(--good)}
+.live-add-bar input.invalid-input{
+  border-color:var(--bad);
+  box-shadow:0 0 0 1px rgba(248,113,113,.15);
+}
+.action-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:8px;
+}
+.action-buttons{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  flex:0 0 auto;
+}
+.action-buttons button{margin:0}
+.prelock-inline-slot{
+  display:flex;
+  align-items:center;
+  flex:1 1 220px;
+  min-width:0;
+  max-width:100%;
+}
+.status-note{
+  margin-top:10px;
+  padding:8px 12px;
+  border-radius:9px;
+  border:1px solid rgba(86,198,245,.42);
+  background:rgba(86,198,245,.09);
+  color:var(--text);
+  font-size:12px;
+}
+.status-note.tick-note{
+  margin-top:0;
+  padding:6px 10px;
+  border-color:rgba(54,211,153,.55);
+  background:rgba(54,211,153,.12);
+  color:#d9fff0;
+  font-weight:700;
+  font-size:11.5px;
+  line-height:1.3;
+  max-width:100%;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.status-note.tick-note.miss-note{
+  border-color:rgba(248,113,113,.6);
+  background:rgba(248,113,113,.12);
+  color:#ffe1e1;
+}
+.status-note.validation-error{
+  border-color:rgba(248,113,113,.65);
+  background:rgba(248,113,113,.10);
+  color:#ffe1e1;
+}
+.invalid-entry{
+  display:inline-block;
+  padding:3px 9px;
+  border-radius:6px;
+  color:#ffb4b4;
+  background:rgba(248,113,113,.16);
+  border:1px solid rgba(248,113,113,.65);
+  font-family:ui-monospace,monospace;
+  font-weight:700;
+  font-size:12px;
+  margin:3px 4px 3px 0;
+}
+.rounds-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+}
+.rounds-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  margin-top:8px;
+  max-height:200px;
+  overflow-y:auto;
+  padding:4px 2px;
+}
+.round-pill{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:50px;
+  padding:3px 5px;
+  border-radius:7px;
+  border:1px solid transparent;
+  font-family:ui-monospace,monospace;
+  line-height:1.15;
+}
+.round-pill .r-num{font-size:8.5px;opacity:.88;margin-bottom:1px;font-weight:600}
+.round-pill .r-val{font-size:10.5px;font-weight:700}
+.outcome-mark{
+  position:absolute;
+  top:-4px;
+  right:-3px;
+  font-size:8.5px;
+  line-height:1;
+  padding:1.5px 3px;
+  border-radius:99px;
+  font-weight:800;
+  border:1px solid rgba(9,17,31,.85);
+}
+.outcome-mark.hit{background:var(--good);color:#04150e}
+.outcome-mark.miss{background:var(--bad);color:#1b0606}
+.guard-mark{
+  position:absolute;
+  top:-4px;
+  left:-3px;
+  font-size:8px;
+  line-height:1;
+  padding:1.5px 3px;
+  border-radius:99px;
+  font-weight:800;
+  border:1px solid rgba(9,17,31,.85);
+}
+.guard-mark.safe{background:rgba(54,211,153,.92);color:#04150e}
+.guard-mark.tripped{background:rgba(248,113,113,.95);color:#1b0606}
+.guard-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.guard-chip{
+  font-size:11px;
+  padding:2px 8px;
+  border-radius:99px;
+  font-family:ui-monospace,monospace;
+  border:1px solid var(--line);
+}
+.guard-chip.safe{border-color:rgba(54,211,153,.45);color:var(--good);background:rgba(54,211,153,.08)}
+.guard-chip.tripped{border-color:rgba(248,113,113,.5);color:var(--bad);background:rgba(248,113,113,.09)}
+.guard-chip.pending{color:var(--muted);background:rgba(168,184,207,.06)}
+.b-0{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:var(--band-blue)}
+.b-1{background:rgba(192,132,252,.14);border-color:rgba(192,132,252,.45);color:var(--band-purple)}
+.b-2{background:rgba(244,114,182,.16);border-color:rgba(244,114,182,.5);color:var(--band-pink)}
+.round-pill.trigger{box-shadow:0 0 0 2px var(--warn)}
+.round-pill.projected-tick{background:rgba(246,196,83,.10);border:1.5px dashed rgba(246,196,83,.65);color:var(--warn)}
+.round-pill.projected-best{
+  background:rgba(86,198,245,.18);
+  border:2px dashed var(--accent);
+  color:var(--accent);
+}
+.round-pill.projected-none{background:rgba(168,184,207,.06);border:1px dashed var(--line);color:var(--muted)}
+.target-banner{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:12px 14px;
+}
+.target-banner.active{border-color:var(--accent);background:rgba(86,198,245,.11)}
+.target-main{font-size:20px;font-weight:800;color:var(--text)}
+.target-banner.active .target-main{color:var(--accent)}
+.step-section{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px;margin-top:10px}
+.step-section.step-active{border-color:rgba(54,211,153,.55);background:rgba(54,211,153,.05)}
+.step-section.step-future-active{border-color:rgba(246,196,83,.5);background:rgba(246,196,83,.04)}
+.step-section.step-best{border-color:var(--accent);background:rgba(86,198,245,.07)}
+.step-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.step-header h3{margin:0;font-size:15px}
+.pattern-match{background:#0d192a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.pattern-match h4{margin:0 0 4px;font-size:13px;color:var(--accent)}
+.badge{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:99px;
+  background:#263a56;
+  color:#d8e8ff;
+  font-size:11px;
+  margin-left:6px;
+}
+.badge.good{background:rgba(54,211,153,.2);color:var(--good)}
+.badge.warn{background:rgba(246,196,83,.2);color:var(--warn)}
+.badge.best{background:rgba(86,198,245,.22);color:var(--accent)}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{
+  font-size:12px;
+  padding:2px 8px;
+  border-radius:6px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  font-family:ui-monospace,monospace;
+}
+.small{font-size:12px}
+.tracker-box{
+  margin-top:12px;
+  padding:10px 12px;
+  background:#0b1524;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.tracker-box h3{margin:0 0 4px;font-size:13px}
+.tracker-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tracker-chip{
+  font-size:12px;
+  padding:3px 8px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--panel2);
+  font-family:ui-monospace,monospace;
+}
+.tracker-chip.hit{border-color:rgba(54,211,153,.45);color:var(--good)}
+.tracker-chip.miss{border-color:rgba(248,113,113,.45);color:var(--bad)}
+@media(max-width:540px){
+  .action-row{flex-direction:column;align-items:stretch;gap:6px}
+  .action-buttons{flex-direction:column;align-items:stretch;gap:6px}
+  .prelock-inline-slot{flex:0 0 auto;width:100%}
+  button:not(.good-btn):not(.quick-btn){width:100%;margin:0}
+  .live-add-bar{flex-direction:column;align-items:stretch}
+  .quick-sections{grid-template-columns:1fr;gap:4px}
+  .quick-add-group{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2.5px}
+  button.quick-btn{min-height:28px;height:28px;padding:0 1px;font-size:clamp(8.5px, 2.5vw, 10px)}
+  button.good-btn{width:100%}
+}
+.prelock-lines-card{
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  padding:4px 9px;
+  border-radius:8px;
+  border:1px solid rgba(54,211,153,.5);
+  background:rgba(11,21,36,.95);
+  font-family:ui-monospace,monospace;
+  font-size:10px;
+  line-height:1.25;
+  color:var(--text);
+  max-width:100%;
+}
+.prelock-lines-card.miss-note{
+  border-color:rgba(248,113,113,.6);
+  background:rgba(248,113,113,.09);
+}
+.prelock-line-title{
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+.prelock-line{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px;
+  font-size:10px;
+  font-weight:600;
+  color:var(--text);
+}
+.prelock-sep{color:var(--muted);font-weight:700}
+.prelock-seq{
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:3px;
+  vertical-align:middle;
+}
+.prelock-box{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:1px 4px;
+  border-radius:3px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.04);
+  color:var(--text);
+  font-family:ui-monospace,monospace;
+  font-size:9px;
+  font-weight:700;
+  line-height:1.15;
+  white-space:nowrap;
+  flex:0 0 auto;
+}
+.prelock-box.lbl-sub105{color:#ff2a4b;--box-glow:255,42,75}
+.prelock-box.lbl-blue{color:#00d4ff;--box-glow:0,212,255}
+.prelock-box.lbl-purple{color:#c084fc;--box-glow:192,132,252}
+.prelock-box.lbl-pink{color:#ff2bd6;--box-glow:255,43,214}
+.prelock-box.is-matched{
+  border-color:rgba(var(--box-glow),.75);
+  background:rgba(var(--box-glow),.14);
+  box-shadow:0 0 6px rgba(var(--box-glow),.45);
+}
+.prelock-box.is-active{
+  border-color:rgb(var(--box-glow));
+  background:rgba(var(--box-glow),.22);
+  box-shadow:0 0 10px rgba(var(--box-glow),.85), 0 0 3px rgba(var(--box-glow),.95);
+  animation:prelockBoxPulse 1.35s ease-in-out infinite;
+}
+@keyframes prelockBoxPulse{
+  0%,100%{box-shadow:0 0 7px rgba(var(--box-glow),.65), 0 0 2px rgba(var(--box-glow),.85);filter:brightness(1.0)}
+  50%{box-shadow:0 0 14px rgba(var(--box-glow),1), 0 0 5px rgba(var(--box-glow),1);filter:brightness(1.22)}
+}
+.prelock-prio-1{color:var(--good);font-weight:700}
+.prelock-prio-2{color:var(--warn);font-weight:700}
+.prelock-prio-3{color:var(--muted);font-weight:700}
+.prelock-hit{color:var(--good);font-weight:700}
+.prelock-miss{color:var(--bad);font-weight:700}
+.summary-stack{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.summary-block{padding:9px 11px;border-radius:10px;background:#0b1524;border:1px solid var(--line)}
+.summary-block-title{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin:0 0 5px}
+.summary-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;font-size:12px;line-height:1.38;color:var(--text)}
+.summary-lbl{color:var(--muted);font-weight:600}
+.summary-val{font-family:ui-monospace,monospace;font-size:11.5px;font-weight:700;color:var(--text)}
+.summary-val.good{color:var(--good)}
+.summary-val.warn{color:var(--warn)}
+.summary-val.bad{color:var(--bad)}
+.summary-val.accent{color:var(--accent)}
+.history-rows,.settled-rows{display:flex;flex-direction:column;gap:2px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.35}
+.settled-rows{margin-top:5px}
+.history-row{color:var(--text);overflow-wrap:anywhere}
+.settled-row.hit{color:var(--good)}
+.settled-row.miss{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <h2>1. Rounds &amp; Live Entry</h2>
+    <textarea id="input" placeholder="Newest first: 1.50, 1.20, 1.40, 1.60, 1.80, 2.10, ...">4.17, 2.00, 1.20, 4.00, 1.20, 100.00, 3.80, 1.06, 4.29, 1.79, 242.13, 1.03, 1.05, 2.86, 1.09, 27.78, 3.45, 6.76, 1.20, 8.11, 1.18, 1.46, 6.48, 1.00, 1.90, 1.68, 1.27, 2.06, 1.06, 7.14, 3.39, 1.38, 1.04, 5.50, 1.10, 16.15, 1.64, 1.00, 1.02, 1.27, 1.68, 5.07, 1.43, 4.56, 55.31, 1.29, 1.66, 1.06, 5.94, 1.63, 2.97, 2.93, 1.38, 2.58, 4.26, 7.75, 2.97, 3.17, 3.87, 5.47, 5.35, 3.91, 125.12, 3.31, 3.67, 1.71, 1.63, 1.06, 1.79, 5.24, 1.00, 2.73, 1.28, 2.17, 1.04, 4.59, 5.74, 1.32, 1.05, 6.24, 2.27, 1.00, 2.37, 1.00, 1.22, 1.21, 6.90, 8.84, 1.48, 16.23, 1.18, 4.19, 2.02, 1.15, 2.41, 1.96, 8.79, 1.71, 1.26, 1.00, 7.00, 2.00, 1.61, 10.88, 1.39, 1.25, 2.75, 3.46, 2.60, 1.33, 1.11, 3.46, 3.46, 1.58, 1.41, 1.61, 1.95, 6.39, 3.77, 1.50, 1.19, 2.70, 4.62, 4.37, 2.48, 3.29, 1.16, 1.84, 121.00, 1.63, 2.34, 29.00, 2.24, 1.26, 4.52, 1.07, 4.24, 1.10, 1.49, 4.24, 4.08, 1.30, 1.03, 4.50, 1.57, 9.87, 1.02, 1.50, 1.64, 3.00, 10.00, 9.00, 2.14, 1.01, 4.68, 10.00, 2.00, 20.00, 22.00, 13.00, 1.42, 1.70, 3.00, 2.00, 19.00, 6.89, 1.08, 1.11, 1.01, 1.40, 1.20, 10.00, 1.16, 1.84, 1.99, 2.20, 1.67, 1.49, 1.45, 1.05, 1.70, 30.41, 2.20, 3.26, 136.00, 33.18, 1.05, 1.64, 1.24, 1.00, 1.26, 1.04, 5.12, 26.53, 3.31, 1.43, 1.11, 1.70, 1.03, 19.11, 3.00, 7.00, 28.00, 1.44, 4.46, 66.00, 4.98, 1.66, 1.00, 1.16, 1.16, 2.12, 1.93, 3.26, 1.03, 4.09, 5.27, 1.14, 2.26, 2.27, 2.90, 7.70, 1.28, 5.06, 1.60, 1.05, 2.02, 1.70, 1.20, 2.50, 3.44, 8.63, 1.27, 4.32, 1.28, 4.34, 2.18, 1.72, 8.94, 1.16, 3.00, 3.22, 1.70, 2.00, 1.00, 1.40, 1.61, 9.60, 3.76, 1.06, 1.07, 3.00, 1.01, 5.00, 2.06, 1.90, 3.27, 1.37, 7.89, 1.93, 22.19, 2.13, 3.72, 3.51, 1.04, 1.48, 1.00, 2.87, 1.89, 1.12, 12.34, 1.02, 2.43, 1.69, 12.11, 1.53, 1.20, 2.00, 1.31, 4.71, 4.14, 1.63, 64.21, 1.02, 1.16, 3.08, 1.17, 4.43, 1.80, 1.13, 1.85, 1.17, 1.01, 2.64, 1.28, 1.16, 6.68, 3.54, 1.54, 1.64, 1.23, 2.80, 50.94, 1.52, 6.91, 1.82, 2.11, 1.17, 4.03, 2.07, 1.55, 1.15, 1.00, 1.56, 2.56, 1.55, 1.55, 6.00, 9.00, 1.06, 1.04, 3.08, 7.98, 2.67, 2.20, 1.74, 11.00, 4.32, 1.45, 2.19, 1.00, 1.18, 2.50, 1.02, 8.38, 2.05, 3.00, 1.10, 10.00, 27.61, 6.00, 2.53, 4.72, 7.10, 1.00, 1.82, 13.00, 1.51, 1.00, 1.40, 1.40, 7.00, 1.35, 2.47, 4.00, 3.00, 2.00, 8.00, 5.00, 2.00, 2.00, 2.10, 1.07, 10.00, 6.13, 1.14, 14.00, 1.02, 2.00, 1.04, 1.62, 2.00, 2.00, 2.00, 2.00, 1.10, 1.70, 2.00, 3.00</textarea>
+
+    <div id="inputValidation" class="status-note validation-error" style="display:none;">
+      <strong>Invalid entries detected. Correct these entries before analysing:</strong>
+      <div id="invalidEntries" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="action-row">
+      <div class="action-buttons">
+        <button id="analyze" type="button">Analyze</button>
+        <button class="secondary" id="demo" type="button">Example</button>
+        <button class="secondary" id="clear" type="button">Clear</button>
+      </div>
+      <div class="prelock-inline-slot">
+        <div id="tickNotice" class="status-note tick-note" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="live-add-bar">
+      <input type="text" id="newRoundInput" placeholder="Add new round(s), e.g. 2.45 (Enter)" inputmode="decimal">
+      <button class="good-btn" id="addRoundBtn" type="button">+ Add Round</button>
+      <div class="quick-sections" aria-label="Quick round presets">
+        <div class="quick-section">
+          <span class="quick-section-label">1. Sub-1.05x (Miss)</span>
+          <div class="quick-add-group">
+            <button class="quick-btn q-sub105" type="button" data-quick="1.00">1.00</button>
+            <button class="quick-btn q-sub105" type="button" data-quick="1.01">1.01</button>
+            <button class="quick-btn q-sub105" type="button" data-quick="1.02">1.02</button>
+            <button class="quick-btn q-sub105" type="button" data-quick="1.03">1.03</button>
+            <button class="quick-btn q-sub105" type="button" data-quick="1.04">1.04</button>
+          </div>
+        </div>
+        <div class="quick-section">
+          <span class="quick-section-label">2. Lower Multipliers</span>
+          <div class="quick-add-group">
+            <button class="quick-btn b-0" type="button" data-quick="1.05">1.05</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.10">1.10</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.20">1.20</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.40">1.40</button>
+            <button class="quick-btn b-0" type="button" data-quick="1.70">1.70</button>
+          </div>
+        </div>
+        <div class="quick-section">
+          <span class="quick-section-label">3. Medium Multipliers</span>
+          <div class="quick-add-group">
+            <button class="quick-btn b-1" type="button" data-quick="2.00">2.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="3.00">3.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="4.00">4.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="5.00">5.00</button>
+            <button class="quick-btn b-1" type="button" data-quick="7.00">7.00</button>
+          </div>
+        </div>
+        <div class="quick-section">
+          <span class="quick-section-label">4. High Multipliers</span>
+          <div class="quick-add-group">
+            <button class="quick-btn b-2" type="button" data-quick="10.00">10.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="50.00">50.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="100.00">100.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="500.00">500.00</button>
+            <button class="quick-btn b-2" type="button" data-quick="1000.00">1000.00</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="liveInputValidation" class="status-note validation-error" style="display:none;"></div>
+    <div id="restartNotice" class="status-note" style="display:none;"></div>
+
+    <div id="roundsContainer" style="display:none;">
+      <div class="rounds-header"></div>
+      <div id="roundsDisplay" class="rounds-grid"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. R+3 / R+4 / R+5 Projection (Target ≥1.05x)</h2>
+    <div id="latest">
+      <p>Enter completed rounds newest first to check for R+3, R+4, and R+5 signals.</p>
+    </div>
+    <div id="consolidatedSummary" class="summary-stack" style="display:none;"></div>
+    <div id="trackerSection" class="tracker-box" style="display:none;">
+      <h3>Settled R+3 / R+4 / R+5 Tracker</h3>
+      <p id="trackerSummary" class="small"></p>
+      <div id="trackerChips" class="tracker-list"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TARGET_MULTIPLIER = 1.05;
+
+/* ============================================================
+   HARD-CODED & DYNAMIC REMOVAL GATE — removes rules that miss <1.05x
+   ============================================================ */
+const HARDCODED_BLOCKED_RULE_IDS = new Set([
+  'ZM3-016',
+  'ZM108-015'
+]);
+
+const HARDCODED_BLOCKED_SEQUENCES = new Set([
+  '3,4,5,6,7,8:1,1,1,2,0,1'
+]);
+
+const HARDCODED_BLOCKED_TARGETS = new Set([
+  237,
+  259
+]);
+
+const DYNAMIC_BLOCKED_RULE_IDS = new Set();
+let lastPrunedMissDetails = [];
+
+function ruleSequenceKey(rule) {
+  if (!rule || !Array.isArray(rule.lags) || !Array.isArray(rule.bands)) return '';
+  return `${rule.lags.join(',')}:${rule.bands.join(',')}`;
+}
+
+function isRuleBlocked(rule) {
+  if (!rule) return true;
+  if (rule.id && (HARDCODED_BLOCKED_RULE_IDS.has(rule.id) || DYNAMIC_BLOCKED_RULE_IDS.has(rule.id))) return true;
+  const seqKey = ruleSequenceKey(rule);
+  return seqKey !== '' && HARDCODED_BLOCKED_SEQUENCES.has(seqKey);
+}
+
+function isHardcodedBlockedRule(rule) {
+  return isRuleBlocked(rule);
+}
+
+function isBlockedTargetRound(round) {
+  return HARDCODED_BLOCKED_TARGETS.has(Number(round));
+}
+
+function filterBlockedIds(ids) {
+  if (!Array.isArray(ids)) return [];
+  return ids.filter(id => !HARDCODED_BLOCKED_RULE_IDS.has(id) && !DYNAMIC_BLOCKED_RULE_IDS.has(id));
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ============================================================
+   MISS BLACKLIST — 1.05x instant-crash tail guard for ZM rules
+   ============================================================ */
+const MISS_BLACKLIST = [
+  { id:'MS-01', lags:[1,2,3], bands:[0,0,0], reason:'Last 3 rounds all <2x (cold pool)' },
+  { id:'MS-02', lags:[1,2,3,4], bands:[0,0,0,0], reason:'4 consecutive <2x rounds (drought)' },
+  { id:'MS-03', lags:[1,2,3,4,5,6], bands:[0,0,0,0,0,0], reason:'6 consecutive <2x rounds' },
+  { id:'MS-04', lags:[1,2,3], bands:[0,0,0], anyBelow:1.05, reason:'Sub-1.05x in last 3 (instant-crash tail)' },
+  { id:'MS-05', lags:[1,2,3,4,5], bands:[0,0,0,0,0], anyBelow:1.05, reason:'Multiple instant crashes in last 5' },
+  { id:'MS-06', lags:[1,2,3,4,5,6,7,8,9,10], bands:[0,0,0,0,0,0,0,0,0,0], anyBelow:1.05, reason:'Multiple instant crashes in last 10' },
+  { id:'MS-07', lags:[1,2], bands:[2,0], anyBelow:1.05, reason:'Spike then instant crash in last 2' },
+  { id:'MS-08', lags:[1,2], bands:[2,1], anyAbove:19.0, reason:'Last round ≥19x (post-spike reversal)' },
+  { id:'MS-09', lags:[1,2], bands:[2,2], reason:'Back-to-back ≥10x spikes' },
+  { id:'MS-10', lags:[1,2,3], bands:[2,0,2], reason:'Spike → low → spike (unstable)' },
+  { id:'MS-11', lags:[1,2,3,4], bands:[2,2,0,0], reason:'Multiple ≥10x spikes in last 4' },
+  { id:'MS-12', lags:[3,1,2,4,5], bands:[2,0,0,0,0], anyBelow:1.05, reason:'Base is ≥10x spike with recent instant crash' },
+  { id:'MS-13', lags:[1,2,3,4,5], bands:[2,0,0,0,2], reason:'Spike → drought → spike (unstable)' },
+  { id:'MS-14', lags:[1,2,3,4], bands:[0,1,0,1], reason:'Alternating band-1/band-0 (no momentum)' },
+  { id:'MS-15', lags:[1,2,3], bands:[0,1,0], reason:'Mid-pool fade: 0,1,0 before base' },
+  { id:'MS-16', lags:[1,2,3,4], bands:[1,0,1,0], reason:'Alternating 1/0 (flicker)' },
+  { id:'MS-17', lags:[1,2,3,4], bands:[0,1,1,0], reason:'Band-0 flanking band-1 pair (fade-out)' },
+  { id:'MS-18', lags:[1,2,3,4], bands:[1,0,0,1], reason:'Band-1 flanking band-0 pair (fade-in)' },
+  { id:'MS-19', lags:[1,3], bands:[0,0], anyBelow:1.20, reason:'Weak tail (<1.20x) with band-0 base' },
+  { id:'MS-20', lags:[1], bands:[0], anyBelow:1.10, reason:'Last round <1.10x (instant-crash adjacency)' },
+  { id:'MS-21', lags:[1,2], bands:[0,0], anyBelow:1.15, reason:'Two consecutive <1.15x (freeze)' },
+  { id:'MS-22', lags:[3,4,5,6], bands:[0,0,0,0], reason:'Base + 3 before all <2x' },
+  { id:'MS-23', lags:[3,4,5], bands:[2,2,2], anyAbove:50.0, reason:'Base is a ≥50x spike with two more spikes before' },
+  { id:'MS-24', lags:[3,1], bands:[2,2], reason:'Base is ≥10x spike and previous round is ≥10x spike' },
+  { id:'MS-25', lags:[3,1,2], bands:[2,2,2], reason:'Base + previous 2 all ≥10x (spike cluster)' },
+  { id:'MS-26', lags:[3,4], bands:[2,2], anyAbove:100.0, reason:'Base ≥10x after a ≥100x spike' },
+  { id:'MS-27', lags:[3,1], bands:[1,2], reason:'Base band 1 immediately after ≥10x spike' },
+  { id:'MS-28', lags:[3,1,2], bands:[1,2,2], reason:'Base band 1 after two spikes' },
+  { id:'MS-29', lags:[3,1], bands:[1,0], anyBelow:1.10, reason:'Base band 1 after weak <1.10x' },
+  { id:'MS-30', lags:[3,4,5,6], bands:[1,0,0,0], reason:'Base band 1 after 3 low rounds' },
+  { id:'MS-31', lags:[3,1], bands:[0,2], reason:'Base band 0 immediately after ≥10x spike' },
+  { id:'MS-32', lags:[3,1,2], bands:[0,2,2], reason:'Base band 0 after two spikes' },
+  { id:'MS-33', lags:[3,1,2], bands:[0,0,2], reason:'Base band 0 after low + spike' },
+  { id:'MS-34', lags:[3,4,5], bands:[0,2,2], reason:'Base band 0 with two spikes 4-5 back' },
+  { id:'MS-35', lags:[1,2,3,4,5], bands:[1,1,1,1,1], reason:'Five band-1 in a row (mid-pool exhaustion)' },
+  { id:'MS-36', lags:[1,2,3,4], bands:[1,1,1,1], reason:'Four band-1 in a row' },
+  { id:'MS-37', lags:[1,2,3], bands:[1,1,1], reason:'Three band-1 in a row' },
+  { id:'MS-38', lags:[1,2,3,4,5], bands:[0,0,0,0,0], reason:'Five band-0 in a row' },
+  { id:'MS-39', lags:[1,2,3], bands:[2,2,2], reason:'Three spikes in a row' },
+  { id:'MS-40', lags:[1,2,3,4,5], bands:[2,2,2,0,0], reason:'Three spikes followed by two lows' },
+  { id:'MS-41', lags:[1,2,3,4,5], bands:[0,0,2,2,2], reason:'Two lows followed by three spikes' },
+  { id:'MS-42', lags:[1,2,3,4,5,6,7], bands:[2,0,2,0,2,0,2], reason:'Alternating spike/low pattern (chaotic)' },
+  { id:'ZM108-015', lags:[3,4,5,6,7,8], bands:[1,1,1,2,0,1], reason:'Explicitly blacklisted sequence' }
+];
+
+/* ============================================================
+   ZERO-MISS RULES (ZM3-016 & ZM108-015 removed from active pool)
+   ============================================================ */
+const ZERO_MISS_RULES = [
+  { id:'ZM3-001', horizon:3, lags:[3,4,5,6,7], bands:[1,0,1,2,1], trainN:171, trainHits:171, trainRate:100.0, valN:25, valHits:25, valRate:100.0 },
+  { id:'ZM3-002', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,2,0,0,1], trainN:23, trainHits:23, trainRate:100.0, valN:22, valHits:22, valRate:100.0 },
+  { id:'ZM3-003', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,1,0,0,0], trainN:36, trainHits:36, trainRate:100.0, valN:17, valHits:17, valRate:100.0 },
+  { id:'ZM3-004', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,1,0,2,0], trainN:30, trainHits:30, trainRate:100.0, valN:17, valHits:17, valRate:100.0 },
+  { id:'ZM3-005', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,2,0,0,0], trainN:29, trainHits:29, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM3-006', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,0,2,0,1], trainN:24, trainHits:24, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM3-007', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,2,0,0,0], trainN:15, trainHits:15, trainRate:100.0, valN:16, valHits:16, valRate:100.0 },
+  { id:'ZM3-008', horizon:3, lags:[3,4,5,6], bands:[2,1,0,2], trainN:84, trainHits:84, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM3-009', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,2,0,0,1], trainN:29, trainHits:29, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM3-010', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,2,1,0,1], trainN:32, trainHits:32, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM3-011', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,1], trainN:95, trainHits:95, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM3-012', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,0,0,1,2], trainN:47, trainHits:47, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM3-013', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,1,1,2,1], trainN:41, trainHits:41, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM3-014', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,0,0,0,1], trainN:21, trainHits:21, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM3-015', horizon:3, lags:[3,4,5,6,7], bands:[2,0,2,0,0], trainN:12, trainHits:12, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM3-017', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,0], trainN:53, trainHits:53, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM3-018', horizon:3, lags:[3,4,5,6,7], bands:[2,2,0,0,0], trainN:21, trainHits:21, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM3-019', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,0,0,1,1], trainN:30, trainHits:30, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM3-020', horizon:3, lags:[3,4,5,6,7], bands:[2,0,0,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM3-021', horizon:3, lags:[3,4,5,6,7], bands:[0,1,2,0,2], trainN:23, trainHits:23, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM3-022', horizon:3, lags:[3,4,5,6,7], bands:[2,0,0,2,0], trainN:21, trainHits:21, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM3-023', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,1,1,1,1], trainN:83, trainHits:83, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-024', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,1,1,0,2], trainN:82, trainHits:82, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-025', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,0,1,2,1], trainN:42, trainHits:42, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-026', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,1,2,0,1], trainN:37, trainHits:37, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-027', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,0,1,0,2], trainN:26, trainHits:26, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-028', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,0,0,1,2], trainN:25, trainHits:25, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-029', horizon:3, lags:[3,4,5,6,7], bands:[2,1,0,0,2], trainN:22, trainHits:22, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-030', horizon:3, lags:[3,4,5,6,7], bands:[1,2,0,2,0], trainN:20, trainHits:20, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM3-031', horizon:3, lags:[3,4,5,6,7], bands:[0,1,2,2,0], trainN:24, trainHits:24, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM3-032', horizon:3, lags:[3,4,5,6,7], bands:[2,1,2,0,0], trainN:24, trainHits:24, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM3-033', horizon:3, lags:[3,4,5,6,7], bands:[0,2,1,0,2], trainN:20, trainHits:20, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM3-034', horizon:3, lags:[3,4,5,6,7], bands:[1,0,2,2,0], trainN:21, trainHits:21, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM3-035', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,0,0,1,2], trainN:14, trainHits:14, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM3-036', horizon:3, lags:[3,4,5,6], bands:[2,1,2,2], trainN:163, trainHits:163, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-037', horizon:3, lags:[3,4,5,6,7], bands:[2,1,0,2,1], trainN:48, trainHits:48, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-038', horizon:3, lags:[3,4,5,6,7], bands:[0,0,2,2,1], trainN:26, trainHits:26, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-039', horizon:3, lags:[3,4,5,6,7], bands:[0,1,0,2,2], trainN:20, trainHits:20, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-040', horizon:3, lags:[3,4,5,6,7], bands:[2,1,0,2,0], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-041', horizon:3, lags:[3,4,5,6,7], bands:[1,0,2,0,2], trainN:17, trainHits:17, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-042', horizon:3, lags:[3,4,5,6,7], bands:[0,0,0,2,2], trainN:12, trainHits:12, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM3-043', horizon:3, lags:[3,4,5,6,7], bands:[2,2,1,1,1], trainN:230, trainHits:230, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-044', horizon:3, lags:[3,4,5,6,7], bands:[0,2,1,1,2], trainN:50, trainHits:50, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-045', horizon:3, lags:[3,4,5,6,7,8], bands:[0,2,1,2,0,1], trainN:17, trainHits:17, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-046', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,0,0,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-047', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,2,1,1,2], trainN:13, trainHits:13, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-048', horizon:3, lags:[3,4,5,6,7,8], bands:[0,2,1,0,2,0], trainN:10, trainHits:10, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM3-049', horizon:3, lags:[3,4,5,6,7], bands:[1,1,1,2,2], trainN:212, trainHits:212, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-050', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,1,2,1,0], trainN:91, trainHits:91, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-051', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,2,2,0,1], trainN:26, trainHits:26, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-052', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,1,2,2,0], trainN:15, trainHits:15, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-053', horizon:3, lags:[3,4,5,6,7], bands:[2,1,2,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-054', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,0,1,2,1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-055', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,0,2,1,1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-056', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,2,2,1,0], trainN:11, trainHits:11, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-057', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,2,0,1,2], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-058', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,0,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM3-059', horizon:3, lags:[3,4,5,6,7], bands:[1,2,2,1,2], trainN:95, trainHits:95, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-060', horizon:3, lags:[3,4,5,6,7], bands:[1,1,2,0,2], trainN:51, trainHits:51, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-061', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,1,2,2], trainN:27, trainHits:27, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-062', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,1,1,2,2], trainN:26, trainHits:26, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-063', horizon:3, lags:[3,4,5,6], bands:[2,2,0,2], trainN:25, trainHits:25, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-064', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,2,0,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-065', horizon:3, lags:[3,4,5,6,7,8], bands:[2,2,1,0,1,1], trainN:21, trainHits:21, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-066', horizon:3, lags:[3,4,5,6,7], bands:[0,2,2,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-067', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,2,1,0,0], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-068', horizon:3, lags:[3,4,5,6,7,8], bands:[0,2,2,1,1,0], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-069', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,2,0,2], trainN:15, trainHits:15, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-070', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,2,2,0], trainN:15, trainHits:15, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-071', horizon:3, lags:[3,4,5,6,7,8], bands:[2,2,0,0,0,1], trainN:12, trainHits:12, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-072', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,2,2,0,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-073', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,0,0,2,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-074', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,2,1,2,1], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-075', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,2,1,0,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-076', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,1,0,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-077', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,0,2,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-078', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,0,2,1,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-079', horizon:3, lags:[3,4,5,6,7,8], bands:[0,2,2,0,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-080', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,0,1,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM3-081', horizon:3, lags:[3,4,5,6,7], bands:[1,2,1,2,1], trainN:244, trainHits:244, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-082', horizon:3, lags:[3,4,5,6,7], bands:[1,1,2,1,2], trainN:228, trainHits:228, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-083', horizon:3, lags:[3,4,5,6,7], bands:[1,2,2,1,1], trainN:218, trainHits:218, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-084', horizon:3, lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,1], trainN:152, trainHits:152, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-085', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,2,1,1,1], trainN:134, trainHits:134, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-086', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,1,2,2,1], trainN:129, trainHits:129, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-087', horizon:3, lags:[3,4,5,6,7], bands:[2,1,1,2,2], trainN:111, trainHits:111, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-088', horizon:3, lags:[3,4,5,6,7], bands:[2,1,2,2,1], trainN:91, trainHits:91, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-089', horizon:3, lags:[3,4,5,6,7], bands:[2,0,2,1,1], trainN:58, trainHits:58, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-090', horizon:3, lags:[3,4,5,6,7], bands:[2,0,1,1,2], trainN:49, trainHits:49, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-091', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,1,1,0,2], trainN:37, trainHits:37, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-092', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,1,2,0,2], trainN:37, trainHits:37, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-093', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,0,2,1,1], trainN:35, trainHits:35, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-094', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,2,0,1,2], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-095', horizon:3, lags:[3,4,5,6,7,8], bands:[2,0,1,2,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-096', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,0,1,1,2], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-097', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,2,2,1,0], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-098', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,1,2,1,0], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-099', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,1,2,2,0], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-100', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,2,2,1,1], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-101', horizon:3, lags:[3,4,5,6,7,8], bands:[0,1,1,2,1,2], trainN:27, trainHits:27, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-102', horizon:3, lags:[3,4,5,6,7,8], bands:[2,2,0,1,1,1], trainN:24, trainHits:24, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-103', horizon:3, lags:[3,4,5,6,7,8], bands:[1,0,1,2,1,2], trainN:23, trainHits:23, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-104', horizon:3, lags:[3,4,5,6,7], bands:[2,0,1,0,2], trainN:22, trainHits:22, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-105', horizon:3, lags:[3,4,5,6,7,8], bands:[2,2,1,1,1,0], trainN:21, trainHits:21, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-106', horizon:3, lags:[3,4,5,6,7], bands:[2,1,0,2,2], trainN:17, trainHits:17, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-107', horizon:3, lags:[3,4,5,6,7], bands:[2,0,1,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-108', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,0,1,2,0], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-109', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,1,1,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-110', horizon:3, lags:[3,4,5,6,7,8], bands:[0,0,2,2,1,1], trainN:14, trainHits:14, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-111', horizon:3, lags:[3,4,5,6,7], bands:[0,1,2,2,2], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-112', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,2,0,1,2], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-113', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,1,2,2,0], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-114', horizon:3, lags:[3,4,5,6,7], bands:[2,2,2,1,0], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-115', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,2,0,0,1], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-116', horizon:3, lags:[3,4,5,6,7,8], bands:[1,1,2,0,0,2], trainN:11, trainHits:11, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-117', horizon:3, lags:[3,4,5,6,7,8], bands:[0,2,1,1,2,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-118', horizon:3, lags:[3,4,5,6,7,8], bands:[2,1,2,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM3-119', horizon:3, lags:[3,4,5,6,7,8], bands:[1,2,1,2,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-001', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,0,0,0,0], trainN:26, trainHits:26, trainRate:100.0, valN:26, valHits:26, valRate:100.0 },
+  { id:'ZM4-002', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,1,2,1,0], trainN:33, trainHits:33, trainRate:100.0, valN:24, valHits:24, valRate:100.0 },
+  { id:'ZM4-003', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,2,0,0,0], trainN:21, trainHits:21, trainRate:100.0, valN:23, valHits:23, valRate:100.0 },
+  { id:'ZM4-004', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,0,0,2,1], trainN:29, trainHits:29, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
+  { id:'ZM4-005', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,1,0,1], trainN:24, trainHits:24, trainRate:100.0, valN:17, valHits:17, valRate:100.0 },
+  { id:'ZM4-006', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,0,0,1,1], trainN:23, trainHits:23, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM4-007', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,0,0,0,1], trainN:23, trainHits:23, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM4-008', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,1,0,1,2], trainN:32, trainHits:32, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM4-009', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,1,0,0,2], trainN:28, trainHits:28, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM4-010', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,0,1,1], trainN:44, trainHits:44, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM4-011', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,0,1,1], trainN:38, trainHits:38, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM4-012', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,1,0,2,1], trainN:27, trainHits:27, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM4-013', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,1,0,0], trainN:35, trainHits:35, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM4-014', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,0,2,1,1], trainN:33, trainHits:33, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM4-015', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,0,1,1], trainN:33, trainHits:33, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM4-016', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,0,0,1], trainN:21, trainHits:21, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM4-017', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,0,2,0,0], trainN:21, trainHits:21, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM4-018', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,1,1,1,2], trainN:85, trainHits:85, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM4-019', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,1,2,1,0], trainN:50, trainHits:50, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM4-020', horizon:4, lags:[4,5,6,7,8], bands:[0,2,2,0,0], trainN:20, trainHits:20, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM4-021', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,2,1,0,0], trainN:20, trainHits:20, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM4-022', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,1,1,0,0], trainN:50, trainHits:50, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM4-023', horizon:4, lags:[4,5,6,7,8], bands:[1,2,2,0,1], trainN:45, trainHits:45, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM4-024', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,2,1,1,0], trainN:35, trainHits:35, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM4-025', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,1,1,0], trainN:28, trainHits:28, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM4-026', horizon:4, lags:[4,5,6,7,8], bands:[2,0,0,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM4-027', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,1,0,1], trainN:66, trainHits:66, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM4-028', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,0,1,2,1], trainN:42, trainHits:42, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM4-029', horizon:4, lags:[4,5,6,7,8], bands:[0,0,2,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM4-030', horizon:4, lags:[4,5,6,7,8], bands:[1,1,2,2,0], trainN:56, trainHits:56, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM4-031', horizon:4, lags:[4,5,6,7,8], bands:[0,1,2,2,0], trainN:24, trainHits:24, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM4-032', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,1,0,2,1], trainN:81, trainHits:81, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM4-033', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,0,1,1], trainN:79, trainHits:79, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM4-034', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,0,1,2], trainN:14, trainHits:14, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM4-035', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,1,2,1,1], trainN:39, trainHits:39, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-036', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,1,0,0], trainN:37, trainHits:37, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-037', horizon:4, lags:[4,5,6,7,8], bands:[1,0,0,2,2], trainN:26, trainHits:26, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-038', horizon:4, lags:[4,5,6,7,8], bands:[0,1,0,2,2], trainN:20, trainHits:20, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-039', horizon:4, lags:[4,5,6,7,8], bands:[2,1,0,2,0], trainN:19, trainHits:19, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-040', horizon:4, lags:[4,5,6,7,8], bands:[1,0,2,0,2], trainN:17, trainHits:17, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-041', horizon:4, lags:[4,5,6,7,8], bands:[0,0,0,2,2], trainN:12, trainHits:12, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-042', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,2,0,1,0], trainN:12, trainHits:12, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-043', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,2,0,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM4-044', horizon:4, lags:[4,5,6,7,8], bands:[0,2,1,1,2], trainN:50, trainHits:50, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM4-045', horizon:4, lags:[4,5,6,7,8], bands:[0,1,1,2,2], trainN:50, trainHits:50, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM4-046', horizon:4, lags:[4,5,6,7,8], bands:[2,2,0,0,1], trainN:27, trainHits:27, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM4-047', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,0,1,2,2], trainN:21, trainHits:21, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM4-048', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,2,0,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM4-049', horizon:4, lags:[4,5,6,7,8], bands:[1,2,0,1,2], trainN:59, trainHits:59, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-050', horizon:4, lags:[4,5,6,7,8], bands:[1,2,0,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-051', horizon:4, lags:[4,5,6,7,8], bands:[0,2,2,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-052', horizon:4, lags:[4,5,6,7,8], bands:[0,1,2,1,2], trainN:50, trainHits:50, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-053', horizon:4, lags:[4,5,6,7,8], bands:[2,2,0,1,1], trainN:47, trainHits:47, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-054', horizon:4, lags:[4,5,6,7,8], bands:[0,2,1,2,1], trainN:40, trainHits:40, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-055', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,2,0,1], trainN:26, trainHits:26, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-056', horizon:4, lags:[4,5,6,7,8], bands:[0,2,1,2,2], trainN:21, trainHits:21, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-057', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,2,0,0], trainN:18, trainHits:18, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-058', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,0,2,1], trainN:15, trainHits:15, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-059', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,1,2,2,0], trainN:15, trainHits:15, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-060', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,1,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-061', horizon:4, lags:[4,5,6,7,8,9], bands:[2,0,0,1,2,1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-062', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,0,1,2], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-063', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,2,1,0,2], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-064', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM4-065', horizon:4, lags:[4,5,6,7], bands:[1,2,2,2], trainN:172, trainHits:172, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-066', horizon:4, lags:[4,5,6,7,8], bands:[2,2,1,1,0], trainN:58, trainHits:58, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-067', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,0,2,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-068', horizon:4, lags:[4,5,6,7,8], bands:[1,1,2,0,2], trainN:51, trainHits:51, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-069', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,1,0,2,1], trainN:30, trainHits:30, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-070', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,1,1,2,2], trainN:27, trainHits:27, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-071', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,2,1,1], trainN:26, trainHits:26, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-072', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,2,0,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-073', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,2,0,1], trainN:24, trainHits:24, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-074', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,1,0,1,1], trainN:21, trainHits:21, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-075', horizon:4, lags:[4,5,6,7,8], bands:[0,2,2,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-076', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,0,0,1,1], trainN:17, trainHits:17, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-077', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,0,2,2,1], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-078', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,2,1,1,0], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-079', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,0,0,0,1], trainN:12, trainHits:12, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-080', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,1,2,0], trainN:12, trainHits:12, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-081', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,2,2,0,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-082', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,2,1,0,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-083', horizon:4, lags:[4,5,6,7,8,9], bands:[2,0,1,0,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-084', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,1,0,2,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-085', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,0,2,1,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-086', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,2,0,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM4-087', horizon:4, lags:[4,5,6,7,8], bands:[1,1,2,2,1], trainN:216, trainHits:216, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-088', horizon:4, lags:[4,5,6,7,8], bands:[1,2,2,2,1], trainN:106, trainHits:106, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-089', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,2,2,1,1], trainN:68, trainHits:68, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-090', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,1,0,2], trainN:37, trainHits:37, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-091', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,1,2,0,2], trainN:37, trainHits:37, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-092', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,2,2,1,1], trainN:33, trainHits:33, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-093', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,0,1,2], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-094', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,0,1,1,2], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-095', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,2,1,0], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-096', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,1,2,1,0], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-097', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,1,0,2,2], trainN:30, trainHits:30, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-098', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,1,2,2,0], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-099', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,2,2,1,1], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-100', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,0,1,2], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-101', horizon:4, lags:[4,5,6,7,8,9], bands:[0,1,1,2,1,2], trainN:27, trainHits:27, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-102', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,0,1,1,1], trainN:24, trainHits:24, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-103', horizon:4, lags:[4,5,6,7,8,9], bands:[1,0,1,2,1,2], trainN:23, trainHits:23, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-104', horizon:4, lags:[4,5,6,7,8], bands:[2,0,1,0,2], trainN:22, trainHits:22, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-105', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,1,1,0,0], trainN:18, trainHits:18, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-106', horizon:4, lags:[4,5,6,7,8], bands:[2,1,0,2,2], trainN:17, trainHits:17, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-107', horizon:4, lags:[4,5,6,7,8], bands:[2,0,1,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-108', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,0,1,2,0], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-109', horizon:4, lags:[4,5,6,7,8,9], bands:[2,2,0,1,1,0], trainN:14, trainHits:14, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-110', horizon:4, lags:[4,5,6,7,8,9], bands:[0,0,2,2,1,1], trainN:14, trainHits:14, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-111', horizon:4, lags:[4,5,6,7,8,9], bands:[1,2,0,0,2,1], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-112', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,2,0,1,2], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-113', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,2,2,0], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-114', horizon:4, lags:[4,5,6,7,8], bands:[2,2,2,1,0], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-115', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,1,0,0,2], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-116', horizon:4, lags:[4,5,6,7,8,9], bands:[1,1,2,0,0,2], trainN:11, trainHits:11, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-117', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,1,2,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-118', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,2,2,1], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-119', horizon:4, lags:[4,5,6,7,8,9], bands:[0,2,1,1,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM4-120', horizon:4, lags:[4,5,6,7,8,9], bands:[2,1,2,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-001', horizon:5, lags:[5,6,7,8,9], bands:[2,0,0,1,1], trainN:84, trainHits:84, trainRate:100.0, valN:31, valHits:31, valRate:100.0 },
+  { id:'ZM5-002', horizon:5, lags:[5,6,7,8,9,10], bands:[0,1,2,1,0,0], trainN:35, trainHits:35, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
+  { id:'ZM5-003', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,0,1,2,0], trainN:18, trainHits:18, trainRate:100.0, valN:21, valHits:21, valRate:100.0 },
+  { id:'ZM5-004', horizon:5, lags:[5,6,7,8,9], bands:[2,1,1,0,0], trainN:105, trainHits:105, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
+  { id:'ZM5-005', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,0,1,0,2], trainN:24, trainHits:24, trainRate:100.0, valN:18, valHits:18, valRate:100.0 },
+  { id:'ZM5-006', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:17, valHits:17, valRate:100.0 },
+  { id:'ZM5-007', horizon:5, lags:[5,6,7,8], bands:[0,0,2,2], trainN:43, trainHits:43, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM5-008', horizon:5, lags:[5,6,7,8,9,10], bands:[0,1,0,0,2,0], trainN:33, trainHits:33, trainRate:100.0, valN:15, valHits:15, valRate:100.0 },
+  { id:'ZM5-009', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,0,0,0,1], trainN:20, trainHits:20, trainRate:100.0, valN:14, valHits:14, valRate:100.0 },
+  { id:'ZM5-010', horizon:5, lags:[5,6,7,8], bands:[2,2,0,1], trainN:81, trainHits:81, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM5-011', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,2,1,1,1], trainN:41, trainHits:41, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM5-012', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,0,1,0], trainN:16, trainHits:16, trainRate:100.0, valN:13, valHits:13, valRate:100.0 },
+  { id:'ZM5-013', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,1,1,2,0], trainN:83, trainHits:83, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM5-014', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,0,2,1,1], trainN:33, trainHits:33, trainRate:100.0, valN:12, valHits:12, valRate:100.0 },
+  { id:'ZM5-015', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,0,0,2,1], trainN:40, trainHits:40, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM5-016', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,1,1,1,0], trainN:38, trainHits:38, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM5-017', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,1,1,0], trainN:33, trainHits:33, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM5-018', horizon:5, lags:[5,6,7,8,9], bands:[2,2,0,0,0], trainN:21, trainHits:21, trainRate:100.0, valN:11, valHits:11, valRate:100.0 },
+  { id:'ZM5-019', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,1,1,1,0], trainN:81, trainHits:81, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM5-020', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,1,1,0,0], trainN:50, trainHits:50, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM5-021', horizon:5, lags:[5,6,7,8,9], bands:[1,2,2,0,1], trainN:45, trainHits:45, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM5-022', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,0,0,0], trainN:37, trainHits:37, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM5-023', horizon:5, lags:[5,6,7,8,9], bands:[2,0,0,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:10, valHits:10, valRate:100.0 },
+  { id:'ZM5-024', horizon:5, lags:[5,6,7,8,9], bands:[1,2,2,0,0], trainN:31, trainHits:31, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM5-025', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,0,1,1,0], trainN:24, trainHits:24, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM5-026', horizon:5, lags:[5,6,7,8,9], bands:[2,1,0,0,2], trainN:22, trainHits:22, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM5-027', horizon:5, lags:[5,6,7,8,9,10], bands:[0,1,0,2,1,0], trainN:21, trainHits:21, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM5-028', horizon:5, lags:[5,6,7,8,9], bands:[0,0,2,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:9, valHits:9, valRate:100.0 },
+  { id:'ZM5-029', horizon:5, lags:[5,6,7,8,9], bands:[1,1,2,2,0], trainN:56, trainHits:56, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM5-030', horizon:5, lags:[5,6,7,8,9], bands:[2,2,0,1,0], trainN:19, trainHits:19, trainRate:100.0, valN:8, valHits:8, valRate:100.0 },
+  { id:'ZM5-031', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,0,2,1,1], trainN:91, trainHits:91, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM5-032', horizon:5, lags:[5,6,7,8,9], bands:[1,2,0,0,2], trainN:25, trainHits:25, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM5-033', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,0,1,2], trainN:14, trainHits:14, trainRate:100.0, valN:7, valHits:7, valRate:100.0 },
+  { id:'ZM5-034', horizon:5, lags:[5,6,7,8], bands:[2,1,2,2], trainN:163, trainHits:163, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-035', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,0,1,1,2], trainN:81, trainHits:81, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-036', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,0,0,1], trainN:56, trainHits:56, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-037', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,1,0,1,2], trainN:51, trainHits:51, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-038', horizon:5, lags:[5,6,7,8,9], bands:[2,1,0,2,1], trainN:48, trainHits:48, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-039', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,1,1,2,0], trainN:30, trainHits:30, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-040', horizon:5, lags:[5,6,7,8,9], bands:[0,0,2,2,1], trainN:26, trainHits:26, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-041', horizon:5, lags:[5,6,7,8,9], bands:[1,0,2,0,2], trainN:17, trainHits:17, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-042', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,0,2,1,2], trainN:14, trainHits:14, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-043', horizon:5, lags:[5,6,7,8,9], bands:[0,0,0,2,2], trainN:12, trainHits:12, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-044', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,0,1,0], trainN:12, trainHits:12, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-045', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,2,0,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:6, valHits:6, valRate:100.0 },
+  { id:'ZM5-046', horizon:5, lags:[5,6,7,8,9], bands:[1,2,1,0,2], trainN:49, trainHits:49, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-047', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,1,2,2,1], trainN:25, trainHits:25, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-048', horizon:5, lags:[5,6,7,8,9], bands:[0,2,0,2,1], trainN:23, trainHits:23, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-049', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,1,2,0,1], trainN:17, trainHits:17, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-050', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,0,0,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-051', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,0,1,2,1], trainN:14, trainHits:14, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-052', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,0,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:5, valHits:5, valRate:100.0 },
+  { id:'ZM5-053', horizon:5, lags:[5,6,7,8], bands:[2,2,2,1], trainN:172, trainHits:172, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-054', horizon:5, lags:[5,6,7,8,9], bands:[1,2,0,1,2], trainN:59, trainHits:59, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-055', horizon:5, lags:[5,6,7,8,9], bands:[1,2,0,2,1], trainN:55, trainHits:55, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-056', horizon:5, lags:[5,6,7,8,9], bands:[0,2,2,1,1], trainN:52, trainHits:52, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-057', horizon:5, lags:[5,6,7,8,9], bands:[2,2,0,1,1], trainN:47, trainHits:47, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-058', horizon:5, lags:[5,6,7,8,9], bands:[2,1,2,1,0], trainN:44, trainHits:44, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-059', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,2,2,0,1], trainN:26, trainHits:26, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-060', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,0,1,2,1], trainN:22, trainHits:22, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-061', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,2,2,0,0], trainN:18, trainHits:18, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-062', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,2,0,2,1], trainN:15, trainHits:15, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-063', horizon:5, lags:[5,6,7,8,9], bands:[2,1,2,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-064', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,2,1,2,0], trainN:14, trainHits:14, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-065', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,1,2,1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-066', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,2,1,1], trainN:13, trainHits:13, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-067', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,2,2,1,0], trainN:11, trainHits:11, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-068', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,2,0,1,2], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-069', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:4, valHits:4, valRate:100.0 },
+  { id:'ZM5-070', horizon:5, lags:[5,6,7,8,9], bands:[2,2,1,1,0], trainN:58, trainHits:58, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-071', horizon:5, lags:[5,6,7,8,9], bands:[1,1,2,0,2], trainN:51, trainHits:51, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-072', horizon:5, lags:[5,6,7,8,9], bands:[1,2,1,2,0], trainN:43, trainHits:43, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-073', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,1,0,2,1], trainN:30, trainHits:30, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-074', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,1,1,2,2], trainN:27, trainHits:27, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-075', horizon:5, lags:[5,6,7,8,9,10], bands:[0,1,1,1,2,2], trainN:26, trainHits:26, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-076', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,0,1,1], trainN:25, trainHits:25, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-077', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,2,0,1], trainN:24, trainHits:24, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-078', horizon:5, lags:[5,6,7,8,9], bands:[0,2,2,0,1], trainN:19, trainHits:19, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-079', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,0,0,1,1], trainN:17, trainHits:17, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-080', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,2,1,0,0], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-081', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,2,1,1,0], trainN:16, trainHits:16, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-082', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,1,2,0,2], trainN:15, trainHits:15, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-083', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,0,0,0,1], trainN:12, trainHits:12, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-084', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,1,2,0], trainN:12, trainHits:12, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-085', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,0,2,0], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-086', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,0,1,0,1], trainN:11, trainHits:11, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-087', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,1,0,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-088', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,0,1,1,2], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-089', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,2,0,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:3, valHits:3, valRate:100.0 },
+  { id:'ZM5-090', horizon:5, lags:[5,6,7,8,9], bands:[1,2,2,1,1], trainN:218, trainHits:218, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-091', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,1,1,1], trainN:134, trainHits:134, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-092', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,2,1,1,1], trainN:132, trainHits:132, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-093', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,1,2,2,1], trainN:129, trainHits:129, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-094', horizon:5, lags:[5,6,7,8,9], bands:[2,2,2,1,1], trainN:113, trainHits:113, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-095', horizon:5, lags:[5,6,7,8,9], bands:[2,1,2,2,1], trainN:91, trainHits:91, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-096', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,2,1,1,1], trainN:70, trainHits:70, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-097', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,2,1,1], trainN:68, trainHits:68, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-098', horizon:5, lags:[5,6,7,8,9], bands:[2,0,2,1,1], trainN:58, trainHits:58, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-099', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,0,2,1,1], trainN:35, trainHits:35, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-100', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,2,0,1,2], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-101', horizon:5, lags:[5,6,7,8,9,10], bands:[2,0,1,2,1,1], trainN:31, trainHits:31, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-102', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,1,0,2,2], trainN:30, trainHits:30, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-103', horizon:5, lags:[5,6,7,8,9,10], bands:[1,0,2,2,1,1], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-104', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,0,1,2], trainN:28, trainHits:28, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-105', horizon:5, lags:[5,6,7,8,9,10], bands:[0,1,1,2,1,2], trainN:27, trainHits:27, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-106', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,1,1,2], trainN:26, trainHits:26, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-107', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,0,1,1,1], trainN:24, trainHits:24, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-108', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,1,1,0,0], trainN:18, trainHits:18, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-109', horizon:5, lags:[5,6,7,8,9], bands:[2,1,0,2,2], trainN:17, trainHits:17, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-110', horizon:5, lags:[5,6,7,8,9], bands:[2,0,1,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-111', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,1,1,2,2], trainN:15, trainHits:15, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-112', horizon:5, lags:[5,6,7,8,9,10], bands:[2,2,0,1,1,0], trainN:14, trainHits:14, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-113', horizon:5, lags:[5,6,7,8,9,10], bands:[0,0,2,2,1,1], trainN:14, trainHits:14, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-114', horizon:5, lags:[5,6,7,8,9], bands:[0,1,2,2,2], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-115', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,0,0,2,1], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-116', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,2,0,1,2], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-117', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,2,2,0], trainN:13, trainHits:13, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-118', horizon:5, lags:[5,6,7,8,9], bands:[2,2,2,1,0], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-119', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,2,0,0,1], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-120', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,1,0,0,2], trainN:12, trainHits:12, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-121', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,2,0,0,2], trainN:11, trainHits:11, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-122', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,1,1,2,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-123', horizon:5, lags:[5,6,7,8,9,10], bands:[0,2,1,1,0,2], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-124', horizon:5, lags:[5,6,7,8,9,10], bands:[2,1,2,2,0,1], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-125', horizon:5, lags:[5,6,7,8,9,10], bands:[1,1,0,2,2,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 },
+  { id:'ZM5-126', horizon:5, lags:[5,6,7,8,9,10], bands:[1,2,1,2,0,0], trainN:10, trainHits:10, trainRate:100.0, valN:2, valHits:2, valRate:100.0 }
+];
+const SUPPORTED_HORIZONS = [3, 4, 5];
+let RULES_PLUS3 = ZERO_MISS_RULES.filter(r => !isRuleBlocked(r));
+
+const inputEl = document.getElementById('input');
+const newRoundInput = document.getElementById('newRoundInput');
+const roundsContainer = document.getElementById('roundsContainer');
+const restartNoticeEl = document.getElementById('restartNotice');
+const tickNoticeEl = document.getElementById('tickNotice');
+const roundsDisplay = document.getElementById('roundsDisplay');
+const latestEl = document.getElementById('latest');
+const trackerSectionEl = document.getElementById('trackerSection');
+const trackerSummaryEl = document.getElementById('trackerSummary');
+const trackerChipsEl = document.getElementById('trackerChips');
+const inputValidationEl = document.getElementById('inputValidation');
+const invalidEntriesEl = document.getElementById('invalidEntries');
+const liveInputValidationEl = document.getElementById('liveInputValidation');
+const consolidatedSummaryEl = document.getElementById('consolidatedSummary');
+
+const bandLabels = ['<2.00x', '2.00x–9.99x', '≥10.00x'];
+const bandOf = value => value < 2 ? 0 : (value < 10 ? 1 : 2);
+const fmt = value => Number(value).toFixed(2) + 'x';
+const isTargetHit = value => Number.isFinite(value) && value >= TARGET_MULTIPLIER;
+
+const PROJECTION_STORAGE_KEY = 'aviatorPlus3ProjectedHistory_v3_105';
+const ROUNDS_STORAGE_KEY = 'aviatorPlus3RoundsInput_v3_105';
+const STATUS_HISTORY_STORAGE_KEY = 'aviatorDecisionStatusHistory_v3_105';
+const projectedHistory = new Map();
+
+function saveRoundsState() { try { localStorage.setItem(ROUNDS_STORAGE_KEY, inputEl.value); } catch (e) {} }
+function restoreRoundsState() {
+  try {
+    const savedInput = localStorage.getItem(ROUNDS_STORAGE_KEY);
+    if (typeof savedInput === 'string' && savedInput.trim()) inputEl.value = savedInput;
+  } catch (e) {}
+}
+function saveProjectedHistory() { try { localStorage.setItem(PROJECTION_STORAGE_KEY, JSON.stringify([...projectedHistory.entries()])); } catch (e) {} }
+function restoreProjectedHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROJECTION_STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(entry => {
+        const roundNum = Number(entry?.[0]);
+        if (Array.isArray(entry) && Number.isInteger(roundNum) && !isBlockedTargetRound(roundNum) && entry[1] &&
+            ['pending', 'settled', 'unlocked'].includes(entry[1].status) && entry[1].hadSignal === true &&
+            Array.isArray(entry[1].patternIds) && Array.isArray(entry[1].baseValues)) {
+          const filteredIds = filterBlockedIds(entry[1].patternIds);
+          if (filteredIds.length > 0) {
+            projectedHistory.set(roundNum, { ...entry[1], round: roundNum, patternIds: filteredIds });
+          }
+        }
+      });
+    }
+  } catch (e) {}
+}
+restoreProjectedHistory();
+
+function inspectInput(raw) {
+  if (!raw || !raw.trim()) return { valid: [], invalid: [] };
+  const tokens = raw.split(/[,\s;]+/).filter(Boolean);
+  const valid = [];
+  const invalid = [];
+  tokens.forEach((token, index) => {
+    if (/^\d+(?:\.\d+)?$/.test(token)) {
+      const value = Number(token);
+      if (Number.isFinite(value) && value > 0) valid.push(value);
+      else invalid.push({ position: index + 1, value: token });
+    } else invalid.push({ position: index + 1, value: token });
+  });
+  return { valid, invalid };
+}
+const extractNumbers = raw => { const r = inspectInput(raw); return r.invalid.length ? [] : r.valid; };
+const parseValues = raw => extractNumbers(raw);
+
+function updateInputValidation() {
+  const result = inspectInput(inputEl.value);
+  if (result.invalid.length) {
+    inputEl.classList.add('invalid-input');
+    inputValidationEl.style.display = 'block';
+    invalidEntriesEl.innerHTML = '';
+    result.invalid.forEach(item => {
+      const chip = document.createElement('span');
+      chip.className = 'invalid-entry';
+      chip.textContent = `Entry ${item.position}: ${item.value}`;
+      invalidEntriesEl.appendChild(chip);
+    });
+  } else {
+    inputEl.classList.remove('invalid-input');
+    inputValidationEl.style.display = 'none';
+    invalidEntriesEl.innerHTML = '';
+  }
+  return result;
+}
+function updateLiveInputValidation() {
+  const raw = newRoundInput.value;
+  const result = inspectInput(raw);
+  if (raw.trim() && result.invalid.length) {
+    newRoundInput.classList.add('invalid-input');
+    liveInputValidationEl.style.display = 'block';
+    liveInputValidationEl.textContent = 'Invalid live entry: ' + result.invalid.map(item => item.value).join(', ') + '. Please correct it before adding.';
+  } else {
+    newRoundInput.classList.remove('invalid-input');
+    liveInputValidationEl.style.display = 'none';
+    liveInputValidationEl.textContent = '';
+  }
+  return result;
+}
+
+function evaluateCrashRisk(chronologicalValues) {
+  const n = chronologicalValues.length;
+  const reasons = [];
+  const last5 = chronologicalValues.slice(Math.max(0, n - 5));
+  const last8 = chronologicalValues.slice(Math.max(0, n - 8));
+  const subTargetIn5 = last5.filter(v => v < TARGET_MULTIPLIER).length;
+  const sub200In8 = last8.filter(v => v <= 2.00).length;
+  const sub200In5 = last5.filter(v => v <= 2.00).length;
+  const last1 = n > 0 ? chronologicalValues[n - 1] : 0;
+  const signals = [];
+  if (subTargetIn5 >= 1) signals.push(`Recent sub-${TARGET_MULTIPLIER.toFixed(2)}x round: ${subTargetIn5} in last 5`);
+  if (sub200In8 >= 3) signals.push(`Low-multiplier density: ${sub200In8} rounds ≤2.00x in last 8`);
+  if (last1 >= 19.0 && sub200In5 >= 1) signals.push(`Post-spike reversal risk: ${last1.toFixed(2)}x after a ≤2.00x round`);
+  const guardScore = signals.length;
+  const blocked = guardScore >= 2;
+  if (blocked) {
+    reasons.push(`COMBINED SAFETY GUARD: ${guardScore}/3 risk signals detected`);
+    reasons.push(...signals);
+  }
+  return { blocked, reasons, guardScore, signals };
+}
+
+function missBlacklistVeto(chronologicalValues, tailOnly = false) {
+  const n = chronologicalValues.length;
+  const reasons = [];
+  for (const rule of MISS_BLACKLIST) {
+    if (tailOnly && !Number.isFinite(rule.anyBelow)) continue;
+    const maxLag = Math.max(...rule.lags);
+    if (n < maxLag) continue;
+    let ok = true;
+    for (let i = 0; i < rule.lags.length; i++) {
+      const lag = rule.lags[i];
+      const val = chronologicalValues[n - lag];
+      if (bandOf(val) !== rule.bands[i]) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const belowThreshold = Number.isFinite(rule.anyBelow) ? TARGET_MULTIPLIER : null;
+    if (belowThreshold !== null && !rule.lags.some(lag => chronologicalValues[n - lag] < belowThreshold)) continue;
+    if (Number.isFinite(rule.anyAbove) && !rule.lags.some(lag => chronologicalValues[n - lag] >= rule.anyAbove)) continue;
+    reasons.push(`${rule.id}: ${rule.reason}`);
+  }
+  return { veto: reasons.length > 0, reasons };
+}
+
+const roundLabel = (index, total) => `R${total - index}`;
+const ruleHorizon = rule => Number.isInteger(rule.horizon) ? rule.horizon : Math.min(...(rule.lags || [3]));
+const ruleHorizonFromId = record => {
+  if (Number.isInteger(record?.horizon)) return record.horizon;
+  const firstId = Array.isArray(record?.patternIds) ? record.patternIds[0] : '';
+  if (typeof firstId === 'string') {
+    if (firstId.startsWith('ZM4-')) return 4;
+    if (firstId.startsWith('ZM5-')) return 5;
+  }
+  return 3;
+};
+const hasLag3Anchor = rule => !isRuleBlocked(rule) && Array.isArray(rule.lags) && rule.lags.length > 0 && SUPPORTED_HORIZONS.includes(ruleHorizon(rule));
+const isPlus3Qualified = rule => hasLag3Anchor(rule) && Array.isArray(rule.bands) && rule.bands.includes(2) && Number.isInteger(rule.trainN) && rule.trainN >= 10 && Number.isInteger(rule.valN) && rule.valN >= 2 && (rule.valHits / rule.valN) >= 0.99;
+
+function matchesAtTarget(chronologicalValues, targetIndex, rule, ignoreBlock = false) {
+  if (!ignoreBlock && isRuleBlocked(rule)) return false;
+  if (!Array.isArray(rule.lags) || !rule.lags.length || !Array.isArray(rule.bands) || rule.lags.length !== rule.bands.length) return false;
+  const len = chronologicalValues.length;
+  return rule.lags.every((lag, i) => {
+    const idx = targetIndex - lag;
+    if (idx < 0 || idx >= len) return false;
+    return bandOf(chronologicalValues[idx]) === rule.bands[i];
+  });
+}
+
+function pruneRulesCausingTargetMisses(values, chronological) {
+  DYNAMIC_BLOCKED_RULE_IDS.clear();
+  lastPrunedMissDetails = [];
+  const n = values.length;
+  const seenPruned = new Set();
+
+  // 1. Hardcoded target-miss pruning against TARGET_MULTIPLIER (>=1.05x)
+  for (const blockedTarget of HARDCODED_BLOCKED_TARGETS) {
+    if (blockedTarget > n) continue;
+    const actual = values[n - blockedTarget];
+    if (!Number.isFinite(actual) || isTargetHit(actual)) continue;
+    for (const h of SUPPORTED_HORIZONS) {
+      const k = blockedTarget - h;
+      if (k < 1 || k > n) continue;
+      const stepChrono = chronological.slice(0, k);
+      for (const rule of ZERO_MISS_RULES) {
+        if (ruleHorizon(rule) === h && matchesAtTarget(stepChrono, blockedTarget - 1, rule, true)) {
+          DYNAMIC_BLOCKED_RULE_IDS.add(rule.id);
+          const key = `${rule.id}:${blockedTarget}`;
+          if (!seenPruned.has(key)) {
+            seenPruned.add(key);
+            lastPrunedMissDetails.push({ id: rule.id, target: blockedTarget, actual });
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Dynamic settled-miss pruning across the entire replay window against TARGET_MULTIPLIER (>=1.05x)
+  for (let k = 1; k <= n; k++) {
+    const stepChrono = chronological.slice(0, k);
+    for (const h of SUPPORTED_HORIZONS) {
+      const targetRound = k + h;
+      if (targetRound > n) continue;
+      const actual = values[n - targetRound];
+      if (!Number.isFinite(actual) || isTargetHit(actual)) continue;
+      for (const rule of ZERO_MISS_RULES) {
+        if (HARDCODED_BLOCKED_RULE_IDS.has(rule.id)) continue;
+        if (ruleHorizon(rule) === h && matchesAtTarget(stepChrono, targetRound - 1, rule, true)) {
+          DYNAMIC_BLOCKED_RULE_IDS.add(rule.id);
+          const key = `${rule.id}:${targetRound}`;
+          if (!seenPruned.has(key)) {
+            seenPruned.add(key);
+            lastPrunedMissDetails.push({ id: rule.id, target: targetRound, actual });
+          }
+        }
+      }
+    }
+  }
+
+  RULES_PLUS3 = ZERO_MISS_RULES.filter(r => !isRuleBlocked(r));
+}
+
+function scrubBlockedPatternsFromHistory() {
+  let changed = false;
+  for (const [round, record] of projectedHistory.entries()) {
+    if (!record || !Array.isArray(record.patternIds)) continue;
+    const filtered = filterBlockedIds(record.patternIds);
+    if (filtered.length !== record.patternIds.length) {
+      changed = true;
+      if (!filtered.length) {
+        projectedHistory.delete(round);
+      } else {
+        record.patternIds = filtered;
+      }
+    }
+  }
+  if (changed) saveProjectedHistory();
+}
+
+function getQualifiedRulesForChrono(chrono, targetRound) {
+  if (isBlockedTargetRound(targetRound)) {
+    return { crashRisk: evaluateCrashRisk(chrono), matches: [], qualified: [], blacklist: { veto: false, reasons: [] }, signals: [] };
+  }
+  const crashRisk = evaluateCrashRisk(chrono);
+  const horizon = targetRound - chrono.length;
+  const matches = RULES_PLUS3.filter(r =>
+    hasLag3Anchor(r) &&
+    ruleHorizon(r) === horizon &&
+    matchesAtTarget(chrono, targetRound - 1, r)
+  );
+  const qualified = matches
+    .filter(isPlus3Qualified)
+    .sort((a, b) => (b.valN - a.valN) || (b.valRate - a.valRate));
+  const allZM = qualified.length > 0 && qualified.every(r => r.id.startsWith('ZM'));
+  const blacklist = allZM ? missBlacklistVeto(chrono, true) : missBlacklistVeto(chrono, false);
+  const signals = (crashRisk.blocked || blacklist.veto) ? [] : qualified;
+  return { crashRisk, matches, qualified, blacklist, signals };
+}
+
+const conditionIndices = rule => rule.lags.map(lag => lag - ruleHorizon(rule));
+function conditionTags(values, rule) {
+  const total = values.length;
+  const h = ruleHorizon(rule);
+  return rule.lags.map((lag, i) => {
+    const index = lag - h;
+    return `<span class="tag">${roundLabel(index, total)}: ${fmt(values[index])} (${bandLabels[rule.bands[i]]})</span>`;
+  }).join('');
+}
+
+function projectionBelongsToSequence(record, values) {
+  if (!record || !Array.isArray(record.baseValues) || values.length < record.baseValues.length) return false;
+  const suffix = values.slice(values.length - record.baseValues.length);
+  return suffix.every((v, i) => Math.abs(v - record.baseValues[i]) < 1e-9);
+}
+function pruneUnrelatedProjections(values) {
+  let changed = false;
+  for (const [round, record] of projectedHistory.entries()) {
+    if (isBlockedTargetRound(round) || !projectionBelongsToSequence(record, values)) {
+      projectedHistory.delete(round);
+      changed = true;
+    }
+  }
+  if (changed) saveProjectedHistory();
+}
+function settlePendingProjections(values) {
+  const changed = [];
+  for (const [round, record] of projectedHistory.entries()) {
+    if (isBlockedTargetRound(round)) { projectedHistory.delete(round); continue; }
+    if (record.status !== 'pending' || round > values.length || !projectionBelongsToSequence(record, values)) continue;
+    const cleanIds = filterBlockedIds(record.patternIds);
+    if (!cleanIds.length) { projectedHistory.delete(round); continue; }
+    record.patternIds = cleanIds;
+    const actual = values[values.length - round];
+    if (!Number.isFinite(actual)) continue;
+    record.status = 'settled';
+    record.actual = actual;
+    record.passed = isTargetHit(actual);
+    changed.push(record);
+  }
+  if (changed.length) saveProjectedHistory();
+  return changed.sort((a, b) => a.round - b.round);
+}
+
+function recordPreTargetGuards(values, chronological) {
+  let changed = false;
+  for (const [targetRound, record] of projectedHistory.entries()) {
+    if (isBlockedTargetRound(targetRound)) { projectedHistory.delete(targetRound); changed = true; continue; }
+    if (!projectionBelongsToSequence(record, values)) continue;
+    if (!record.preGuards || typeof record.preGuards !== 'object') { record.preGuards = {}; changed = true; }
+    const horizon = ruleHorizonFromId(record);
+    const baseRound = Number(record.baseRound) || (targetRound - horizon);
+    const maxPreRound = Math.min(targetRound - 1, values.length);
+    for (let r = baseRound + 1; r <= maxPreRound; r++) {
+      if (r < 1) continue;
+      const riskAtRound = evaluateCrashRisk(chronological.slice(0, r));
+      const actualVal = values[values.length - r];
+      const updatedGuard = {
+        round: r,
+        actual: actualVal,
+        targetPassed: isTargetHit(actualVal),
+        safe: !riskAtRound.blocked,
+        reasons: riskAtRound.reasons
+      };
+      if (JSON.stringify(record.preGuards[r]) !== JSON.stringify(updatedGuard)) {
+        record.preGuards[r] = updatedGuard;
+        changed = true;
+      }
+    }
+    const intermediateChecks = [];
+    for (let r = baseRound + 1; r <= targetRound - 1; r++) {
+      if (record.preGuards[r]) intermediateChecks.push(record.preGuards[r]);
+    }
+    const failedRound = intermediateChecks.find(check => check && check.targetPassed === false);
+    const guardedRound = intermediateChecks.find(check => check && check.safe === false);
+    const cancelRound = failedRound || guardedRound;
+    if (record.status === 'pending' && cancelRound) {
+      record.status = 'unlocked';
+      record.unlockedAt = cancelRound.round;
+      record.unlockReason = failedRound
+        ? `R${failedRound.round} settled below ${TARGET_MULTIPLIER.toFixed(2)}x`
+        : `Combined safety guard tripped at R${guardedRound.round}: ${guardedRound.reasons.join('; ')}`;
+      changed = true;
+    }
+  }
+  if (changed) saveProjectedHistory();
+}
+
+function replayStepByStepProjections(values, chronological) {
+  const n = values.length;
+  for (let k = 1; k <= n; k++) {
+    const stepChrono = chronological.slice(0, k);
+    const stepValues = stepChrono.slice().reverse();
+    for (const h of SUPPORTED_HORIZONS) {
+      const stepTarget = k + h;
+      if (isBlockedTargetRound(stepTarget)) continue;
+      const { signals: stepSignals } = getQualifiedRulesForChrono(stepChrono, stepTarget);
+      const cleanSignals = stepSignals.filter(r => !isRuleBlocked(r));
+      if (!cleanSignals.length) continue;
+      const existing = projectedHistory.get(stepTarget);
+      const sameStepBase = existing && Array.isArray(existing.baseValues) &&
+        existing.baseValues.length === stepValues.length &&
+        existing.baseValues.every((v, idx) => Math.abs(v - stepValues[idx]) < 1e-9);
+      const newIds = cleanSignals.map(r => r.id);
+      if (existing && existing.status === 'settled' && sameStepBase) {
+        existing.baseRound = k;
+        existing.horizon = h;
+        existing.patternIds = filterBlockedIds([...new Set([...(existing.patternIds || []), ...newIds])]);
+        existing.hadSignal = existing.patternIds.length > 0;
+      } else if (existing && existing.status === 'unlocked' && sameStepBase) {
+        continue;
+      } else if (existing && existing.status === 'pending' && Number(existing.baseRound) !== k) {
+        existing.patternIds = filterBlockedIds([...new Set([...(existing.patternIds || []), ...newIds])]);
+      } else if (!existing) {
+        projectedHistory.set(stepTarget, {
+          round: stepTarget, baseRound: k, horizon: h,
+          patternIds: newIds, hadSignal: true, baseValues: stepValues.slice(),
+          status: 'pending', preGuards: {}
+        });
+      }
+    }
+  }
+}
+
+function getPreGuardForRound(round, values) {
+  for (const [targetRound, record] of projectedHistory.entries()) {
+    if (!projectionBelongsToSequence(record, values)) continue;
+    if (round < targetRound && record.preGuards && record.preGuards[round]) return record.preGuards[round];
+  }
+  return null;
+}
+function getArmedTrackers(values, crashRisk) {
+  const armed = [];
+  for (const [round, record] of projectedHistory.entries()) {
+    if (isBlockedTargetRound(round)) continue;
+    if (record.status !== 'pending' || !projectionBelongsToSequence(record, values)) continue;
+    const ticksRemaining = round - values.length;
+    if (ticksRemaining >= 1 && ticksRemaining <= 5) {
+      armed.push({ round, record, ticksRemaining, interimBlocked: crashRisk.blocked, interimReasons: crashRisk.reasons });
+    }
+  }
+  return armed.sort((a, b) => a.round - b.round);
+}
+
+function renderRoundStrip(values, triggerIndices, hasSignal, armedList, activeSignals = []) {
+  const n = values.length;
+  const lockedByRound = new Map(armedList.map(a => [a.round, a.record]));
+  const activeByTarget = new Map();
+  activeSignals.forEach(sig => {
+    const tr = n + ruleHorizon(sig);
+    if (isBlockedTargetRound(tr)) return;
+    if (!activeByTarget.has(tr)) activeByTarget.set(tr, []);
+    activeByTarget.get(tr).push(sig);
+  });
+  const future = [5, 4, 3, 2, 1].map(offset => {
+    const rNum = n + offset;
+    const isLocked = lockedByRound.has(rNum);
+    const hasNew = activeByTarget.has(rNum);
+    const rec = lockedByRound.get(rNum) || (hasNew ? { patternIds: activeByTarget.get(rNum).map(r => r.id) } : null);
+    const cls = (isLocked || hasNew) ? 'projected-best' : (offset <= 2 ? 'projected-tick' : 'projected-none');
+    const lbl = (isLocked || hasNew)
+      ? `R${rNum} ${offset === 1 ? 'TARGET' : 'LOCKED'} · ${formatLockedTargetPriorityBadge(rec)}`
+      : `R${rNum} (+${offset})`;
+    const val = (isLocked || hasNew)
+      ? (offset === 1 ? `Enter ≥${TARGET_MULTIPLIER.toFixed(2)}x` : `Target ≥${TARGET_MULTIPLIER.toFixed(2)}x`)
+      : (offset === 1 ? 'Next' : (offset === 2 ? 'Pending' : '—'));
+    return `<div class="round-pill ${cls}"><span class="r-num">${lbl}</span><span class="r-val">${val}</span></div>`;
+  }).join('');
+  const observed = values.map((value, index) => {
+    const round = n - index;
+    const rec = projectedHistory.get(round);
+    const settled = !isBlockedTargetRound(round) && rec && projectionBelongsToSequence(rec, values) && rec.status === 'settled';
+    const preGuard = getPreGuardForRound(round, values);
+    const interimMark = preGuard && typeof preGuard.targetPassed === 'boolean'
+      ? `<span class="outcome-mark ${preGuard.targetPassed ? 'hit' : 'miss'}" title="R+1/R+2 confirmation: ${preGuard.targetPassed ? 'passed' : 'failed'}">${preGuard.targetPassed ? '✓' : '✕'}</span>`
+      : '';
+    const mark = settled ? `<span class="outcome-mark ${rec.passed ? 'hit' : 'miss'}">${rec.passed ? '✓' : '✕'}</span>` : interimMark;
+    const guardMark = preGuard
+      ? `<span class="guard-mark ${preGuard.safe ? 'safe' : 'tripped'}" title="${escapeHtml(preGuard.safe ? 'Safety guard passed' : preGuard.reasons.join('; '))}">${preGuard.safe ? '✓' : '✕'}</span>`
+      : '';
+    return `<div class="round-pill b-${bandOf(value)} ${triggerIndices.has(index) ? 'trigger' : ''}"><span class="r-num">${roundLabel(index, n)}</span><span class="r-val">${fmt(value)}</span>${guardMark}${mark}</div>`;
+  }).join('');
+  roundsDisplay.innerHTML = future + observed;
+  roundsDisplay.scrollLeft = 0;
+}
+
+function renderTracker(values) {
+  const realized = [...projectedHistory.values()].filter(r => !isBlockedTargetRound(r.round) && r.status === 'settled' && r.round <= values.length && projectionBelongsToSequence(r, values)).sort((a, b) => a.round - b.round);
+  if (!realized.length) { trackerSectionEl.style.display = 'none'; return; }
+  trackerSectionEl.style.display = 'block';
+  const passed = realized.filter(i => i.passed).length;
+  trackerSummaryEl.textContent = `${realized.length} settled R+3/R+4/R+5 target(s): ${passed} hit ≥${TARGET_MULTIPLIER.toFixed(2)}x, ${realized.length - passed} missed · ${DYNAMIC_BLOCKED_RULE_IDS.size} miss-causing pattern(s) pruned.`;
+  trackerChipsEl.innerHTML = realized.slice(-24).reverse().map(i => `<span class="tracker-chip ${i.passed ? 'hit' : 'miss'}">${i.passed ? '✓' : '✕'} R${i.round} (${fmt(i.actual)})</span>`).join('');
+}
+
+function renderPattern(rule, values, isBest = false) {
+  const valRate = (rule.valHits / rule.valN) * 100;
+  const h = ruleHorizon(rule);
+  const targetR = values.length + h;
+  return `
+    <div class="pattern-match ${isBest ? 'step-best' : ''}">
+      <h4>Pattern ${escapeHtml(rule.id)} <span class="badge">R+${h}</span> <span class="badge good">${valRate.toFixed(2)}% validation (${rule.valHits}/${rule.valN})</span>${isBest ? ' <span class="badge best">★ Top Pick</span>' : ''}</h4>
+      <p class="small"><strong>Target R${targetR} (≥${TARGET_MULTIPLIER.toFixed(2)}x)</strong> · Training: ${rule.trainHits}/${rule.trainN} (${rule.trainRate.toFixed(2)}%)</p>
+      <div class="tag-list">${conditionTags(values, rule)}</div>
+    </div>`;
+}
+
+let activeExampleId = null;
+const previousPreLockStates = new Map();
+
+function evaluateSingleRuleAtWindow(rule, chronologicalValues, windowStart, windowEnd) {
+  if (isRuleBlocked(rule)) return null;
+  const n = chronologicalValues.length;
+  if (windowStart < 0 || windowEnd <= windowStart || windowEnd > n) return null;
+  const windowLen = windowEnd - windowStart;
+  const maxLag = Math.max(...rule.lags);
+  const requiredRoundsToEvaluate = Math.max(1, maxLag - 2);
+  const additionalRoundsNeeded = Math.max(0, requiredRoundsToEvaluate - windowLen);
+  if (additionalRoundsNeeded <= 0) return null;
+  const evaluationWindowLen = windowLen + additionalRoundsNeeded;
+  const satisfiedConditions = [];
+  for (let i = 0; i < rule.lags.length; i++) {
+    const lag = rule.lags[i];
+    const expectedBand = rule.bands[i];
+    const offsetInWindow = (evaluationWindowLen + 2) - lag;
+    if (offsetInWindow >= 0 && offsetInWindow < windowLen) {
+      const actualVal = chronologicalValues[windowStart + offsetInWindow];
+      if (bandOf(actualVal) === expectedBand) {
+        satisfiedConditions.push({ lag, expectedBand, round: windowStart + offsetInWindow + 1, actualVal });
+      } else {
+        return null;
+      }
+    }
+  }
+  if (!satisfiedConditions.length) return null;
+  const evaluationRound = n + additionalRoundsNeeded;
+  return {
+    rule,
+    status: additionalRoundsNeeded === 1 ? 'APPROACHING' : 'DEVELOPING',
+    windowStart, windowEnd,
+    matchedCount: satisfiedConditions.length,
+    totalConditions: rule.lags.length,
+    satisfiedConditions,
+    additionalRoundsNeeded,
+    evaluationRound,
+    projectedTargetRound: evaluationRound + 3
+  };
+}
+
+function evaluateSingleRulePreLock(rule, chronologicalValues) {
+  if (isRuleBlocked(rule)) return null;
+  const n = chronologicalValues.length;
+  if (!n) return null;
+  const maxLag = Math.max(...rule.lags);
+  const requiredRoundsToEvaluate = Math.max(1, maxLag - 2);
+  const additionalRoundsNeeded = Math.max(0, requiredRoundsToEvaluate - n);
+  const evaluationRound = n + additionalRoundsNeeded;
+  const projectedTargetRound = evaluationRound + 3;
+  const satisfiedConditions = [];
+  const outstandingConditions = [];
+  for (let i = 0; i < rule.lags.length; i++) {
+    const lag = rule.lags[i];
+    const expectedBand = rule.bands[i];
+    const chronoIdx = (evaluationRound + 2) - lag;
+    if (chronoIdx >= 0 && chronoIdx < n) {
+      const actualVal = chronologicalValues[chronoIdx];
+      if (bandOf(actualVal) === expectedBand) {
+        satisfiedConditions.push({ lag, expectedBand, round: chronoIdx + 1, actualVal });
+      } else {
+        return { rule, status: 'PATTERN BROKEN', matchedCount: satisfiedConditions.length, totalConditions: rule.lags.length, satisfiedConditions, outstandingConditions, additionalRoundsNeeded, evaluationRound, projectedTargetRound };
+      }
+    } else {
+      outstandingConditions.push({ lag, expectedBand, futureRound: chronoIdx + 1 });
+    }
+  }
+  if (additionalRoundsNeeded === 0) {
+    const fullMatch = matchesAtTarget(chronologicalValues, n + 2, rule);
+    return {
+      rule,
+      status: fullMatch ? 'QUALIFIED' : 'PATTERN BROKEN',
+      matchedCount: fullMatch ? rule.lags.length : satisfiedConditions.length,
+      totalConditions: rule.lags.length,
+      satisfiedConditions,
+      outstandingConditions: fullMatch ? [] : outstandingConditions,
+      additionalRoundsNeeded: 0,
+      evaluationRound: n,
+      projectedTargetRound: n + 3
+    };
+  }
+  if (!satisfiedConditions.length) return null;
+  return {
+    rule,
+    status: additionalRoundsNeeded === 1 ? 'APPROACHING' : 'DEVELOPING',
+    matchedCount: satisfiedConditions.length,
+    totalConditions: rule.lags.length,
+    satisfiedConditions,
+    outstandingConditions,
+    additionalRoundsNeeded,
+    evaluationRound,
+    projectedTargetRound
+  };
+}
+
+function evaluateAllPreLockAdvisories(chronologicalValues) {
+  const n = chronologicalValues.length;
+  const qualifiedRules = RULES_PLUS3.filter(isPlus3Qualified);
+  const developing = [];
+  const brokenTracked = [];
+  const seenOccurrences = new Set();
+
+  for (const rule of qualifiedRules) {
+    const signature = `${rule.lags.join(',')}|${rule.bands.join(',')}`;
+    let hadActiveOccurrence = false;
+    for (let windowStart = 0; windowStart < n; windowStart++) {
+      const occ = evaluateSingleRuleAtWindow(rule, chronologicalValues, windowStart, n);
+      if (occ) {
+        hadActiveOccurrence = true;
+        const occKey = `${signature}@${occ.windowStart}->${occ.windowEnd}:${occ.additionalRoundsNeeded}:${occ.projectedTargetRound}`;
+        if (!seenOccurrences.has(occKey)) {
+          seenOccurrences.add(occKey);
+          developing.push(occ);
+        }
+      }
+    }
+    const prevStatus = previousPreLockStates.get(rule.id);
+    if (hadActiveOccurrence) {
+      previousPreLockStates.set(rule.id, 'DEVELOPING');
+    } else {
+      const latestCheck = evaluateSingleRulePreLock(rule, chronologicalValues);
+      if (prevStatus && prevStatus !== 'PATTERN BROKEN') {
+        brokenTracked.push({
+          rule, status: 'PATTERN BROKEN',
+          matchedCount: latestCheck ? latestCheck.matchedCount : 0,
+          totalConditions: rule.lags.length,
+          satisfiedConditions: latestCheck ? latestCheck.satisfiedConditions : [],
+          outstandingConditions: latestCheck ? latestCheck.outstandingConditions : [],
+          additionalRoundsNeeded: latestCheck ? latestCheck.additionalRoundsNeeded : 0,
+          evaluationRound: latestCheck ? latestCheck.evaluationRound : n,
+          projectedTargetRound: latestCheck ? latestCheck.projectedTargetRound : n + 3
+        });
+      }
+      previousPreLockStates.delete(rule.id);
+    }
+  }
+
+  developing.sort((a, b) => {
+    if (a.additionalRoundsNeeded !== b.additionalRoundsNeeded) return a.additionalRoundsNeeded - b.additionalRoundsNeeded;
+    const aValRate = a.rule.valN > 0 ? a.rule.valHits / a.rule.valN : 0;
+    const bValRate = b.rule.valN > 0 ? b.rule.valHits / b.rule.valN : 0;
+    if (bValRate !== aValRate) return bValRate - aValRate;
+    if (b.rule.valN !== a.rule.valN) return b.rule.valN - a.rule.valN;
+    const aTrainRate = a.rule.trainN > 0 ? a.rule.trainHits / a.rule.trainN : 0;
+    const bTrainRate = b.rule.trainN > 0 ? b.rule.trainHits / b.rule.trainN : 0;
+    if (bTrainRate !== aTrainRate) return bTrainRate - aTrainRate;
+    if (b.rule.trainN !== a.rule.trainN) return b.rule.trainN - a.rule.trainN;
+    const aComp = a.totalConditions > 0 ? a.matchedCount / a.totalConditions : 0;
+    const bComp = b.totalConditions > 0 ? b.matchedCount / b.totalConditions : 0;
+    if (bComp !== aComp) return bComp - aComp;
+    if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+    if (a.projectedTargetRound !== b.projectedTargetRound) return a.projectedTargetRound - b.projectedTargetRound;
+    if (a.evaluationRound !== b.evaluationRound) return a.evaluationRound - b.evaluationRound;
+    if (a.windowStart !== b.windowStart) return a.windowStart - b.windowStart;
+    return a.rule.id.localeCompare(b.rule.id);
+  });
+
+  return { developing, brokenTracked };
+}
+
+const HISTORICAL_PRIORITY_CACHE = new Map();
+function computeHistoricalPatternMetrics(rule) {
+  if (!rule || !rule.id) return null;
+  if (HISTORICAL_PRIORITY_CACHE.has(rule.id)) return HISTORICAL_PRIORITY_CACHE.get(rule.id);
+  const trainSampleSize = Number.isFinite(Number(rule.trainN)) ? Number(rule.trainN) : 0;
+  const validationSampleSize = Number.isFinite(Number(rule.valN)) ? Number(rule.valN) : 0;
+  const validationHits = Number.isFinite(Number(rule.valHits)) ? Number(rule.valHits) : 0;
+  const totalHistoricalOccurrences = trainSampleSize + validationSampleSize;
+  const validationHitPercentage = validationSampleSize > 0 ? (validationHits / validationSampleSize) * 100 : 0;
+  let priorityTier = 3, priorityLabel = '3 – LOW FREQUENCY';
+  if (totalHistoricalOccurrences >= 100 && validationSampleSize >= 10 && validationHitPercentage >= 99) {
+    priorityTier = 1; priorityLabel = '1 – HIGH FREQUENCY';
+  } else if (totalHistoricalOccurrences >= 40 && validationSampleSize >= 5 && validationHitPercentage >= 99) {
+    priorityTier = 2; priorityLabel = '2 – MEDIUM FREQUENCY';
+  }
+  const metrics = { patternId: rule.id, totalHistoricalOccurrences, validationSampleSize, validationHitPercentage, priorityTier, priorityLabel };
+  HISTORICAL_PRIORITY_CACHE.set(rule.id, metrics);
+  return metrics;
+}
+const formatValidationPercent = m => !m ? '0%' : (Number.isInteger(m.validationHitPercentage) ? `${m.validationHitPercentage}%` : `${m.validationHitPercentage.toFixed(1)}%`);
+const formatCompactPriorityToken = h => !h ? 'LOW' : (h.priorityTier === 1 ? 'HIGH' : (h.priorityTier === 2 ? 'MEDIUM' : 'LOW'));
+
+function buildCompactPreLockSummary(developingList) {
+  if (!developingList || !developingList.length) return '';
+  const top = developingList[0];
+  const fallbackRangeLabels = { 0: '<2.00x', 1: '2.00–9.99x', 2: '≥10.00x' };
+  const seqStr = `[${top.rule.bands.map(b => fallbackRangeLabels[(b === 0 || b === 1 || b === 2) ? b : 0]).join(', ')}]`;
+  const hist = computeHistoricalPatternMetrics(top.rule);
+  return [
+    'PRE-LOCK PRIORITY',
+    '',
+    `${seqStr}  ${top.matchedCount}/${top.totalConditions} MATCHED  ${top.additionalRoundsNeeded} LEFT → R${top.projectedTargetRound}`,
+    hist ? `Pattern Priority: ${hist.priorityLabel}` : '',
+    hist ? `Historical Frequency: ${hist.totalHistoricalOccurrences} occurrences` : '',
+    hist ? `Historical Validation: ${formatValidationPercent(hist)}` : ''
+  ].filter(Boolean).join('\n');
+}
+
+function renderStructuredPreLockLines(developingList, newlySettledList) {
+  if (!developingList || !developingList.length) return '';
+  const top = developingList[0];
+  const hist = computeHistoricalPatternMetrics(top.rule);
+  const categoryRangeMap = {
+    0: { text: '<2.00x', cls: 'lbl-blue' },
+    1: { text: '2.00–9.99x', cls: 'lbl-purple' },
+    2: { text: '≥10.00x', cls: 'lbl-pink' }
+  };
+  const matchedLags = new Set(Array.isArray(top.satisfiedConditions) ? top.satisfiedConditions.map(c => c.lag) : []);
+  const matchedIndices = [];
+  for (let i = 0; i < top.rule.lags.length; i++) {
+    if (matchedLags.has(top.rule.lags[i])) matchedIndices.push(i);
+  }
+  const activeIdx = (top.status !== 'PATTERN BROKEN' && matchedIndices.length > 0) ? Math.min(...matchedIndices) : -1;
+  const seqBoxesHtml = top.rule.bands.map((band, idx) => {
+    const entry = categoryRangeMap[(band === 0 || band === 1 || band === 2) ? band : 0];
+    const stateCls = idx === activeIdx ? ' is-active' : (matchedLags.has(top.rule.lags[idx]) ? ' is-matched' : '');
+    return `<span class="prelock-box ${entry.cls}${stateCls}">${entry.text}</span>`;
+  }).join('');
+  const prioToken = formatCompactPriorityToken(hist);
+  const prioClass = hist ? `prelock-prio-${hist.priorityTier}` : 'prelock-prio-3';
+  const freqStr = hist ? `${hist.totalHistoricalOccurrences}` : '0';
+  const valStr = hist ? formatValidationPercent(hist) : '0%';
+  let settledLine = '';
+  if (newlySettledList && newlySettledList.length) {
+    const s = newlySettledList[newlySettledList.length - 1];
+    settledLine = `<div class="prelock-line"><span>R${s.round}:</span><span class="${s.passed ? 'prelock-hit' : 'prelock-miss'}">${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${escapeHtml(s.patternIds.join(', '))}</span></div>`;
+  }
+  return `<div class="prelock-lines-card" aria-label="Pre-Lock Priority">` +
+    `<div class="prelock-line-title">PRE-LOCK PRIORITY</div>` +
+    `<div class="prelock-line" style="align-items:center;"><span>Pattern:</span><span class="prelock-seq" role="img" aria-label="Pattern sequence">${seqBoxesHtml}</span></div>` +
+    `<div class="prelock-line"><span>Progress:</span><span>${top.matchedCount}/${top.totalConditions} MATCHED</span><span class="prelock-sep">|</span><span>Remaining:</span><span>${top.additionalRoundsNeeded}</span></div>` +
+    `<div class="prelock-line"><span>Evaluation:</span><span>R${top.projectedTargetRound}</span></div>` +
+    `<div class="prelock-line"><span>Historical Priority:</span><span class="${prioClass}">${prioToken}</span><span class="prelock-sep">|</span><span>Freq:</span><span>${freqStr}</span><span class="prelock-sep">|</span><span>Validation:</span><span>${valStr}</span></div>` +
+    settledLine + `</div>`;
+}
+
+const decisionStatusHistory = [];
+function saveDecisionStatusHistory() { try { localStorage.setItem(STATUS_HISTORY_STORAGE_KEY, JSON.stringify(decisionStatusHistory)); } catch (e) {} }
+function restoreDecisionStatusHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATUS_HISTORY_STORAGE_KEY) || '[]');
+    if (Array.isArray(raw)) {
+      decisionStatusHistory.length = 0;
+      raw.forEach(item => {
+        const rNum = Number(item?.round);
+        if (item && Number.isInteger(rNum) && !isBlockedTargetRound(rNum) && typeof item.event === 'string' && item.event.trim()) {
+          decisionStatusHistory.push({ round: rNum, event: item.event.trim(), reason: typeof item.reason === 'string' ? item.reason : '' });
+        }
+      });
+    }
+  } catch (e) {}
+}
+restoreDecisionStatusHistory();
+
+function appendStatusEvent(round, event, reason = '') {
+  const rNum = Number(round);
+  if (!Number.isInteger(rNum) || rNum < 1 || !event) return;
+  const cleanReason = reason ? String(reason).trim() : '';
+  const top = decisionStatusHistory[0];
+  if (top && top.round === rNum && top.event === event && top.reason === cleanReason) return;
+  decisionStatusHistory.unshift({ round: rNum, event, reason: cleanReason });
+  if (decisionStatusHistory.length > 80) decisionStatusHistory.length = 80;
+  saveDecisionStatusHistory();
+}
+
+function getTopPriorityRuleFromIds(patternIds) {
+  const ids = filterBlockedIds(patternIds);
+  if (!ids.length) return null;
+  const ruleMap = new Map(RULES_PLUS3.map(r => [r.id, r]));
+  return ids.map(id => ruleMap.get(id)).filter(Boolean).sort((a, b) => {
+    const ha = computeHistoricalPatternMetrics(a), hb = computeHistoricalPatternMetrics(b);
+    const ta = ha ? ha.priorityTier : 3, tb = hb ? hb.priorityTier : 3;
+    if (ta !== tb) return ta - tb;
+    const fa = ha ? ha.totalHistoricalOccurrences : 0, fb = hb ? hb.totalHistoricalOccurrences : 0;
+    if (fb !== fa) return fb - fa;
+    return (b.valN - a.valN) || (b.valRate - a.valRate) || (b.trainN - a.trainN);
+  })[0] || null;
+}
+
+function formatLockedTargetPriorityBadge(record) {
+  const topRule = getTopPriorityRuleFromIds(record?.patternIds);
+  const hist = topRule ? computeHistoricalPatternMetrics(topRule) : null;
+  if (!hist) return '';
+  return hist.priorityTier === 1 ? '★★★ HIGH' : (hist.priorityTier === 2 ? '★★ MEDIUM' : '★ LOW');
+}
+function getOriginatingPatternLabel(record) {
+  const topRule = getTopPriorityRuleFromIds(record?.patternIds);
+  const hist = topRule ? computeHistoricalPatternMetrics(topRule) : null;
+  return hist ? formatCompactPriorityToken(hist) : 'LOW';
+}
+
+function renderConsolidatedSummaries({ n, values, chronological, targetRound, lockedTarget, activeSignals, crashRisk, blacklist, preLockSummary, newlySettled, recentlyUnlocked }) {
+  const devList = (preLockSummary && Array.isArray(preLockSummary.developing)) ? preLockSummary.developing : [];
+  const devCount = devList.length;
+  const topDev = devCount ? devList[0] : null;
+  let projOffsetLabel = 'R+3', activeTargetRound = targetRound;
+  if (lockedTarget) {
+    projOffsetLabel = `R+${Math.max(1, Math.min(3, lockedTarget.round - n))}`;
+    activeTargetRound = lockedTarget.round;
+  } else if (activeSignals.length) {
+    projOffsetLabel = 'R+3'; activeTargetRound = targetRound;
+  } else if (topDev) {
+    projOffsetLabel = `R+${Math.max(1, Math.min(3, topDev.projectedTargetRound - n))}`;
+    activeTargetRound = topDev.projectedTargetRound;
+  }
+  const projectionStatus = lockedTarget ? (lockedTarget.interimBlocked ? 'LOCKED (GUARD ALERT)' : 'LOCKED') : (activeSignals.length ? 'SIGNAL ACTIVE' : 'UNLOCKED');
+  const preLockStatus = devCount ? `${topDev.status} (${devCount} ${devCount === 1 ? 'pattern' : 'patterns'} developing)` : 'NONE (0 patterns developing)';
+  const nextEvalRound = activeSignals.length ? `R${n}` : (topDev ? `R${topDev.evaluationRound}` : `R${n + 1}`);
+  const latestSignalText = activeSignals.length ? `${activeSignals.map(r => r.id).join(', ')} → R${targetRound}` : (lockedTarget ? `${lockedTarget.record.patternIds.join(', ')} → R${lockedTarget.round}` : 'No New Signal');
+  const decisionText = lockedTarget ? (lockedTarget.interimBlocked ? 'HOLD / GUARD ALERT' : `TARGET R${lockedTarget.round} (≥${TARGET_MULTIPLIER.toFixed(2)}x)`) : (activeSignals.length ? `TARGET R${targetRound} (≥${TARGET_MULTIPLIER.toFixed(2)}x)` : (crashRisk.blocked ? 'BLOCKED (WAIT)' : (blacklist.veto ? 'RESTRICTED (WAIT)' : 'WAIT')));
+
+  const projHtml = `<div class="summary-block">
+    <div class="summary-block-title">1. PROJECTION SUMMARY</div>
+    <div class="summary-line"><span class="summary-lbl">Projected Round:</span><span class="summary-val accent">${projOffsetLabel} → R${activeTargetRound}</span><span class="summary-lbl">· Target Round:</span><span class="summary-val">R${activeTargetRound}</span><span class="summary-lbl">· Target:</span><span class="summary-val">≥${TARGET_MULTIPLIER.toFixed(2)}x</span></div>
+    <div class="summary-line"><span class="summary-lbl">Status:</span><span class="summary-val ${lockedTarget ? 'good' : (activeSignals.length ? 'accent' : 'warn')}">${escapeHtml(projectionStatus)}</span><span class="summary-lbl">· Pre-Lock:</span><span class="summary-val">${escapeHtml(preLockStatus)}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Next Evaluation:</span><span class="summary-val">${nextEvalRound}</span><span class="summary-lbl">· Latest Signal:</span><span class="summary-val">${escapeHtml(latestSignalText)}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Decision:</span><span class="summary-val ${activeSignals.length || (lockedTarget && !lockedTarget.interimBlocked) ? 'good' : (crashRisk.blocked ? 'bad' : 'warn')}">${escapeHtml(decisionText)}</span></div>
+  </div>`;
+
+  const last5 = chronological.slice(Math.max(0, n - 5));
+  const last8 = chronological.slice(Math.max(0, n - 8));
+  const subTargetIn5 = last5.filter(v => v < TARGET_MULTIPLIER).length;
+  const sub200In8 = last8.filter(v => v <= 2.00).length;
+  const guardStatus = crashRisk.blocked ? 'BLOCKED' : (crashRisk.guardScore === 1 ? 'CAUTION' : (blacklist.veto ? 'RESTRICTED' : 'CLEAR'));
+  const targetLockPolicy = crashRisk.blocked ? 'BLOCKED' : (blacklist.veto ? 'RESTRICTED' : 'PERMITTED');
+  const guardReason = crashRisk.blocked ? crashRisk.reasons.join('; ') : (blacklist.veto ? blacklist.reasons.join('; ') : (crashRisk.signals.length ? crashRisk.signals.join('; ') : 'No risk signals detected'));
+
+  const guardHtml = `<div class="summary-block">
+    <div class="summary-block-title">2. CRASH GUARD &amp; PRUNING SUMMARY</div>
+    <div class="summary-line"><span class="summary-lbl">Risk Signals:</span><span class="summary-val ${crashRisk.guardScore >= 2 ? 'bad' : (crashRisk.guardScore === 1 ? 'warn' : 'good')}">${crashRisk.guardScore}/3 detected</span><span class="summary-lbl">· Recent Sub-${TARGET_MULTIPLIER.toFixed(2)}x:</span><span class="summary-val">${subTargetIn5} in last ${last5.length} rounds</span></div>
+    <div class="summary-line"><span class="summary-lbl">Low-Multiplier Density:</span><span class="summary-val">${sub200In8} in last ${last8.length} rounds (≤2.00x)</span><span class="summary-lbl">· Pruned Miss Rules:</span><span class="summary-val warn">${DYNAMIC_BLOCKED_RULE_IDS.size}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Guard Status:</span><span class="summary-val ${crashRisk.blocked ? 'bad' : (guardStatus === 'CAUTION' || guardStatus === 'RESTRICTED' ? 'warn' : 'good')}">${guardStatus}</span><span class="summary-lbl">· Target Lock:</span><span class="summary-val ${targetLockPolicy === 'BLOCKED' ? 'bad' : (targetLockPolicy === 'RESTRICTED' ? 'warn' : 'good')}">${targetLockPolicy}</span></div>
+    <div class="summary-line"><span class="summary-lbl">Reason:</span><span class="summary-val">${escapeHtml(guardReason)}</span></div>
+  </div>`;
+
+  if (newlySettled && newlySettled.length) newlySettled.forEach(s => appendStatusEvent(s.round, s.passed ? 'SETTLED HIT' : 'SETTLED MISS', `${fmt(s.actual)} (${s.patternIds.join(', ')})`));
+  if (recentlyUnlocked && recentlyUnlocked.length) {
+    recentlyUnlocked.slice(0, 3).forEach(rec => {
+      const h = ruleHorizonFromId(rec);
+      const baseR = Number(rec.baseRound) || (rec.round - h);
+      const r1Guard = rec.preGuards && rec.preGuards[baseR + 1];
+      const r2Guard = rec.preGuards && rec.preGuards[baseR + 2];
+      const failedStep = [r1Guard, r2Guard].find(g => g && g.targetPassed === false);
+      const trippedStep = [r1Guard, r2Guard].find(g => g && g.safe === false);
+      if (failedStep) appendStatusEvent(failedStep.round, 'TARGET UNLOCKED', rec.unlockReason || `R${failedStep.round} settled below ${TARGET_MULTIPLIER.toFixed(2)}x`);
+      else if (trippedStep) appendStatusEvent(trippedStep.round, 'LOCK CANCELLED', rec.unlockReason || `Combined safety guard tripped at R${trippedStep.round}`);
+      else appendStatusEvent(rec.unlockedAt || rec.round, rec.hadSignal ? 'LOCK CANCELLED' : 'TARGET UNLOCKED', rec.unlockReason || `Target R${rec.round} unlocked`);
+    });
+  }
+  if (lockedTarget) appendStatusEvent(lockedTarget.round, lockedTarget.interimBlocked ? 'BLOCKED BY CRASH GUARD' : 'TARGET LOCKED', lockedTarget.interimBlocked ? lockedTarget.interimReasons.join('; ') : `From R${lockedTarget.record.baseRound || (lockedTarget.round - ruleHorizonFromId(lockedTarget.record))} (${lockedTarget.record.patternIds.join(', ')})`);
+  else if (activeSignals.length) appendStatusEvent(targetRound, 'PROJECTED', `Base R${n} (${activeSignals.map(r => r.id).join(', ')})`);
+  else if (crashRisk.blocked) appendStatusEvent(n, 'BLOCKED BY CRASH GUARD', crashRisk.reasons.join('; '));
+  else appendStatusEvent(n, 'NO NEW SIGNAL', blacklist.veto ? blacklist.reasons.join('; ') : 'No R+3 pattern matched');
+
+  const historyRowsHtml = decisionStatusHistory.length
+    ? decisionStatusHistory.slice(0, 12).map(item => `<div class="history-row">R${item.round} · ${escapeHtml(item.event)}${item.reason ? ` — ${escapeHtml(item.reason)}` : ''}</div>`).join('')
+    : '<div class="history-row">No status events recorded yet.</div>';
+
+  const realized = [...projectedHistory.values()].filter(r => !isBlockedTargetRound(r.round) && r.status === 'settled' && r.round <= n && projectionBelongsToSequence(r, values)).sort((a, b) => b.round - a.round);
+  const totalSettled = realized.length;
+  const hitCount = realized.filter(r => r.passed).length;
+  const missCount = totalSettled - hitCount;
+  const hitRatePct = totalSettled > 0 ? ((hitCount / totalSettled) * 100).toFixed(1) + '%' : '0.0%';
+  const settledListHtml = totalSettled
+    ? `<div class="settled-rows">` + realized.map(r => `<div class="settled-row ${r.passed ? 'hit' : 'miss'}">${r.passed ? '✓' : '✕'} R${r.round} · ${fmt(r.actual)} · ${r.passed ? 'HIT' : 'MISS'} · ${escapeHtml(getOriginatingPatternLabel(r))}</div>`).join('') + `</div>`
+    : '';
+
+  consolidatedSummaryEl.innerHTML =
+    projHtml +
+    guardHtml +
+    `<div class="summary-block"><div class="summary-block-title">3. DECISION &amp; STATUS HISTORY</div><div class="history-rows">${historyRowsHtml}</div></div>` +
+    `<div class="summary-block"><div class="summary-block-title">4. SETTLED R+3 / R+4 / R+5 RESULTS (≥${TARGET_MULTIPLIER.toFixed(2)}x)</div><div class="summary-line"><span class="summary-lbl">Total:</span><span class="summary-val">${totalSettled}</span><span class="summary-lbl">· Hits:</span><span class="summary-val good">${hitCount}</span><span class="summary-lbl">· Misses:</span><span class="summary-val bad">${missCount}</span><span class="summary-lbl">· Hit Rate:</span><span class="summary-val accent">${hitRatePct}</span></div>${settledListHtml}</div>`;
+  consolidatedSummaryEl.style.display = 'flex';
+}
+
+function analyze() {
+  HISTORICAL_PRIORITY_CACHE.clear();
+  saveRoundsState();
+  const validation = updateInputValidation();
+  if (validation.invalid.length) {
+    roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none'; consolidatedSummaryEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+    latestEl.innerHTML = '<p style="color:var(--bad);font-weight:700;">Analysis rejected. Please correct all red-highlighted entries first.</p>';
+    return;
+  }
+  const values = parseValues(inputEl.value);
+  if (!values.length) {
+    previousPreLockStates.clear(); activeExampleId = null;
+    roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none'; consolidatedSummaryEl.style.display = 'none';
+    restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+    latestEl.innerHTML = '<p style="color:var(--warn)">Enter valid multiplier numbers first.</p>';
+    return;
+  }
+  const n = values.length;
+  const chronological = values.slice().reverse();
+  pruneRulesCausingTargetMisses(values, chronological);
+  for (const blockedTarget of HARDCODED_BLOCKED_TARGETS) projectedHistory.delete(blockedTarget);
+  pruneUnrelatedProjections(values);
+  replayStepByStepProjections(values, chronological);
+  recordPreTargetGuards(values, chronological);
+  const newlySettled = settlePendingProjections(values);
+  scrubBlockedPatternsFromHistory();
+  saveProjectedHistory();
+
+  const targetRound = n + 3;
+  const { crashRisk, matches: currentMatches, blacklist, signals: rawSignals } = getQualifiedRulesForChrono(chronological, targetRound);
+  const activeSignals = rawSignals.filter(r => !isRuleBlocked(r) && !isBlockedTargetRound(n + ruleHorizon(r)));
+  const triggerIndices = new Set();
+  currentMatches.forEach(r => conditionIndices(r).forEach(i => { if (i >= 0 && i < n) triggerIndices.add(i); }));
+
+  if (activeSignals.length) {
+    activeSignals.forEach(sig => {
+      const h = ruleHorizon(sig);
+      const tr = n + h;
+      if (isBlockedTargetRound(tr)) return;
+      const existing = projectedHistory.get(tr);
+      const sameBase = existing && Array.isArray(existing.baseValues) && existing.baseValues.length === n &&
+        existing.baseValues.every((v, i) => Math.abs(v - values[i]) < 1e-9);
+      if (!existing) {
+        projectedHistory.set(tr, { round: tr, baseRound: n, horizon: h, patternIds: [sig.id], hadSignal: true, baseValues: values.slice(), status: 'pending', preGuards: {} });
+      } else if (existing.status === 'pending') {
+        existing.patternIds = filterBlockedIds([...new Set([...(existing.patternIds || []), sig.id])]);
+      } else if (existing.status === 'settled' && !sameBase) {
+        existing.baseRound = n; existing.horizon = h;
+        existing.patternIds = filterBlockedIds([...new Set([...(existing.patternIds || []), sig.id])]);
+        existing.hadSignal = existing.patternIds.length > 0;
+      }
+    });
+    saveProjectedHistory();
+  }
+
+  const armedList = getArmedTrackers(values, crashRisk);
+  renderRoundStrip(values, triggerIndices, activeSignals.length > 0, armedList, activeSignals);
+  roundsContainer.style.display = 'block';
+  renderTracker(values);
+
+  const recentlyUnlocked = [...projectedHistory.values()].filter(r => !isBlockedTargetRound(r.round) && r.status === 'unlocked' && projectionBelongsToSequence(r, values)).sort((a, b) => b.round - a.round);
+  const earlierArmed = armedList.filter(a => a.round < targetRound);
+  const preLockSummary = evaluateAllPreLockAdvisories(chronological);
+
+  renderConsolidatedSummaries({
+    n, values, chronological, targetRound,
+    lockedTarget: earlierArmed[0] || null,
+    activeSignals, crashRisk, blacklist,
+    preLockSummary, newlySettled, recentlyUnlocked
+  });
+
+  let body = recentlyUnlocked.slice(0, 3).map(record =>
+    `<div class="step-section"><div class="step-header"><h3>Target R${record.round} UNLOCKED</h3><span class="badge warn">Lock cancelled</span></div><p class="small">${escapeHtml(record.unlockReason || 'R+1 or R+2 confirmation failed.')}</p></div>`
+  ).join('');
+  body += earlierArmed.map(item => {
+    const h = ruleHorizonFromId(item.record);
+    const baseR = Number(item.record.baseRound) || (item.round - h);
+    const preRounds = [baseR + 1, baseR + 2].filter(r => r < item.round);
+    const guardChips = preRounds.map(r => {
+      const g = item.record.preGuards && item.record.preGuards[r];
+      if (!g) return `<span class="guard-chip pending">R${r}: awaiting</span>`;
+      return `<span class="guard-chip ${g.safe ? 'safe' : 'tripped'}">${g.safe ? '✓' : '✕'} R${r} (${fmt(g.actual)}) ${g.safe ? 'guard OK' : 'guard tripped'}</span>`;
+    }).join('');
+    const guardText = item.interimBlocked
+      ? `<span style="color:var(--bad);font-weight:700;">Safety guard failed: ${escapeHtml(item.interimReasons.join(' · '))}.</span>`
+      : `<span style="color:var(--good);font-weight:700;">Safety guards passed — Target R${item.round} (≥${TARGET_MULTIPLIER.toFixed(2)}x) remains active.</span>`;
+    return `<div class="step-section ${!item.interimBlocked ? 'step-best' : 'step-future-active'}">
+      <div class="step-header"><h3>Locked Target: R${item.round} (${item.ticksRemaining} ${item.ticksRemaining === 1 ? 'round' : 'rounds'} to go)</h3><span class="badge ${!item.interimBlocked ? 'best' : 'warn'}">${!item.interimBlocked ? '★ Locked R' + item.round : 'Guard Alert R' + item.round}</span></div>
+      <p class="small">From R${baseR} (${escapeHtml(item.record.patternIds.join(', '))}). ${guardText}</p>
+      <div class="guard-pills">${guardChips}</div>
+    </div>`;
+  }).join('');
+
+  if (activeSignals.length) {
+    body += `<div class="step-section step-active"><div class="step-header"><h3>New R+3 Signal — Target R${targetRound} (≥${TARGET_MULTIPLIER.toFixed(2)}x)</h3><span class="badge good">${activeSignals.length}</span></div>` +
+      activeSignals.map((r, i) => renderPattern(r, values, i === 0)).join('') + `</div>`;
+  } else {
+    const detail = crashRisk.blocked ? crashRisk.reasons.join(' · ') : (blacklist.veto ? `Miss-blacklist triggered: ${blacklist.reasons.join(' · ')}` : 'No R+3 pattern matched.');
+    const label = crashRisk.blocked ? 'Crash Guard' : (blacklist.veto ? 'Miss Blacklist' : 'Idle');
+    body += `<div class="step-section"><div class="step-header"><h3>No New Signal at R${n}</h3><span class="badge warn">${label}</span></div><p class="small">${escapeHtml(detail)}</p></div>`;
+  }
+
+  const lockedTarget = earlierArmed[0] || null;
+  const bannerRound = lockedTarget ? lockedTarget.round : targetRound;
+  const hasAnyActive = Boolean(lockedTarget || activeSignals.length);
+  const bannerStatus = lockedTarget
+    ? (lockedTarget.interimBlocked ? `Guard tripped · ${lockedTarget.interimReasons[0]}` : `Locked until R${lockedTarget.round} · ${lockedTarget.record.patternIds.join(', ')}`)
+    : (activeSignals.length ? `New signal (${activeSignals.map(r => r.id).join(', ')})` : (crashRisk.blocked ? 'Blocked by crash guard' : (blacklist.veto ? 'Blocked by miss blacklist' : 'No active signal')));
+  latestEl.innerHTML = `<div class="target-banner ${hasAnyActive ? 'active' : ''}">
+    <div>
+      <div class="small" style="font-weight:700;text-transform:uppercase;">${lockedTarget ? '★ Locked Target' : (activeSignals.length ? '★ R+3 Signal' : 'R+3 Target')}</div>
+      <div class="target-main">R${bannerRound} · ≥${TARGET_MULTIPLIER.toFixed(2)}x</div>
+    </div>
+    <div class="small" style="text-align:right;color:var(--text);font-weight:600;">${escapeHtml(bannerStatus)}</div>
+  </div>${body}`;
+
+  restartNoticeEl.style.display = 'block';
+  restartNoticeEl.textContent = `Base R${n} → projected target R${targetRound} (≥${TARGET_MULTIPLIER.toFixed(2)}x) · ${RULES_PLUS3.length} active rules (${DYNAMIC_BLOCKED_RULE_IDS.size} pruned from <${TARGET_MULTIPLIER.toFixed(2)}x misses).`;
+
+  const compactAdvisory = buildCompactPreLockSummary(preLockSummary.developing);
+  const structuredLinesHtml = renderStructuredPreLockLines(preLockSummary.developing, newlySettled);
+  if (structuredLinesHtml) {
+    const lastSettled = newlySettled.length ? newlySettled[newlySettled.length - 1] : null;
+    tickNoticeEl.className = 'status-note tick-note' + (lastSettled && !lastSettled.passed ? ' miss-note' : '');
+    tickNoticeEl.style.whiteSpace = ''; tickNoticeEl.style.fontFamily = ''; tickNoticeEl.style.padding = '0'; tickNoticeEl.style.border = '0'; tickNoticeEl.style.background = 'transparent';
+    tickNoticeEl.style.display = 'flex'; tickNoticeEl.style.alignItems = 'center';
+    tickNoticeEl.innerHTML = structuredLinesHtml;
+    const cardEl = tickNoticeEl.querySelector('.prelock-lines-card');
+    if (cardEl && lastSettled && !lastSettled.passed) cardEl.classList.add('miss-note');
+  } else if (newlySettled.length) {
+    const s = newlySettled[newlySettled.length - 1];
+    tickNoticeEl.className = 'status-note tick-note' + (!s.passed ? ' miss-note' : '');
+    tickNoticeEl.style.whiteSpace = 'pre-line'; tickNoticeEl.style.fontFamily = 'ui-monospace, monospace'; tickNoticeEl.style.padding = ''; tickNoticeEl.style.border = ''; tickNoticeEl.style.background = ''; tickNoticeEl.style.display = 'block';
+    tickNoticeEl.textContent = `R${s.round} ${s.passed ? 'HIT ✓' : 'MISS ✕'} (${fmt(s.actual)}) · ${s.patternIds.join(', ')}`;
+  } else if (compactAdvisory) {
+    tickNoticeEl.className = 'status-note tick-note';
+    tickNoticeEl.style.whiteSpace = 'pre-line'; tickNoticeEl.style.fontFamily = 'ui-monospace, monospace'; tickNoticeEl.style.padding = ''; tickNoticeEl.style.border = ''; tickNoticeEl.style.background = ''; tickNoticeEl.style.display = 'block';
+    tickNoticeEl.textContent = compactAdvisory;
+  } else {
+    tickNoticeEl.style.display = 'none';
+  }
+}
+
+function appendRoundsToList(added) {
+  if (!added.length) return;
+  const formatted = added.map(v => v.toFixed(2)).join(', ');
+  inputEl.value = inputEl.value.trim() ? `${formatted}, ${inputEl.value.trim()}` : formatted;
+  saveRoundsState();
+  analyze();
+}
+function addNewRounds() {
+  const result = updateLiveInputValidation();
+  if (result.invalid.length) { newRoundInput.focus(); return; }
+  if (!result.valid.length) { newRoundInput.focus(); return; }
+  appendRoundsToList(result.valid);
+  newRoundInput.value = '';
+  updateLiveInputValidation();
+  newRoundInput.focus();
+}
+document.querySelectorAll('[data-quick]').forEach(btn => {
+  const presetVal = Number(btn.getAttribute('data-quick'));
+  if (!btn.classList.contains('q-sub105') && Number.isFinite(presetVal) && presetVal > 0) {
+    btn.classList.remove('b-0', 'b-1', 'b-2');
+    btn.classList.add(`b-${bandOf(presetVal)}`);
+  }
+  btn.addEventListener('click', () => {
+    const val = Number(btn.getAttribute('data-quick'));
+    if (Number.isFinite(val) && val > 0) appendRoundsToList([val]);
+  });
+});
+document.getElementById('addRoundBtn').addEventListener('click', addNewRounds);
+newRoundInput.addEventListener('input', updateLiveInputValidation);
+newRoundInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNewRounds(); } });
+inputEl.addEventListener('input', analyze);
+document.getElementById('analyze').addEventListener('click', analyze);
+
+document.getElementById('clear').addEventListener('click', () => {
+  inputEl.value = ''; newRoundInput.value = ''; activeExampleId = null;
+  DYNAMIC_BLOCKED_RULE_IDS.clear();
+  lastPrunedMissDetails = [];
+  RULES_PLUS3 = ZERO_MISS_RULES.filter(r => !isRuleBlocked(r));
+  previousPreLockStates.clear(); projectedHistory.clear(); decisionStatusHistory.length = 0;
+  saveDecisionStatusHistory(); saveProjectedHistory(); saveRoundsState();
+  consolidatedSummaryEl.style.display = 'none';
+  updateInputValidation(); updateLiveInputValidation();
+  roundsContainer.style.display = 'none'; trackerSectionEl.style.display = 'none';
+  restartNoticeEl.style.display = 'none'; tickNoticeEl.style.display = 'none';
+  latestEl.innerHTML = '<p>Enter completed rounds newest first to check for R+3, R+4, and R+5 signals.</p>';
+});
+
+const HIT_ONLY_EXAMPLES = [
+  { id:'ZM-008', bands:[2, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0], target:7 },
+  { id:'ZM-025', bands:[2, 1, 0, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0], target:7 },
+  { id:'ZM-001', bands:[1, 2, 1, 2, 1], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 5.0], target:8 },
+  { id:'ZM-003', bands:[2, 2, 1, 1, 1], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 5.0], target:8 },
+  { id:'ZM-006', bands:[1, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0], target:8 },
+  { id:'ZM-019', bands:[2, 1, 1, 2, 2], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 5.0, 12.0, 12.0], target:8 },
+  { id:'ZM-022', bands:[1, 1, 2, 2, 2], seq:[5.0, 5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 12.0], target:8 },
+  { id:'ZM-026', bands:[1, 2, 2, 1, 2], seq:[5.0, 5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 12.0], target:8 },
+  { id:'ZM-028', bands:[2, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 12.0, 12.0, 5.0, 5.0, 12.0], target:8 },
+  { id:'ZM-032', bands:[2, 1, 2, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 12.0, 12.0, 5.0], target:8 },
+  { id:'ZM-074', bands:[0, 2, 1, 1, 2], seq:[5.0, 5.0, 5.0, 1.5, 12.0, 5.0, 5.0, 12.0], target:8 },
+  { id:'ZM-077', bands:[2, 1, 0, 2, 1], seq:[5.0, 5.0, 5.0, 12.0, 5.0, 1.5, 12.0, 5.0], target:8 }
+];
+let lastExampleIdx = -1;
+document.getElementById('demo').addEventListener('click', () => {
+  let idx;
+  do { idx = Math.floor(Math.random() * HIT_ONLY_EXAMPLES.length); } while (idx === lastExampleIdx && HIT_ONLY_EXAMPLES.length > 1);
+  lastExampleIdx = idx;
+  const ex = HIT_ONLY_EXAMPLES[idx];
+  activeExampleId = ex.id; previousPreLockStates.clear();
+  inputEl.value = ex.seq.map(v => v.toFixed(2)).join(', ');
+  projectedHistory.clear(); saveProjectedHistory(); saveRoundsState(); analyze();
+  const exRule = RULES_PLUS3.find(r => r.id === ex.id);
+  const exEval = exRule ? evaluateSingleRulePreLock(exRule, ex.seq.slice().reverse()) : null;
+  const advisorySuffix = exEval ? ` · ${exEval.status} · Existing target-lock conditions satisfied` : '';
+  tickNoticeEl.classList.remove('miss-note'); tickNoticeEl.style.display = 'block';
+  tickNoticeEl.textContent = `${ex.id} [${ex.bands.join(',')}] · Shortest HIT (${ex.seq.length} rounds → R${ex.target} ≥ ${TARGET_MULTIPLIER.toFixed(2)}x)${advisorySuffix}`;
+});
+
+restoreRoundsState();
+updateInputValidation();
+updateLiveInputValidation();
+analyze();
+window.addEventListener('DOMContentLoaded', () => {
+  if (inputEl.value.trim() || consolidatedSummaryEl.style.display === 'none') analyze();
+});
+</script>
+</body>
+</html>
