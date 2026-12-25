@@ -1782,10 +1782,6 @@ function buildIntelligentPrelockHtml({
   }
 
 // Determine remaining historical rounds.
-// When a lock is active, use the locked record's projection values so the
-// pre-lock card and the colored pills in #roundsDisplay always agree.
-// When no lock exists yet, fall back to the best band-suffix match (activeMatch)
-// — informational only, since no pill projection is rendered in that state.
   // Determine remaining historical rounds.
   // When a lock is active, use the locked record's projection values so the
   // pre-lock card and the colored pills in #roundsDisplay always agree.
@@ -1885,33 +1881,30 @@ function buildIntelligentPrelockHtml({
   const pills = slots.map(slot => {
     const rLabel = slot.roundNum >= 1 ? `R${slot.roundNum}` : '—';
     if (slot.kind === 'matched') {
-      if (slot.roundNum < 1) {
-        return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
+      if (slot.roundNum < 1 || !activeMatch) {
+        return `<span class="prelock-box is-placeholder" title="${slot.label}: awaiting historical match">${rLabel} —</span>`;
       }
-      // Prefer the HISTORICAL matched pattern (activeMatch.matchedSeq),
-      // fall back to live chronological only when no match exists yet.
-      const histSeq = activeMatch && Array.isArray(activeMatch.matchedSeq) && activeMatch.matchedSeq.length >= winLen
+      // Only render from the historical matched pattern — never fall back to
+      // live chronological inputs.
+      const histSeq = Array.isArray(activeMatch.matchedSeq) && activeMatch.matchedSeq.length
         ? activeMatch.matchedSeq
-        : null;
-      let val = null;
-      if (histSeq) {
-        val = histSeq[histSeq.length - 1 - slot.chronoOffset];
-      } else if (slot.chronoOffset < n) {
-        val = chronological[n - 1 - slot.chronoOffset];
-      }
+        : (Array.isArray(activeMatch.window) && activeMatch.window.length ? activeMatch.window : null);
+      const seqIdx = histSeq ? histSeq.length - 1 - slot.chronoOffset : -1;
+      const val = histSeq && seqIdx >= 0 ? histSeq[seqIdx] : null;
       if (!Number.isFinite(val)) {
-        return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
+        return `<span class="prelock-box is-placeholder" title="${slot.label}: no historical round">${rLabel} —</span>`;
       }
       const band = bandOf(val);
       const entry = categoryRangeMap[band] || categoryRangeMap[0];
-      const matchedCls = activeMatch ? ' is-matched' : '';
-      const histRoundId = activeMatch && activeMatch.matchedRoundIds
+      const histRoundId = Array.isArray(activeMatch.matchedRoundIds)
         ? activeMatch.matchedRoundIds[activeMatch.matchedRoundIds.length - 1 - slot.chronoOffset]
         : null;
       const title = histRoundId
         ? `${slot.label} (${histRoundId}): ${fmt(val)}`
-        : `${slot.label} (${rLabel}): ${fmt(val)}`;
-      return `<span class="prelock-box ${entry.cls}${matchedCls}" title="${title}">${rLabel} ${fmt(val)}</span>`;
+        : typeof activeMatch.start === 'number'
+          ? `${slot.label} (hist #${activeMatch.start + seqIdx + 1}): ${fmt(val)}`
+          : `${slot.label}: ${fmt(val)}`;
+      return `<span class="prelock-box ${entry.cls} is-matched" title="${title}">${rLabel} ${fmt(val)}</span>`;
     }
 
     // Future / immediate next target slots: ONLY highlight remaining unmatched rounds of activeMatch
@@ -2015,7 +2008,26 @@ function analyze() {
   const step = evaluateStep(chronological);
   const crashRisk = step.risk, activeSignals = step.signals;
   const W = step.full.len;
-  const result = { len: W, matches: step.full.matches.map(m => Object.assign({}, m, { window: Array.from(DATA.slice(m.start, m.start + W)) })) };
+  const currentWindow = chronological.slice(Math.max(0, n - W));
+  const isSameSequence = (a, b) =>
+    Array.isArray(a) &&
+    Array.isArray(b) &&
+    a.length === b.length &&
+    a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  const hydratedMatches = step.full.matches.map(m => {
+    const start = typeof m.start === 'number' ? m.start : -1;
+    const slice = start >= 0 ? Array.from(DATA.slice(start, start + W)) : [];
+    const matchedSeq = Array.isArray(m.matchedSeq) && m.matchedSeq.length ? m.matchedSeq : slice;
+    return Object.assign({}, m, {
+      window: Array.isArray(m.window) && m.window.length ? m.window : slice,
+      matchedSeq
+    });
+  });
+  const nonExactMatches = hydratedMatches.filter(m => !isSameSequence(m.matchedSeq, currentWindow));
+  const result = {
+    len: W,
+    matches: nonExactMatches.length ? nonExactMatches : hydratedMatches
+  };
   const a2 = step.full.agg[2];
   const r2 = a2 ? { hits: a2.hits, total: a2.n, prob: a2.rate, avg: a2.median } : { hits: 0, total: 0, prob: 0, avg: 0 };
   const triggerIndices = new Set(Array.from({ length: Math.min(W, n) }, (_, i) => i));
