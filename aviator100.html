@@ -1795,16 +1795,23 @@ function buildIntelligentPrelockHtml({
     }
   }
 
-  // Five-round moving window left-to-right order:
-  // Second future (R{n+2}) | Immediate next (R{n+1}) | Last matched (R{n}) | 2nd last matched (R{n-1}) | 3rd last matched (R{n-2})
-  // Actual round numbers dynamically derived from n (input sequence length)
-  const slots = [
-    { roundNum: n + 2, kind: 'future', histIdx: 1, label: '2nd future' },
-    { roundNum: n + 1, kind: 'target', histIdx: 0, label: 'Immediate next' },
-    { roundNum: n,     kind: 'matched', chronoOffset: 0, label: 'Last matched' },
-    { roundNum: n - 1, kind: 'matched', chronoOffset: 1, label: '2nd last matched' },
-    { roundNum: n - 2, kind: 'matched', chronoOffset: 2, label: '3rd last matched' }
-  ];
+// Dynamic pattern row: show as many matched rounds as the chosen window
+// actually used (WL), plus the 2 future projection slots. Falls back to
+// the fixed 5-round view when WL is 5 (the minimum).
+const matchedBack = Math.max(0, WL - 2);
+const slots = [
+  { roundNum: n + 2, kind: 'future', histIdx: 1, label: '2nd future' },
+  { roundNum: n + 1, kind: 'target', histIdx: 0, label: 'Immediate next' },
+  ...Array.from({ length: matchedBack }, (_, i) => ({
+    roundNum: n - i,
+    kind: 'matched',
+    chronoOffset: i,
+    label: i === 0 ? 'Last matched'
+         : i === 1 ? '2nd last matched'
+         : i === 2 ? '3rd last matched'
+         : `${i + 1}th last matched`
+  }))
+];
 
   const matchedCount = activeMatch ? Math.min(winLen, Math.max(matchLen, WL)) : 0;
   const totalConditions = activeMatch && Array.isArray(activeMatch.window)
