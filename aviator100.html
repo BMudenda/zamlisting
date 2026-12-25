@@ -1781,19 +1781,31 @@ function buildIntelligentPrelockHtml({
     }
   }
 
-  // Determine remaining historical rounds from the matched occurrence's continuation in DATA
-  const remainingHist = [];
-  if (activeMatch && typeof activeMatch.start === 'number') {
-    const patternEnd = activeMatch.start + WL;
-    const extraAvailable = Math.max(0, DATA_LEN - patternEnd);
-    const horizon = Math.min(2, extraAvailable);
-    for (let h = 0; h < horizon; h++) {
-      const val = DATA[patternEnd + h];
-      if (Number.isFinite(val)) {
-        remainingHist.push({ val, band: bandOf(val), offset: h + 1 });
-      }
+// Determine remaining historical rounds.
+// When a lock is active, use the locked record's projection values so the
+// pre-lock card and the colored pills in #roundsDisplay always agree.
+// When no lock exists yet, fall back to the best band-suffix match (activeMatch)
+// — informational only, since no pill projection is rendered in that state.
+const remainingHist = [];
+if (lockedTarget && lockedTarget.record) {
+  const rec = lockedTarget.record;
+  if (Number.isFinite(rec.preTargetProjectionValue)) {
+    remainingHist.push({ val: rec.preTargetProjectionValue, band: bandOf(rec.preTargetProjectionValue), offset: 1 });
+  }
+  if (Number.isFinite(rec.targetProjectionValue)) {
+    remainingHist.push({ val: rec.targetProjectionValue, band: bandOf(rec.targetProjectionValue), offset: 2 });
+  }
+} else if (activeMatch && typeof activeMatch.start === 'number') {
+  const patternEnd = activeMatch.start + WL;
+  const extraAvailable = Math.max(0, DATA_LEN - patternEnd);
+  const horizon = Math.min(2, extraAvailable);
+  for (let h = 0; h < horizon; h++) {
+    const val = DATA[patternEnd + h];
+    if (Number.isFinite(val)) {
+      remainingHist.push({ val, band: bandOf(val), offset: h + 1 });
     }
   }
+}
 
 // Dynamic pattern row: show as many matched rounds as the chosen window
 // actually used (WL), plus the 2 future projection slots. Falls back to
