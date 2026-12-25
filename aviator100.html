@@ -1884,11 +1884,14 @@ function buildIntelligentPrelockHtml({
       if (slot.roundNum < 1 || !activeMatch) {
         return `<span class="prelock-box is-placeholder" title="${slot.label}: awaiting historical match">${rLabel} —</span>`;
       }
-      // Only render from the historical matched pattern — never fall back to
-      // live chronological inputs.
+      // Historical matched sequence only (never fall back to live chronological inputs;
+      // individual rounds may match input values when two patterns are genuinely similar).
+      const histSlice = typeof activeMatch.start === 'number' && activeMatch.start >= 0
+        ? Array.from(DATA.slice(activeMatch.start, activeMatch.start + WL))
+        : null;
       const histSeq = Array.isArray(activeMatch.matchedSeq) && activeMatch.matchedSeq.length
         ? activeMatch.matchedSeq
-        : (Array.isArray(activeMatch.window) && activeMatch.window.length ? activeMatch.window : null);
+        : (Array.isArray(activeMatch.window) && activeMatch.window.length ? activeMatch.window : histSlice);
       const seqIdx = histSeq ? histSeq.length - 1 - slot.chronoOffset : -1;
       const val = histSeq && seqIdx >= 0 ? histSeq[seqIdx] : null;
       if (!Number.isFinite(val)) {
@@ -1907,7 +1910,7 @@ function buildIntelligentPrelockHtml({
       return `<span class="prelock-box ${entry.cls} is-matched" title="${title}">${rLabel} ${fmt(val)}</span>`;
     }
 
-    // Future / immediate next target slots: ONLY highlight remaining unmatched rounds of activeMatch
+    // Future / immediate next target slots: projected R+1 / R+2 from remainingHist
     if (!activeMatch) {
       return `<span class="prelock-box is-placeholder" title="${slot.label} (${rLabel}): awaiting match">${rLabel} —</span>`;
     }
@@ -2017,9 +2020,9 @@ function analyze() {
   const hydratedMatches = step.full.matches.map(m => {
     const start = typeof m.start === 'number' ? m.start : -1;
     const slice = start >= 0 ? Array.from(DATA.slice(start, start + W)) : [];
-    const matchedSeq = Array.isArray(m.matchedSeq) && m.matchedSeq.length ? m.matchedSeq : slice;
+    const matchedSeq = Array.isArray(m.matchedSeq) && m.matchedSeq.length ? m.matchedSeq.slice() : slice;
     return Object.assign({}, m, {
-      window: Array.isArray(m.window) && m.window.length ? m.window : slice,
+      window: Array.isArray(m.window) && m.window.length ? m.window.slice() : slice,
       matchedSeq
     });
   });
