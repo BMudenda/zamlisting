@@ -1786,44 +1786,49 @@ function buildIntelligentPrelockHtml({
 // pre-lock card and the colored pills in #roundsDisplay always agree.
 // When no lock exists yet, fall back to the best band-suffix match (activeMatch)
 // — informational only, since no pill projection is rendered in that state.
-const remainingHist = [];
-if (lockedTarget && lockedTarget.record) {
-  const rec = lockedTarget.record;
-  if (Number.isFinite(rec.preTargetProjectionValue)) {
-    remainingHist.push({ val: rec.preTargetProjectionValue, band: bandOf(rec.preTargetProjectionValue), offset: 1 });
-  }
-  if (Number.isFinite(rec.targetProjectionValue)) {
-    remainingHist.push({ val: rec.targetProjectionValue, band: bandOf(rec.targetProjectionValue), offset: 2 });
-  }
-} else if (activeMatch && typeof activeMatch.start === 'number') {
-  const patternEnd = activeMatch.start + WL;
-  const extraAvailable = Math.max(0, DATA_LEN - patternEnd);
-  const horizon = Math.min(2, extraAvailable);
-  for (let h = 0; h < horizon; h++) {
-    const val = DATA[patternEnd + h];
-    if (Number.isFinite(val)) {
-      remainingHist.push({ val, band: bandOf(val), offset: h + 1 });
+  // Determine remaining historical rounds.
+  // When a lock is active, use the locked record's projection values so the
+  // pre-lock card and the colored pills in #roundsDisplay always agree.
+  // When no lock exists yet, fall back to the best band-suffix match (activeMatch)
+  // — informational only, since no pill projection is rendered in that state.
+  const remainingHist = [];
+  if (lockedTarget && lockedTarget.record) {
+    const rec = lockedTarget.record;
+    if (Number.isFinite(rec.preTargetProjectionValue)) {
+      remainingHist.push({ val: rec.preTargetProjectionValue, band: bandOf(rec.preTargetProjectionValue), offset: 1 });
+    }
+    if (Number.isFinite(rec.targetProjectionValue)) {
+      remainingHist.push({ val: rec.targetProjectionValue, band: bandOf(rec.targetProjectionValue), offset: 2 });
+    }
+  } else if (activeMatch && typeof activeMatch.start === 'number') {
+    const patternEnd = activeMatch.start + WL;
+    const extraAvailable = Math.max(0, DATA_LEN - patternEnd);
+    const horizon = Math.min(2, extraAvailable);
+    for (let h = 0; h < horizon; h++) {
+      const val = DATA[patternEnd + h];
+      if (Number.isFinite(val)) {
+        remainingHist.push({ val, band: bandOf(val), offset: h + 1 });
+      }
     }
   }
-}
 
-// Dynamic pattern row: show as many matched rounds as the chosen window
-// actually used (WL), plus the 2 future projection slots. Falls back to
-// the fixed 5-round view when WL is 5 (the minimum).
-const matchedBack = Math.max(0, WL);
-const slots = [
-  { roundNum: n + 2, kind: 'future', histIdx: 1, label: '2nd future' },
-  { roundNum: n + 1, kind: 'target', histIdx: 0, label: 'Immediate next' },
-  ...Array.from({ length: matchedBack }, (_, i) => ({
-    roundNum: n - i,
-    kind: 'matched',
-    chronoOffset: i,
-    label: i === 0 ? 'Last matched'
-         : i === 1 ? '2nd last matched'
-         : i === 2 ? '3rd last matched'
-         : `${i + 1}th last matched`
-  }))
-];
+  // Dynamic pattern row: show as many matched rounds as the chosen window
+  // actually used (WL), plus the 2 future projection slots. Falls back to
+  // the fixed 5-round view when WL is 5 (the minimum).
+  const matchedBack = Math.max(0, WL);
+  const slots = [
+    { roundNum: n + 2, kind: 'future', histIdx: 1, label: '2nd future' },
+    { roundNum: n + 1, kind: 'target', histIdx: 0, label: 'Immediate next' },
+    ...Array.from({ length: matchedBack }, (_, i) => ({
+      roundNum: n - i,
+      kind: 'matched',
+      chronoOffset: i,
+      label: i === 0 ? 'Last matched'
+           : i === 1 ? '2nd last matched'
+           : i === 2 ? '3rd last matched'
+           : `${i + 1}th last matched`
+    }))
+  ];
 
   const matchedCount = activeMatch ? Math.min(winLen, Math.max(matchLen, WL)) : 0;
   const totalConditions = activeMatch && Array.isArray(activeMatch.window)
@@ -1878,49 +1883,36 @@ const slots = [
     : basePatternNote;
 
   const pills = slots.map(slot => {
-  const rLabel = slot.roundNum >= 1 ? `R${slot.roundNum}` : '—';
-  if (slot.kind === 'matched') {
-    if (slot.roundNum < 1) {
-      return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
+    const rLabel = slot.roundNum >= 1 ? `R${slot.roundNum}` : '—';
+    if (slot.kind === 'matched') {
+      if (slot.roundNum < 1) {
+        return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
+      }
+      // Prefer the HISTORICAL matched pattern (activeMatch.matchedSeq),
+      // fall back to live chronological only when no match exists yet.
+      const histSeq = activeMatch && Array.isArray(activeMatch.matchedSeq) && activeMatch.matchedSeq.length >= winLen
+        ? activeMatch.matchedSeq
+        : null;
+      let val = null;
+      if (histSeq) {
+        val = histSeq[histSeq.length - 1 - slot.chronoOffset];
+      } else if (slot.chronoOffset < n) {
+        val = chronological[n - 1 - slot.chronoOffset];
+      }
+      if (!Number.isFinite(val)) {
+        return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
+      }
+      const band = bandOf(val);
+      const entry = categoryRangeMap[band] || categoryRangeMap[0];
+      const matchedCls = activeMatch ? ' is-matched' : '';
+      const histRoundId = activeMatch && activeMatch.matchedRoundIds
+        ? activeMatch.matchedRoundIds[activeMatch.matchedRoundIds.length - 1 - slot.chronoOffset]
+        : null;
+      const title = histRoundId
+        ? `${slot.label} (${histRoundId}): ${fmt(val)}`
+        : `${slot.label} (${rLabel}): ${fmt(val)}`;
+      return `<span class="prelock-box ${entry.cls}${matchedCls}" title="${title}">${rLabel} ${fmt(val)}</span>`;
     }
-    // Prefer the HISTORICAL matched pattern (activeMatch.matchedSeq),
-    // fall back to live chronological only when no match exists yet.
-    const histSeq = activeMatch && Array.isArray(activeMatch.matchedSeq) && activeMatch.matchedSeq.length >= winLen
-      ? activeMatch.matchedSeq
-      : null;
-    let val = null;
-    if (histSeq) {
-      val = histSeq[histSeq.length - 1 - slot.chronoOffset];
-    } else if (slot.chronoOffset < n) {
-      val = chronological[n - 1 - slot.chronoOffset];
-    }
-    if (!Number.isFinite(val)) {
-      return `<span class="prelock-box is-placeholder" title="${slot.label}: no round yet">${rLabel} —</span>`;
-    }
-    const band = bandOf(val);
-    const entry = categoryRangeMap[band] || categoryRangeMap[0];
-    const matchedCls = activeMatch ? ' is-matched' : '';
-    const histRoundId = activeMatch && activeMatch.matchedRoundIds
-      ? activeMatch.matchedRoundIds[activeMatch.matchedRoundIds.length - 1 - slot.chronoOffset]
-      : null;
-    const title = histRoundId
-      ? `${slot.label} (${histRoundId}): ${fmt(val)}`
-      : `${slot.label} (${rLabel}): ${fmt(val)}`;
-    return `<span class="prelock-box ${entry.cls}${matchedCls}" title="${title}">${rLabel} ${fmt(val)}</span>`;
-  }
-
-  // Future / immediate next target slots: ONLY highlight remaining unmatched rounds of activeMatch
-  if (!activeMatch) {
-    return `<span class="prelock-box is-placeholder" title="${slot.label} (${rLabel}): awaiting match">${rLabel} —</span>`;
-  }
-  const rem = remainingHist[slot.histIdx];
-  if (!rem) {
-    return `<span class="prelock-box is-placeholder" title="${slot.label} (${rLabel}): no remaining round">${rLabel} —</span>`;
-  }
-  const entry = categoryRangeMap[rem.band] || categoryRangeMap[0];
-  const activeCls = slot.kind === 'target' ? ' is-active' : '';
-  return `<span class="prelock-box ${entry.cls} is-remaining${activeCls}" title="${slot.label} (${rLabel}): ${fmt(rem.val)}">${rLabel} ${fmt(rem.val)}</span>`;
-});
 
     // Future / immediate next target slots: ONLY highlight remaining unmatched rounds of activeMatch
     if (!activeMatch) {
